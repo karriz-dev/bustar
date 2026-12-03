@@ -1,0 +1,56 @@
+/* 바탕 규칙 — 한글 조판, 초점 표시, 움직임 줄이기 */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bx-bg);
+    color: var(--bx-fg-body);
+    font-family: var(--bx-font-sans);
+    font-size: var(--bx-fs-md);
+    line-height: var(--bx-lh-md);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--bx-fg);
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--bx-font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--bx-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--bx-accent-soft);
+    color: var(--bx-fg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

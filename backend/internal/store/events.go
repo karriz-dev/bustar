@@ -1,0 +1,210 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/karriz-dev/bustar/backend/internal/domain"
+)
+
+// Page 는 쪽 나눔이다.
+type Page struct {
+	Page     int
+	PageSize int
+}
+
+// ListEvents 는 종목 목록(최근 것부터)과 전체 수를 돌려준다.
+func (s *Store) ListEvents(ctx context.Context, p Page) ([]Event, int64, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, 0, err
+	}
+	var total int64
+	if err := db.Model(&Event{}).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	var out []Event
+	err = db.Order("created_at DESC, id").Limit(p.PageSize).Offset((p.Page - 1) * p.PageSize).Find(&out).Error
+	return out, total, err
+}
+
+// GetEvent 는 종목 하나를 돌려준다.
+func (s *Store) GetEvent(ctx context.Context, id string) (*Event, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var ev Event
+	if err := db.Where("id = ?", id).Take(&ev).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return &ev, nil
+}
+
+// GetEventByCode 는 종목 코드(예: WAVE-27)로 종목 하나를 돌려준다.
+func (s *Store) GetEventByCode(ctx context.Context, code string) (*Event, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var ev Event
+	if err := db.Where("code = ?", code).Take(&ev).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return &ev, nil
+}
+
+// CreateEvent 는 종목을 등록하고 전이 기록(register)을 남긴다.
+func (s *Store) CreateEvent(ctx context.Context, ev *Event, actorID string) error {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return err
+	}
+	now := time.Now().UTC()
+	ev.ID, ev.Status, ev.InputVersion = NewID(), string(domain.StatusRegistered), 1
+	ev.CreatedAt, ev.UpdatedAt, ev.CreatedBy = now, now, &actorID
+	err = db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(ev).Error; err != nil {
+			return err
+		}
+		return tx.Create(&EventTransition{EventID: ev.ID, Action: "register", FromStatus: "", ToStatus: ev.Status,
+			ActorID: &actorID, CreatedAt: now}).Error
+	})
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return ErrDuplicate
+	}
+	return err
+}
+
+// TransitionFunc 는 전이 안에서 종목을 바꾸거나 기록을 더하는 일이다(같은 트랜잭션).
+// ev 의 칸을 바꾸면 저장된다. Status 는 바꾸지 않는다.
+type TransitionFunc func(tx *gorm.DB, ev *Event) error
+
+// Transition 은 종목 줄을 잠그고 domain 전이 표로 다음 상태를 정한 뒤, fn 을 부르고,
+// 상태 · 전이 기록을 남긴다. 허용되지 않은 전이는 *domain.TransitionError.
+func (s *Store) Transition(ctx context.Context, eventID string, action domain.Action, actorID string, fn TransitionFunc) (*Event, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var out Event
+	err = db.Transaction(func(tx *gorm.DB) error {
+		var ev Event
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", eventID).Take(&ev).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return ErrNotFound
+			}
+			return err
+		}
+		from := domain.Status(ev.Status)
+		next, err := domain.Next(from, action)
+		if err != nil {
+			return err
+		}
+		if fn != nil {
+			if err := fn(tx, &ev); err != nil {
+				return err
+			}
+		}
+		now := time.Now().UTC()
+		ev.Status, ev.UpdatedAt = string(next), now
+		if err := tx.Model(&Event{}).Where("id = ?", ev.ID).Updates(map[string]any{
+			"status": ev.Status, "input": ev.Input, "input_version": ev.InputVersion, "updated_at": now,
+		}).Error; err != nil {
+			return err
+		}
+		if err := tx.Create(&EventTransition{EventID: ev.ID, Action: string(action), FromStatus: string(from),
+			ToStatus: ev.Status, ActorID: &actorID, CreatedAt: now}).Error; err != nil {
+			return err
+		}
+		out = ev
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// InsertScoreRun 은 채점 기록을 덧붙인다(tx 안에서).
+func InsertScoreRun(tx *gorm.DB, run *ScoreRun) error {
+	if run.ID == "" {
+		run.ID = NewID()
+	}
+	if run.CreatedAt.IsZero() {
+		run.CreatedAt = time.Now().UTC()
+	}
+	if len(run.Reinforcement) == 0 {
+		run.Reinforcement = JSONB("{}")
+	}
+	return tx.Create(run).Error
+}
+
+// LatestScoreRun 은 종목의 마지막 채점 기록이다(kind 가 비면 종류 무관). 없으면 ErrNotFound.
+func (s *Store) LatestScoreRun(ctx context.Context, eventID, kind string) (*ScoreRun, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	q := db.Where("event_id = ?", eventID)
+	if kind != "" {
+		q = q.Where("kind = ?", kind)
+	}
+	var run ScoreRun
+	if err := q.Order("created_at DESC, id DESC").Take(&run).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return &run, nil
+}
+
+// ScoreSummary 는 목록에 싣는 마지막 채점 요약이다.
+type ScoreSummary struct {
+	EventID      string    `gorm:"column:event_id"`
+	Kind         string    `gorm:"column:kind"`
+	Total        int       `gorm:"column:total"`
+	Verdict      string    `gorm:"column:verdict"`
+	InputVersion int       `gorm:"column:input_version"`
+	CreatedAt    time.Time `gorm:"column:created_at"`
+}
+
+// LatestScoreSummaries 는 여러 종목의 마지막 채점 요약을 한 번에 읽는다(N+1 방지).
+func (s *Store) LatestScoreSummaries(ctx context.Context, eventIDs []string) (map[string]ScoreSummary, error) {
+	out := map[string]ScoreSummary{}
+	if len(eventIDs) == 0 {
+		return out, nil
+	}
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var rows []ScoreSummary
+	err = db.Raw(`SELECT DISTINCT ON (event_id) event_id, kind, total, verdict, input_version, created_at
+		FROM score_runs WHERE event_id IN ? ORDER BY event_id, created_at DESC, id DESC`, eventIDs).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[r.EventID] = r
+	}
+	return out, nil
+}

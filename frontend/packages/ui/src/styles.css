@@ -1,0 +1,7 @@
+/* @bustar/ui 스타일 입구. 쓰는 앱의 CSS 에서:
+     @import "tailwindcss";
+     @import "@bustar/ui/styles.css";            */
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./theme.css";
+@import "./base.css";

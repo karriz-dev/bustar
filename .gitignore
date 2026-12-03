@@ -1,0 +1,63 @@
+# ── 비밀값 — 절대 커밋하지 않는다 (공개 저장소) ──────────────────────
+# 실제 비밀값은 저장소 밖에 둔다:
+#   지갑 · 프로그램 키쌍   /root/.config/bustar/solana*/  (백업: NAS bustar/wallet-backup-devnet/)
+#   DB URL · JWT · 게이트웨이 토큰   deploy/dev/.env
+#   ANTHROPIC_API_KEY   deploy/dev/ai.env
+# 아래는 실수로 저장소 안에 생겼을 때를 막는 그물이다. 예시 파일만 *.example 로 올린다.
+
+# 환경 파일 (.env, .env.local, ai.env, prod.env …)
+.env
+.env.*
+*.env
+*.env.*
+!*.example
+!.env.example
+!*.env.example
+deploy/dev/.env
+deploy/dev/ai.env
+
+# Solana 키 (지갑 · 프로그램 키쌍 · CLI 설정)
+**/*keypair*.json
+**/*-keypair.json
+chain/keys/
+**/wallets/
+**/.config/solana/
+**/id.json
+
+# 그 밖의 열쇠 · 인증서 · 토큰 파일
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+*.secret
+*.secrets
+secrets/
+credentials*.json
+service-account*.json
+.npmrc
+.netrc
+*.tfstate
+*.tfstate.*
+
+# ── 공개 여부를 정하기 전까지 제외 (D-08) ─────────────────────────────
+# 피치덱 원본 사본 · 추출본. 사용자가 공개를 정하면 이 줄을 지운다.
+docs/source/
+
+# ── 빌드 · 의존성 · 실행 산출물 ───────────────────────────────────────
+node_modules/
+dist/
+build/
+coverage/
+target/
+.anchor/
+test-ledger/
+_shots/
+*.log
+*.tsbuildinfo
+.vite/
+.DS_Store
+.idea/
+.vscode/

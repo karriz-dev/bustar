@@ -1,0 +1,17 @@
+{
+  "//": "타입 확인 전용(빌드 산출물 없음). Node 24 타입 제거로 실행하므로 erasableSyntaxOnly 를 켠다.",
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "../scripts/lib/*.ts", "../scripts/gateway-e2e.ts", "../scripts/build-replays.ts"]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "bustar-frontend",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "biome check .",
+    "test": "npm run test --workspaces --if-present",
+    "format": "biome check --write .",
+    "build": "npm run build --workspaces --if-present",
+    "dev:design": "npm run dev -w apps/design"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "typescript": "7.0.2"
+  }
+}

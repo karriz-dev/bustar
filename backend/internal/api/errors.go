@@ -1,0 +1,122 @@
+// Package api 는 HTTP 처리기 · 미들웨어 · 오류 꼴이다. 업무 규칙은 domain · score 에 있다.
+package api
+
+import (
+	"errors"
+	"log/slog"
+	"net/http"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/requestid"
+
+	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/score"
+	"github.com/karriz-dev/bustar/backend/internal/store"
+)
+
+// Error 는 응답 오류 하나다. 응답 꼴은 docs/api.md §1.4 의 하나뿐이다:
+//
+//	{"error": {"code": "...", "message": "...", "requestId": "...", "details": ...}}
+//
+// message 는 화면에 그대로 보여도 되는 한국어 문장이다. 내부 오류 글 · SQL · 스택은 싣지 않는다.
+type Error struct {
+	Status  int    `json:"-"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+	Details any    `json:"details,omitempty"`
+}
+
+func (e *Error) Error() string { return e.Code + ": " + e.Message }
+
+func newErr(status int, code, msg string) *Error {
+	return &Error{Status: status, Code: code, Message: msg}
+}
+
+// 자주 쓰는 오류.
+var (
+	errUnauthenticated = newErr(http.StatusUnauthorized, "UNAUTHENTICATED", "로그인이 필요합니다.")
+	errSessionExpired  = newErr(http.StatusUnauthorized, "SESSION_EXPIRED", "로그인이 만료되었습니다. 다시 로그인해 주세요.")
+	errBadCredentials  = newErr(http.StatusUnauthorized, "INVALID_CREDENTIALS", "아이디 또는 비밀번호가 맞지 않습니다.")
+	errForbidden       = newErr(http.StatusForbidden, "FORBIDDEN", "이 역할로는 할 수 없는 일입니다.")
+	errRateLimited     = newErr(http.StatusTooManyRequests, "RATE_LIMITED", "요청이 너무 많습니다. 잠시 뒤 다시 시도해 주세요.")
+	errDBUnavailable   = newErr(http.StatusServiceUnavailable, "DB_UNAVAILABLE", "데이터베이스에 연결되어 있지 않습니다. 잠시 뒤 다시 시도해 주세요.")
+	errEventNotFound   = newErr(http.StatusNotFound, "EVENT_NOT_FOUND", "종목을 찾을 수 없습니다.")
+	errScoreNotFound   = newErr(http.StatusNotFound, "SCORE_NOT_FOUND", "아직 채점하지 않았습니다.")
+	errDemoOff         = newErr(http.StatusNotFound, "NOT_FOUND", "요청한 주소가 없습니다.")
+)
+
+func badRequest(msg string) *Error { return newErr(http.StatusBadRequest, "BAD_REQUEST", msg) }
+
+func validationErr(fields []score.FieldError) *Error {
+	return &Error{Status: http.StatusUnprocessableEntity, Code: "VALIDATION_FAILED",
+		Message: "입력값을 확인해 주세요.", Details: map[string]any{"fields": fields}}
+}
+
+// errorBody 는 응답 본문이다.
+type errorBody struct {
+	Error struct {
+		Code      string `json:"code"`
+		Message   string `json:"message"`
+		RequestID string `json:"requestId"`
+		Details   any    `json:"details,omitempty"`
+	} `json:"error"`
+}
+
+// mapError 는 어떤 오류든 응답 오류로 바꾼다. 모르는 오류는 500 INTERNAL(세부는 로그에만).
+func mapError(err error) (*Error, bool) {
+	var e *Error
+	if errors.As(err, &e) {
+		return e, true
+	}
+	var te *domain.TransitionError
+	if errors.As(err, &te) {
+		return &Error{Status: http.StatusConflict, Code: "STATE_CONFLICT",
+			Message: "지금 상태(" + te.From.Label() + ")에서는 할 수 없는 일입니다.",
+			Details: map[string]any{"status": te.From, "action": te.Action, "allowedActions": domain.Allowed(te.From)}}, true
+	}
+	switch {
+	case errors.Is(err, store.ErrUnavailable):
+		return errDBUnavailable, true
+	case errors.Is(err, store.ErrDuplicate):
+		return newErr(http.StatusConflict, "DUPLICATE", "같은 코드의 종목이 이미 있습니다."), true
+	case errors.Is(err, domain.ErrSameMakerChecker):
+		return newErr(http.StatusConflict, "MAKER_CHECKER", domain.ErrSameMakerChecker.Error()), true
+	}
+	var fe *fiber.Error
+	if errors.As(err, &fe) {
+		switch fe.Code {
+		case http.StatusNotFound:
+			return newErr(fe.Code, "NOT_FOUND", "요청한 주소가 없습니다."), true
+		case http.StatusMethodNotAllowed:
+			return newErr(fe.Code, "METHOD_NOT_ALLOWED", "이 주소에서 쓸 수 없는 메서드입니다."), true
+		case http.StatusRequestEntityTooLarge:
+			return newErr(fe.Code, "PAYLOAD_TOO_LARGE", "요청 본문이 너무 큽니다."), true
+		case http.StatusTooManyRequests:
+			return errRateLimited, true
+		case http.StatusBadRequest, http.StatusUnsupportedMediaType:
+			return newErr(fe.Code, "BAD_REQUEST", "요청 형식이 잘못되었습니다."), true
+		case http.StatusRequestTimeout:
+			return newErr(fe.Code, "TIMEOUT", "요청 시간이 지났습니다."), true
+		}
+		if fe.Code < 500 {
+			return newErr(fe.Code, "BAD_REQUEST", "요청을 처리할 수 없습니다."), true
+		}
+	}
+	return newErr(http.StatusInternalServerError, "INTERNAL", "서버에서 문제가 생겼습니다. 요청 번호를 알려 주세요."), false
+}
+
+// errorHandler 는 Fiber 의 전역 오류 처리기다.
+func errorHandler(log *slog.Logger) fiber.ErrorHandler {
+	return func(c fiber.Ctx, err error) error {
+		e, known := mapError(err)
+		rid := requestid.FromContext(c)
+		if !known || e.Status >= 500 {
+			// 세부는 로그에만. DB · 네트워크 오류는 분류만 싣는다(주소 · 계정 · 값이 섞이지 않게).
+			log.Error("request failed", "requestId", rid, "method", c.Method(), "path", c.Path(), "status", e.Status,
+				"code", e.Code, "kind", store.SafeError(err), "detail", store.SafeDetail(err))
+		}
+		var body errorBody
+		body.Error.Code, body.Error.Message, body.Error.RequestID, body.Error.Details = e.Code, e.Message, rid, e.Details
+		return c.Status(e.Status).JSON(body)
+	}
+}

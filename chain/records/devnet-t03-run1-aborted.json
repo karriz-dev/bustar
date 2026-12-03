@@ -1,0 +1,221 @@
+{
+  "task": "T03",
+  "cluster": "devnet",
+  "run": 1,
+  "status": "aborted",
+  "abortReason": "스크립트 오류 — web3.js confirmTransaction 이 웹소켓 429 뒤 상태 조회 경로에서 실패 트랜잭션의 err 를 예외로 던짐. 체인 결과는 모두 기대대로였다(transfer-restricted 도 6003 으로 거부됨). 확인 로직을 getSignatureStatuses 폴링으로 바꾸고 2차 실행(새 mint)으로 전체를 다시 남겼다.",
+  "note": "이 mint 는 버린 스파이크 mint 다. investor-a 의 처분제한(restricted=true)이 켜진 채로 남아 있다. 데모 기록에는 2차 실행을 쓴다.",
+  "recordedAt": "2026-12-04T08:27+09:00(서명 상태는 2026-12-04 RPC 로 다시 확인)",
+  "hookProgram": "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa",
+  "mint": "7A2ggziWQCXVr4MkPfXSiHPVvBkkpsSNBSSWRXQEGtzN",
+  "steps": [
+    {
+      "id": "hook-config",
+      "expect": "ok",
+      "signature": "5qdFT1751rGjPuJf8jUXezrdKTYwaPjEV75fwzYKMhTj8pHyGLXEKwNT6MJrnWahXZbSeFU8ppWhbN2HbdWQ9YuD",
+      "explorerUrl": "https://explorer.solana.com/tx/5qdFT1751rGjPuJf8jUXezrdKTYwaPjEV75fwzYKMhTj8pHyGLXEKwNT6MJrnWahXZbSeFU8ppWhbN2HbdWQ9YuD?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188110,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "mint-create",
+      "expect": "ok",
+      "signature": "NV4ZvDWJ6KFtNffguwu3Q9iVxR8CXKbRv6wZKG6r4oDnTVWLUWeg6wrvMhVQeCpshNQFo57A2jV3SBP4w9KksAU",
+      "explorerUrl": "https://explorer.solana.com/tx/NV4ZvDWJ6KFtNffguwu3Q9iVxR8CXKbRv6wZKG6r4oDnTVWLUWeg6wrvMhVQeCpshNQFo57A2jV3SBP4w9KksAU?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188115,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "mint-finish",
+      "expect": "ok",
+      "signature": "4LaddV34A4ZGDSJDT1BYndZtni8woGxLhxppj8jvoJY9hn9wqxKh376oqoZnqGfR4pE66TTEuHpcgS4wsTJQV6Bb",
+      "explorerUrl": "https://explorer.solana.com/tx/4LaddV34A4ZGDSJDT1BYndZtni8woGxLhxppj8jvoJY9hn9wqxKh376oqoZnqGfR4pE66TTEuHpcgS4wsTJQV6Bb?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188119,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "kyc-issuer",
+      "expect": "ok",
+      "signature": "39eFvDR3uoRWwAmDW3FTfaLFoCFdtSatY92SJ5qfP1BrVY2tRsPmyT3eJHmfxhTtjDjcawXSFvBS1qfkrY3vNNXq",
+      "explorerUrl": "https://explorer.solana.com/tx/39eFvDR3uoRWwAmDW3FTfaLFoCFdtSatY92SJ5qfP1BrVY2tRsPmyT3eJHmfxhTtjDjcawXSFvBS1qfkrY3vNNXq?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188123,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "mint-to-issuer",
+      "expect": "ok",
+      "signature": "43h14PV4viK2RiZ2ZVMJAViWM4x5Nzc6umL7nob8hnn8ywXNNzypDZRT7bqYTCS1rY4E6s7tbVFk9iatrajLQR4p",
+      "explorerUrl": "https://explorer.solana.com/tx/43h14PV4viK2RiZ2ZVMJAViWM4x5Nzc6umL7nob8hnn8ywXNNzypDZRT7bqYTCS1rY4E6s7tbVFk9iatrajLQR4p?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188129,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "kyc-investor-a",
+      "expect": "ok",
+      "signature": "7BnkRBsH3cz8V7Lm6UVqaUoyfjGUPPquPTTctM748NuRUXZueJ35XHqSRq9vzhGUcGGfFfgGBXvmKe9HkbQADoD",
+      "explorerUrl": "https://explorer.solana.com/tx/7BnkRBsH3cz8V7Lm6UVqaUoyfjGUPPquPTTctM748NuRUXZueJ35XHqSRq9vzhGUcGGfFfgGBXvmKe9HkbQADoD?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188133,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "transfer-authorized",
+      "expect": "ok",
+      "signature": "3aU8ZAgNDrH9tYsiW1TBuRmjtmjBztTF3YdwJYp2Sz7a5M3Ro91dGxdXVvtUbfuxj2ezMYeKQsvF9pBmUhanxcGi",
+      "explorerUrl": "https://explorer.solana.com/tx/3aU8ZAgNDrH9tYsiW1TBuRmjtmjBztTF3YdwJYp2Sz7a5M3Ro91dGxdXVvtUbfuxj2ezMYeKQsvF9pBmUhanxcGi?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188157,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "open-investor-x-thaw-only",
+      "expect": "ok",
+      "signature": "3ByzSm24vADCYrZLNMfHxczXmZEj8AQcQ6Qszq8nf1P1DQ7f2g2Ycz7bPryUioi6DvDpc5Xx5kVSLv2y2Mzm2Yxk",
+      "explorerUrl": "https://explorer.solana.com/tx/3ByzSm24vADCYrZLNMfHxczXmZEj8AQcQ6Qszq8nf1P1DQ7f2g2Ycz7bPryUioi6DvDpc5Xx5kVSLv2y2Mzm2Yxk?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188162,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "transfer-unauthorized",
+      "expect": "fail:6001",
+      "signature": "hKprZ6aVtwi9gdV63gmNToVoUiLXCRKWqhnYnShKEFR7YTcxJB12yjsKiAXqVhnK4RY8Tx51Y88VovkJqV148Rh",
+      "explorerUrl": "https://explorer.solana.com/tx/hKprZ6aVtwi9gdV63gmNToVoUiLXCRKWqhnYnShKEFR7YTcxJB12yjsKiAXqVhnK4RY8Tx51Y88VovkJqV148Rh?cluster=devnet",
+      "ok": false,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6001
+          }
+        ]
+      },
+      "slot": 529188172,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "open-investor-b",
+      "expect": "ok",
+      "signature": "3Phm34uEFPCcWVzDhBe7GpgF7uNJi5znPDymuhPwttT28wKiNEHyEyWg1mxFRwN3jGMP14ygfqjjM6rw8DXZELAE",
+      "explorerUrl": "https://explorer.solana.com/tx/3Phm34uEFPCcWVzDhBe7GpgF7uNJi5znPDymuhPwttT28wKiNEHyEyWg1mxFRwN3jGMP14ygfqjjM6rw8DXZELAE?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188176,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "transfer-before-kyc",
+      "expect": "fail:0x11",
+      "signature": "5yLoBQzwrj3sjwVFRDtHrbCGgxn4nLP3WvtraEBZ5utEyYzYXxwyp6FFcHpscwRqFJwHQryvna8JDaK2LHVYbZUj",
+      "explorerUrl": "https://explorer.solana.com/tx/5yLoBQzwrj3sjwVFRDtHrbCGgxn4nLP3WvtraEBZ5utEyYzYXxwyp6FFcHpscwRqFJwHQryvna8JDaK2LHVYbZUj?cluster=devnet",
+      "ok": false,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 17
+          }
+        ]
+      },
+      "slot": 529188191,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "kyc-investor-b",
+      "expect": "ok",
+      "signature": "3RWEhUD7ZeVNGe5zTY5ioHYt8mT7bKuRGHMcABRDxseBD9g4TSfhJMoxVCdcH6HTzZ34rcwkRR3y3ZnKH2wY2uRr",
+      "explorerUrl": "https://explorer.solana.com/tx/3RWEhUD7ZeVNGe5zTY5ioHYt8mT7bKuRGHMcABRDxseBD9g4TSfhJMoxVCdcH6HTzZ34rcwkRR3y3ZnKH2wY2uRr?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188199,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "transfer-after-kyc",
+      "expect": "ok",
+      "signature": "5qbkQ1rBVxTRiy5rs39Xh4VTTkv9TGj24HeWXC4QDLGB4VtTeM4rZzGHBe55QGeQwrvhU9cQDHMyNHyJGzKYFQan",
+      "explorerUrl": "https://explorer.solana.com/tx/5qbkQ1rBVxTRiy5rs39Xh4VTTkv9TGj24HeWXC4QDLGB4VtTeM4rZzGHBe55QGeQwrvhU9cQDHMyNHyJGzKYFQan?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188211,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "limit-set-b",
+      "expect": "ok",
+      "signature": "3ufJp8C6jQFV162VWQyCRvxoenST1pd5EVwrStbs4ST3VTygPq8eG73MFgEizGTHSFWsGfXAbBexRZLHF77e61td",
+      "explorerUrl": "https://explorer.solana.com/tx/3ufJp8C6jQFV162VWQyCRvxoenST1pd5EVwrStbs4ST3VTygPq8eG73MFgEizGTHSFWsGfXAbBexRZLHF77e61td?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188220,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "transfer-over-limit",
+      "expect": "fail:6002",
+      "signature": "5NARnNWP8cfPYFCyyh7oMHh3BN4q71NgYyeKUCLj7V3JWt7UefbA4V6q8GMr8zJiazdfT63oNzQSDj87GZMibTVa",
+      "explorerUrl": "https://explorer.solana.com/tx/5NARnNWP8cfPYFCyyh7oMHh3BN4q71NgYyeKUCLj7V3JWt7UefbA4V6q8GMr8zJiazdfT63oNzQSDj87GZMibTVa?cluster=devnet",
+      "ok": false,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6002
+          }
+        ]
+      },
+      "slot": 529188229,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "limit-clear-b",
+      "expect": "ok",
+      "signature": "5RiuQtKGQ5nCzfGEbKw1U6PQnqsmpPwLp84hghCKqYCA1MWXWGhCrDu6zTK6etxQ8AohLjigdiqmF7iJ95gYBPPL",
+      "explorerUrl": "https://explorer.solana.com/tx/5RiuQtKGQ5nCzfGEbKw1U6PQnqsmpPwLp84hghCKqYCA1MWXWGhCrDu6zTK6etxQ8AohLjigdiqmF7iJ95gYBPPL?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188238,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "restrict-a",
+      "expect": "ok",
+      "signature": "DsHgmG2k7urUTKkkJ4eQbFmWb85ZurJietY8WtYVFdisJrmDEK9trTUjNoEWqeH1zWugZPHrZDpmeM9J9nKfMC9",
+      "explorerUrl": "https://explorer.solana.com/tx/DsHgmG2k7urUTKkkJ4eQbFmWb85ZurJietY8WtYVFdisJrmDEK9trTUjNoEWqeH1zWugZPHrZDpmeM9J9nKfMC9?cluster=devnet",
+      "ok": true,
+      "err": null,
+      "slot": 529188246,
+      "confirmationStatus": "finalized"
+    },
+    {
+      "id": "transfer-restricted",
+      "expect": "fail:6003",
+      "signature": "2qEJTnfGFP2nqNZY2ZFbxpcR8mcFRRKruzFazoEPSe4sDvLcti7Tb7hzMQnR5pNUGjagahnFoNKW1XcSQwwSn2eq",
+      "explorerUrl": "https://explorer.solana.com/tx/2qEJTnfGFP2nqNZY2ZFbxpcR8mcFRRKruzFazoEPSe4sDvLcti7Tb7hzMQnR5pNUGjagahnFoNKW1XcSQwwSn2eq?cluster=devnet",
+      "ok": false,
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6003
+          }
+        ]
+      },
+      "slot": 529188262,
+      "confirmationStatus": "finalized"
+    }
+  ]
+}

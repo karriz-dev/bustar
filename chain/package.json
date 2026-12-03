@@ -1,0 +1,23 @@
+{
+  "name": "bustar-chain",
+  "private": true,
+  "type": "module",
+  "description": "BUSTAR 체인 스크립트(T03 스파이크) — 판은 chain/TOOLCHAIN.md",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "t03": "node scripts/t03-spike.ts",
+    "inspect": "node scripts/inspect-mint.ts"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "1.2.2",
+    "@solana/spl-token": "0.4.15",
+    "@solana/spl-token-metadata": "0.1.6",
+    "@solana/web3.js": "1.99.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,44 @@
+# BUSTAR 개발용 compose. 서비스 블록마다 담당이 따로다(docs/architecture.md §2).
+#   bustar-api   — bustar-backend
+#   bustar-chain — bustar-solanadev (아래 자리에 더한다)
+# 비밀값은 env_file(.env · ai.env, 600 · git 제외)에서만 읽는다. `docker compose config` 는 비밀값을
+# 펼쳐 보이니 쓰지 않는다.
+name: bustar-dev
+
+services:
+  # ── bustar-api (bustar-backend) ─────────────────────────
+  bustar-api:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    image: bustar-api:dev
+    container_name: bustar-api
+    env_file:
+      - .env
+      - ai.env
+    environment:
+      BUSTAR_ADDR: ":8080"
+      BUSTAR_DEMO: "1"
+      BUSTAR_CHAIN_URL: "http://bustar-chain:8090"
+      BUSTAR_TOKEN_TTL: "12h"
+    ports:
+      - "127.0.0.1:18400:8080"
+    networks:
+      - cws-shared
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  # ── bustar-chain (bustar-solanadev) ─────────────────────
+  # bustar-solanadev 가 이 자리에 더한다.
+
+networks:
+  cws-shared:
+    external: true

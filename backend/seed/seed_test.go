@@ -1,0 +1,124 @@
+package seed
+
+import (
+	"testing"
+
+	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/score"
+)
+
+// docs/concept.md §5.1 — WAVE-27 수치.
+func TestWave27MatchesConcept(t *testing.T) {
+	in := Wave27Input()
+	if errs := in.Validate(); errs != nil {
+		t.Fatalf("검증 실패: %+v", errs)
+	}
+	checks := []struct {
+		name      string
+		got, want int64
+	}{
+		{"사업비 7.5억", in.ProjectCost, 750_000_000},
+		{"모집 4억", in.Offering(), 400_000_000},
+		{"1주 1만 원", in.UnitPrice, 10_000},
+		{"4만 주", in.Units, 40_000},
+		{"후순위 2억", in.SubordinatedAmount, 200_000_000},
+		{"협찬 선입금 1.5억", in.SponsorPrepayAmount, 150_000_000},
+		{"조달 합계 = 사업비", in.FundingTotal(), 750_000_000},
+		{"티켓 1.6만 장", in.TicketCapacity, 16_000},
+		{"티켓 4.5만 원", in.TicketPrice, 45_000},
+		{"협찬 2.0억", in.SponsorRevenue, 200_000_000},
+		{"F&B/MD 0.8억", in.FnbMdRevenue, 80_000_000},
+		{"기본 판매율 85%", in.BaseSellThroughBp, 8500},
+		{"이익 40%", in.InvestorProfitShareBp, 4000},
+	}
+	for _, c := range checks {
+		if c.got != c.want {
+			t.Errorf("%s: %d, want %d", c.name, c.got, c.want)
+		}
+	}
+
+	base := score.Score(in)
+	if base.Total != 72 || base.Verdict.ShortLabel != "조건부" {
+		t.Errorf("STAR Score = %d %s, want 72 조건부", base.Total, base.Verdict.ShortLabel)
+	}
+	if got := score.Reinforce(in, score.DefaultReinforcement()).After.Total; got != 78 {
+		t.Errorf("보강 = %d, want 78", got)
+	}
+	sim := score.Simulate(in, 100)
+	if sim.BreakEven.SellThrough.Pct != 65.3 || sim.LossStart.SellThrough.Pct != 37.5 {
+		t.Errorf("손익분기 %v · 손실 시작 %v, want 65.3 · 37.5", sim.BreakEven.SellThrough.Pct, sim.LossStart.SellThrough.Pct)
+	}
+	// 85% 매출 = 6.12 + 2.0 + 0.8 = 8.92억, 영업이익 1.42억, 투자자 +0.568억(+14.2%, D-18).
+	if sim.Base.TotalRevenue != 892_000_000 || sim.Base.OperatingProfit != 142_000_000 ||
+		sim.Base.InvestorProfit != 56_800_000 || sim.Base.InvestorReturn.Pct != 14.2 {
+		t.Errorf("85%% 행 = %+v", sim.Base)
+	}
+}
+
+// docs/concept.md §5.2 — 영도 팝업.
+func TestYeongdoMatchesConcept(t *testing.T) {
+	in := YeongdoInput()
+	if errs := in.Validate(); errs != nil {
+		t.Fatalf("검증 실패: %+v", errs)
+	}
+	if in.Offering() != 50_000_000 {
+		t.Errorf("모집 = %d, want 5,000만 원", in.Offering())
+	}
+	if in.Offering() >= 1_000_000_000 {
+		t.Errorf("소액공모(10억 미만)여야 한다")
+	}
+	if in.EventDays != 21 || in.TermMonths != 3 || !in.RefundOnUndersubscription {
+		t.Errorf("3주 · 90일 · 미달 시 반환이어야 한다: %+v", in)
+	}
+	if got := score.Score(in).Total; got != 70 {
+		t.Errorf("예비 점수 = %d, want 70", got)
+	}
+	var ev Event
+	for _, e := range Events() {
+		if e.Code == "YEONGDO-27" {
+			ev = e
+		}
+	}
+	if days := int(ev.LiquidationOn.Sub(ev.StartsOn).Hours()/24) + 45; days != 90 {
+		t.Errorf("청약(D-45)부터 정산까지 %d일, want 90", days)
+	}
+	if ev.Scene != "POP_UP" || ev.EndsOn.Sub(ev.StartsOn).Hours()/24 != 20 {
+		t.Errorf("영도 = %+v", ev)
+	}
+}
+
+func TestSeedShape(t *testing.T) {
+	users := Users()
+	if len(users) != 7 {
+		t.Fatalf("데모 계정 = %d, want 7", len(users))
+	}
+	ids := map[string]bool{}
+	names := map[string]bool{}
+	for _, u := range users {
+		if ids[u.ID] || names[u.Username] {
+			t.Errorf("겹치는 계정 %+v", u)
+		}
+		ids[u.ID], names[u.Username] = true, true
+		if !u.Role.Valid() {
+			t.Errorf("역할 %s", u.Role)
+		}
+	}
+	kyc := map[string]domain.KYCStatus{"investor-a": domain.KYCVerified, "investor-b": domain.KYCVerified, "investor-x": domain.KYCNone}
+	for _, u := range users {
+		if want, ok := kyc[u.Username]; ok && u.KYC != want {
+			t.Errorf("%s KYC = %s, want %s", u.Username, u.KYC, want)
+		}
+	}
+	for _, e := range Events() {
+		if !e.Status.Valid() || e.Code == "" || e.Input.Validate() != nil {
+			t.Errorf("시드 종목 %s 이 잘못됐다", e.Code)
+		}
+	}
+	w := Events()[0]
+	if w.Code != "WAVE-27" || w.Status != domain.StatusRegistered || w.LiquidationOn.Format("2006.01") != "2027.09" {
+		t.Errorf("WAVE-27 = %s %s %s, want 등록 상태 · 청산 2027.09", w.Code, w.Status, w.LiquidationOn.Format("2006.01"))
+	}
+	if w.EndsOn.Sub(w.StartsOn).Hours()/24 != 1 {
+		t.Errorf("WAVE-27 은 2일 행사")
+	}
+}

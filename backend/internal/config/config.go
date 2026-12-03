@@ -1,0 +1,186 @@
+// Package config 는 환경변수를 읽는다. 비밀값은 출력 · 로그에 싣지 않는다(String 은 가린다).
+package config
+
+import (
+	"errors"
+	"fmt"
+	"net/netip"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config 는 bustar-api 의 설정이다.
+type Config struct {
+	Addr           string        // 듣는 주소(기본 :8080)
+	DatabaseURL    string        // 비밀 — 출력 금지
+	JWTSecret      []byte        // 비밀 — 출력 금지
+	TokenTTL       time.Duration // 토큰 유효 시간
+	Demo           bool          // BUSTAR_DEMO=1 이면 시드 · 리셋 사용
+	DemoPassword   string        // 데모 계정 비밀번호(공개 값으로 본다)
+	AnthropicKey   string        // 비밀 — 출력 금지
+	AnthropicModel string
+	ChainURL       string
+	CORSOrigins    []string
+	LoginPerMinute int
+	Version        string
+
+	// TrustedProxies 는 실제 IP 머리(CF-Connecting-IP · X-Forwarded-For)를 믿을 직전 상대(IP · CIDR)다.
+	// 여기 없는 곳에서 온 요청은 머리를 무시하고 TCP 상대 주소를 쓴다.
+	TrustedProxies  []string
+	PublicPerMinute int // 공개 읽기(로그인 없음) IP 당 분당 횟수
+
+	AI AIConfig
+}
+
+// AIConfig 는 STAR Agent(Claude) 설정이다. 키는 Config.AnthropicKey.
+type AIConfig struct {
+	BaseURL      string        // 기본 https://api.anthropic.com (시험에서 바꾼다)
+	Effort       string        // output_config.effort 기본값: low · medium · high
+	UserDaily    int           // 계정당 하루(KST) 실제 호출(재시도 포함) 상한
+	GlobalDaily  int           // 전체 하루(KST) 실제 호출 상한
+	IPPerMinute  int           // AI 주소 IP 당 분당 요청(인증 앞 거름)
+	CallTimeout  time.Duration // 시도 한 번의 시간 제한
+	TotalTimeout time.Duration // 재시도 포함 요청 하나의 시간 제한
+	IdleTimeout  time.Duration // 스트림에서 다음 이벤트를 기다리는 시간
+	CacheOnly    bool          // true 면 실제 호출 없이 캐시 · 대체 응답만(데모 당일 고정용)
+}
+
+// 기본값.
+const (
+	DefaultDemoPassword = "bustar-demo-2026"
+	// DefaultModel 은 D-20 "최신 Claude 하나로 시작". 2026-12-03 Anthropic 모델 개요에서 확인:
+	// Claude Sonnet 5.5(claude-sonnet-5-5) — "속도와 지능의 균형", 지연 Fast.
+	DefaultModel      = "claude-sonnet-5-5"
+	minJWTSecretBytes = 32
+)
+
+// Load 는 환경변수에서 설정을 읽는다. JWT 서명 열쇠가 없거나 짧으면 오류다.
+func Load() (Config, error) {
+	c := Config{
+		Addr:            env("BUSTAR_ADDR", ":8080"),
+		DatabaseURL:     os.Getenv("DATABASE_URL"),
+		TokenTTL:        durationEnv("BUSTAR_TOKEN_TTL", 12*time.Hour),
+		Demo:            boolEnv("BUSTAR_DEMO", false),
+		DemoPassword:    env("BUSTAR_DEMO_PASSWORD", DefaultDemoPassword),
+		AnthropicKey:    strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")),
+		AnthropicModel:  env("BUSTAR_AI_MODEL", DefaultModel),
+		ChainURL:        env("BUSTAR_CHAIN_URL", "http://bustar-chain:8090"),
+		CORSOrigins:     listEnv("BUSTAR_CORS_ORIGINS", []string{"http://localhost:3061", "http://localhost:3062", "https://bustar.carl-lee.dev", "https://bustar-admin.carl-lee.dev"}),
+		LoginPerMinute:  intEnv("BUSTAR_LOGIN_PER_MINUTE", 20),
+		Version:         env("BUSTAR_VERSION", "dev"),
+		TrustedProxies:  listEnv("BUSTAR_TRUSTED_PROXIES", []string{"127.0.0.0/8", "::1/128"}),
+		PublicPerMinute: intEnv("BUSTAR_PUBLIC_PER_MINUTE", 300),
+		AI: AIConfig{
+			BaseURL:      env("BUSTAR_AI_BASE_URL", "https://api.anthropic.com"),
+			Effort:       env("BUSTAR_AI_EFFORT", "low"),
+			UserDaily:    intEnv("BUSTAR_AI_USER_DAILY_LIMIT", 20),
+			GlobalDaily:  intEnv("BUSTAR_AI_GLOBAL_DAILY_LIMIT", 50),
+			IPPerMinute:  intEnv("BUSTAR_AI_PER_MINUTE", 30),
+			CallTimeout:  durationEnv("BUSTAR_AI_CALL_TIMEOUT", 40*time.Second),
+			TotalTimeout: durationEnv("BUSTAR_AI_TOTAL_TIMEOUT", 75*time.Second),
+			IdleTimeout:  durationEnv("BUSTAR_AI_IDLE_TIMEOUT", 20*time.Second),
+			CacheOnly:    boolEnv("BUSTAR_AI_CACHE_ONLY", false),
+		},
+	}
+	switch c.AI.Effort {
+	case "low", "medium", "high":
+	default:
+		return c, fmt.Errorf("BUSTAR_AI_EFFORT 는 low · medium · high 중 하나여야 합니다")
+	}
+	for _, p := range c.TrustedProxies {
+		if err := validProxy(p); err != nil {
+			return c, err
+		}
+	}
+	secret := os.Getenv("BUSTAR_JWT_SECRET")
+	if len(secret) < minJWTSecretBytes {
+		return c, errors.New("BUSTAR_JWT_SECRET 가 없거나 32바이트보다 짧습니다")
+	}
+	c.JWTSecret = []byte(secret)
+	return c, nil
+}
+
+func validProxy(p string) error {
+	if strings.Contains(p, "/") {
+		if _, err := netip.ParsePrefix(p); err != nil {
+			return fmt.Errorf("BUSTAR_TRUSTED_PROXIES 의 %q 는 CIDR 이 아닙니다", p)
+		}
+		return nil
+	}
+	if _, err := netip.ParseAddr(p); err != nil {
+		return fmt.Errorf("BUSTAR_TRUSTED_PROXIES 의 %q 는 IP 가 아닙니다", p)
+	}
+	return nil
+}
+
+// Summary 는 로그에 남겨도 되는 값만 돌려준다(비밀값은 있는지 여부만).
+func (c Config) Summary() map[string]any {
+	return map[string]any{
+		"addr":     c.Addr,
+		"demo":     c.Demo,
+		"tokenTTL": c.TokenTTL.String(),
+		"database": map[string]bool{"configured": c.DatabaseURL != ""},
+		"ai": map[string]any{
+			"configured": c.AnthropicKey != "", "model": c.AnthropicModel, "effort": c.AI.Effort,
+			"userDaily": c.AI.UserDaily, "globalDaily": c.AI.GlobalDaily, "cacheOnly": c.AI.CacheOnly,
+			"callTimeout": c.AI.CallTimeout.String(), "totalTimeout": c.AI.TotalTimeout.String(),
+		},
+		"chainURL":        c.ChainURL,
+		"corsOrigins":     c.CORSOrigins,
+		"loginPerMinute":  c.LoginPerMinute,
+		"publicPerMinute": c.PublicPerMinute,
+		"trustedProxies":  c.TrustedProxies,
+		"version":         c.Version,
+	}
+}
+
+func env(k, def string) string {
+	if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+		return v
+	}
+	return def
+}
+
+func boolEnv(k string, def bool) bool {
+	v := strings.TrimSpace(os.Getenv(k))
+	if v == "" {
+		return def
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return def
+	}
+	return b
+}
+
+func intEnv(k string, def int) int {
+	v, err := strconv.Atoi(strings.TrimSpace(os.Getenv(k)))
+	if err != nil || v <= 0 {
+		return def
+	}
+	return v
+}
+
+func durationEnv(k string, def time.Duration) time.Duration {
+	d, err := time.ParseDuration(strings.TrimSpace(os.Getenv(k)))
+	if err != nil || d <= 0 {
+		return def
+	}
+	return d
+}
+
+func listEnv(k string, def []string) []string {
+	v := strings.TrimSpace(os.Getenv(k))
+	if v == "" {
+		return def
+	}
+	var out []string
+	for _, p := range strings.Split(v, ",") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
+}

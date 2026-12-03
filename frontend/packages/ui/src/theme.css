@@ -1,0 +1,136 @@
+/* Tailwind v4 테마 연결 — 값은 쓰지 않고 tokens.css 의 변수만 가리킨다.
+   기본 팔레트 · 크기 · 그림자 · 흐림을 지워서 토큰 밖의 값이 클래스로 나오지 않게 한다. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bx-bg);
+  --color-surface: var(--bx-surface);
+  --color-surface-2: var(--bx-surface-2);
+  --color-surface-3: var(--bx-surface-3);
+  --color-line: var(--bx-line);
+  --color-line-strong: var(--bx-line-strong);
+  --color-fg: var(--bx-fg);
+  --color-fg-body: var(--bx-fg-body);
+  --color-fg-muted: var(--bx-fg-muted);
+  --color-fg-disabled: var(--bx-fg-disabled);
+  --color-scrim: var(--bx-scrim);
+  --color-accent: var(--bx-accent);
+  --color-accent-text: var(--bx-accent-text);
+  --color-accent-soft: var(--bx-accent-soft);
+  --color-accent-fill: var(--bx-accent-fill);
+  --color-accent-fill-hover: var(--bx-accent-fill-hover);
+  --color-on-accent: var(--bx-on-accent);
+  --color-focus: var(--bx-focus);
+  --color-success: var(--bx-success);
+  --color-success-soft: var(--bx-success-soft);
+  --color-warning: var(--bx-warning);
+  --color-warning-soft: var(--bx-warning-soft);
+  --color-danger: var(--bx-danger);
+  --color-danger-soft: var(--bx-danger-soft);
+  --color-scene-festival: var(--bx-scene-festival);
+  --color-scene-stage: var(--bx-scene-stage);
+  --color-scene-popup: var(--bx-scene-popup);
+  --color-sol-purple: var(--bx-sol-purple);
+  --color-sol-purple-text: var(--bx-sol-purple-text);
+  --color-sol-green: var(--bx-sol-green);
+
+  --font-*: initial;
+  --font-sans: var(--bx-font-sans);
+  --font-mono: var(--bx-font-mono);
+
+  --text-*: initial;
+  --text-hero: var(--bx-fs-hero);
+  --text-hero--line-height: var(--bx-lh-hero);
+  --text-display: var(--bx-fs-display);
+  --text-display--line-height: var(--bx-lh-display);
+  --text-h1: var(--bx-fs-h1);
+  --text-h1--line-height: var(--bx-lh-h1);
+  --text-h2: var(--bx-fs-h2);
+  --text-h2--line-height: var(--bx-lh-h2);
+  --text-h3: var(--bx-fs-h3);
+  --text-h3--line-height: var(--bx-lh-h3);
+  --text-md: var(--bx-fs-md);
+  --text-md--line-height: var(--bx-lh-md);
+  --text-sm: var(--bx-fs-sm);
+  --text-sm--line-height: var(--bx-lh-sm);
+  --text-xs: var(--bx-fs-xs);
+  --text-xs--line-height: var(--bx-lh-xs);
+  --text-2xs: var(--bx-fs-2xs);
+  --text-2xs--line-height: var(--bx-lh-2xs);
+
+  --font-weight-*: initial;
+  --font-weight-regular: var(--bx-fw-regular);
+  --font-weight-medium: var(--bx-fw-medium);
+  --font-weight-semibold: var(--bx-fw-semibold);
+  --font-weight-bold: var(--bx-fw-bold);
+
+  --leading-*: initial;
+
+  --tracking-*: initial;
+  --tracking-tight: var(--bx-ls-tight);
+  --tracking-eyebrow: var(--bx-ls-eyebrow);
+
+  --spacing: var(--bx-space-unit);
+
+  --radius-*: initial;
+  --radius-sm: var(--bx-radius-sm);
+  --radius-md: var(--bx-radius-md);
+  --radius-lg: var(--bx-radius-lg);
+  --radius-xl: var(--bx-radius-xl);
+  --radius-full: var(--bx-radius-full);
+
+  --shadow-*: initial;
+  --shadow-overlay: var(--bx-shadow-overlay);
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+
+  --ease-*: initial;
+  --ease-out: var(--bx-ease-out);
+  --ease-in-out: var(--bx-ease-in-out);
+
+  --container-app: var(--bx-app-max);
+  --container-content: var(--bx-content-max);
+
+  --animate-*: initial;
+  --animate-spin: bx-spin 0.9s linear infinite;
+  --animate-pulse: bx-pulse 1.6s var(--bx-ease-in-out) infinite;
+  --animate-fade-in: bx-fade-in var(--bx-dur-base) var(--bx-ease-out);
+  --animate-sheet-in: bx-sheet-in var(--bx-dur-slow) var(--bx-ease-out);
+
+  @keyframes bx-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes bx-pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+  @keyframes bx-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes bx-sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* 모바일 웹뷰 안전 영역 */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pb-safe-3 {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bx-space-unit) * 3);
+}
+
+/* 쓰는 앱이 이 파일만 가져와도 라이브러리 클래스가 만들어지게 */
+@source "./components";

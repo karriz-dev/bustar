@@ -1,0 +1,17 @@
+[
+  {
+    "symbol": "WAVE-27",
+    "name": "WAVE-27 광안리 썸머 웨이브 페스티벌",
+    "mint": "7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w",
+    "decimals": 0,
+    "supply": "40000",
+    "issuer": "Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9",
+    "createdAt": "2026-12-03T23:27:26.000Z",
+    "origin": "t03-script",
+    "idempotencyKey": null,
+    "signatures": [
+      "4sTVDVrsv6F6q45mVW8Dk7GqrYLmnRjJ3bYEdMGghWheueAMAwqS5z9ejsc3WGcCCws7ZForn8PYTFRZC9oU2Pyk",
+      "28VPcShvDZRAmQreez2E26v6QejkYKxj3LJUd7UhFkiggjMQ9JckZARfLr3EguYumizryr1Lv8nJ15AtTJ2Dazht"
+    ]
+  }
+]

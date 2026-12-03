@@ -1,0 +1,17 @@
+# BUSTAR Anchor 작업공간. 판은 chain/TOOLCHAIN.md (이미지 bustar-solana-dev:a1.2.2-agave4.1.2).
+# [toolchain] 을 두지 않는다 — 판은 이미지가 고정하고, Anchor 가 다른 판을 내려받지 않게 한다.
+# 배포는 chain/scripts/deploy.sh 로만 한다(프로그램 키쌍은 저장소 밖).
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+bustar_hook = "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa"
+
+[programs.devnet]
+bustar_hook = "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa"
+
+[provider]
+cluster = "devnet"
+wallet = "/keys/authority.json"

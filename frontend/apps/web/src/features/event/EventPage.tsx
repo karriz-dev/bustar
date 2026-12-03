@@ -1,0 +1,372 @@
+import {
+  Alert,
+  AppHeader,
+  Badge,
+  Button,
+  ButtonLink,
+  Card,
+  CardHeader,
+  DdayBadge,
+  EmptyState,
+  EventCover,
+  FlagBadge,
+  formatPercent,
+  formatShares,
+  formatWon,
+  IconButton,
+  ProgressBar,
+  SceneBadge,
+  Skeleton,
+  StatTile,
+} from "@bustar/ui";
+import { Gift, Megaphone, SearchX, Share2, ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { ApiError, errorMessage } from "../../api/client";
+import { useEventDetail } from "../../api/queries/events";
+import type { EventDetail } from "../../api/types";
+import { splitUnit } from "../../lib/format";
+import { shareLink } from "../../lib/share";
+import { useToasts } from "../../stores/toast";
+import { NoticeFooter } from "../shell/NoticeFooter";
+import { SubscribeSheet } from "./SubscribeSheet";
+
+const shareRule = "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다.";
+
+function useBack() {
+  const navigate = useNavigate();
+  return () => {
+    // 이 앱 안에서 왔으면 뒤로, 공유 링크로 바로 들어왔으면 홈으로 — 기기 뒤로와 같은 곳
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate("/", { replace: true });
+  };
+}
+
+function useShare(event: Pick<EventDetail, "code" | "title"> | undefined) {
+  const show = useToasts((s) => s.show);
+  return async () => {
+    if (!event) return;
+    // 지금은 종목 페이지 주소를 그대로 공유한다. 예매 전환을 세는 공유 링크는 서버가 발급한다(T15).
+    const url = `${window.location.origin}/events/${event.code}`;
+    const result = await shareLink({ title: event.title, text: `${event.title} · BUSTAR`, url });
+    if (result === "copied") show("링크를 복사했습니다", "success");
+    if (result === "failed") show(`링크를 복사하지 못했습니다. 주소: ${url}`, "danger");
+  };
+}
+
+/** 위험 먼저: 원금 비보장 · 손익분기 · 원금 손실 시작. 360 × 740 첫 화면 안(design.md 12.2 ③) */
+function RiskFirst({ e }: { e: EventDetail }) {
+  return (
+    <section aria-labelledby="risk-title" className="flex flex-col gap-2 px-4">
+      <h2 id="risk-title" className="m-0 text-h3 font-bold text-fg">
+        판매율에 따라 손익이 달라집니다
+      </h2>
+      <Alert variant="regulatory" title="원금이 보장되지 않습니다">
+        <p>
+          투자계약증권은 원금 보장 상품이 아닙니다. 티켓 판매율이 {formatPercent(e.lossStartRate)}{" "}
+          아래로 떨어지면 발행인 후순위 {formatWon(e.subordinatedAmount)}이 모두 쓰이고 투자자 원금
+          손실이 시작됩니다.
+        </p>
+      </Alert>
+      <div className="grid grid-cols-2 gap-2">
+        <StatTile
+          label="손익분기 판매율"
+          value={splitUnit(formatPercent(e.breakEvenRate)).value}
+          unit="%"
+          sub="이 아래면 이익 분배 없음"
+        />
+        <StatTile
+          label="원금 손실 시작"
+          value={splitUnit(formatPercent(e.lossStartRate)).value}
+          unit="% 미만"
+          sub={`후순위 ${formatWon(e.subordinatedAmount)} 소진 뒤`}
+          tone="risk"
+        />
+      </div>
+    </section>
+  );
+}
+
+function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
+  const markers = [
+    {
+      value: e.lossStartRate,
+      label: "원금 손실 시작",
+      tone: "danger" as const,
+      valueLabel: `${formatPercent(e.lossStartRate)} 미만`,
+    },
+    { value: e.breakEvenRate, label: "손익분기", tone: "warning" as const },
+  ];
+  return (
+    <>
+      {/* 2. 히어로 */}
+      <section aria-labelledby="hero-title">
+        <EventCover
+          scene={e.scene}
+          initials={e.initials}
+          size="hero"
+          topLeft={<SceneBadge scene={e.scene} place={e.place} />}
+          topRight={
+            <DdayBadge
+              phase={e.phase}
+              {...(e.daysLeft !== undefined ? { daysLeft: e.daysLeft } : {})}
+            />
+          }
+        />
+        <div className="flex flex-col gap-2 px-4 pt-4">
+          <h1 id="hero-title" className="m-0 text-h1 font-bold tracking-tight text-fg">
+            {e.title}
+          </h1>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-fg-body">
+            <span>{e.summary}</span>
+            <FlagBadge kind="virtual" />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. 위험 먼저 */}
+      <RiskFirst e={e} />
+
+      {/* 4. 핵심 숫자 */}
+      <section aria-label="모집 개요" className="grid grid-cols-2 gap-2 px-4">
+        <StatTile label="모집 금액" value={formatWon(e.raiseAmount, { unit: false })} unit="원" />
+        <StatTile label="1주 금액" value={formatWon(e.unitPrice, { unit: false })} unit="원" />
+        <StatTile label="모집 수량" {...splitUnit(formatShares(e.shares, "short"))} />
+        <StatTile label="청산 예정" value={e.settleLabel ?? "—"} />
+      </section>
+
+      {/* 5. 판매율 공시 */}
+      <section className="px-4">
+        <Card>
+          <CardHeader
+            title="실시간 판매율"
+            level={2}
+            meta={<FlagBadge kind="mock" label="예매처 · 모의 연동" />}
+          />
+          <ProgressBar
+            label="티켓 판매율"
+            value={e.ticketSalesRate}
+            valueLabel={formatPercent(e.ticketSalesRate)}
+            markers={markers}
+          />
+          <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
+            <span className="text-fg-body">협찬 확정</span>
+            <span className="font-bold tabular-nums text-fg">
+              {formatWon(e.sponsor.confirmed, { unit: false })} / {formatWon(e.sponsor.target)}
+            </span>
+          </div>
+        </Card>
+      </section>
+
+      {/* 6. 공시 */}
+      <section className="px-4">
+        <Card>
+          <CardHeader title="공시" level={2} />
+          {e.disclosures.length === 0 ? (
+            <p className="m-0 text-sm text-fg-body">
+              아직 공시가 없습니다. 판매율 · 수시공시가 올라오면 여기에 쌓입니다.
+            </p>
+          ) : (
+            <ul className="m-0 list-none p-0">
+              {e.disclosures.map((d) => (
+                <li
+                  key={`${d.date}-${d.title}`}
+                  className="flex min-h-(--bx-touch) items-center gap-3 py-2"
+                >
+                  <Badge tone="neutral" icon={<Megaphone />}>
+                    수시공시
+                  </Badge>
+                  <span className="flex-1 text-sm text-fg">{d.title}</span>
+                  <span className="text-xs tabular-nums text-fg-muted">{d.date}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </section>
+
+      {/* 7. 혜택(증권과 별도) */}
+      <section className="px-4">
+        <Card>
+          <CardHeader title="투자자 혜택 (증권과 별도)" level={2} />
+          <p className="m-0 flex items-center gap-2 text-md font-bold text-fg">
+            <Gift aria-hidden className="size-5 text-fg-muted" />
+            {e.perks}
+          </p>
+          <p className="m-0 mt-1 text-sm text-fg-body">
+            증권 권리가 아닌 별도 소비자 혜택입니다. 내용과 한도는 신고서에 적습니다.
+          </p>
+        </Card>
+      </section>
+
+      {/* 8. 공연 알리기 */}
+      <section className="px-4">
+        <Card>
+          <CardHeader title="공연 알리기" level={2} />
+          <Button variant="secondary" block iconStart={<Share2 />} onClick={onShare}>
+            친구에게 공연 알리기
+          </Button>
+          <p className="m-0 mt-2 text-xs text-fg-body">{shareRule}</p>
+        </Card>
+      </section>
+
+      {/* 9. 내 보유 */}
+      {e.holding && (
+        <section className="px-4">
+          <Card>
+            <CardHeader title="내 보유" level={2} />
+            <p className="m-0 text-h2 font-bold tabular-nums text-fg">
+              {formatShares(e.holding.shares)}{" "}
+              <span className="text-sm font-semibold text-fg-body">
+                · {formatWon(e.holding.value)}
+              </span>
+            </p>
+            <p className="m-0 mt-2 text-sm text-fg-body">
+              지갑 주소와 탐색기 링크는 체인 연동 뒤 서버가 준 값으로 보입니다.
+            </p>
+            <p className="m-0 mt-2 text-xs text-fg-muted">
+              권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다.
+            </p>
+          </Card>
+        </section>
+      )}
+    </>
+  );
+}
+
+function EventSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-6">
+      <div>
+        <Skeleton className="h-52 w-full rounded-none" />
+        <div className="flex flex-col gap-2 px-4 pt-4">
+          <Skeleton className="h-9 w-4/5" />
+          <Skeleton className="h-5 w-1/2" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 px-4">
+        <Skeleton className="h-24" />
+        <Skeleton className="h-24" />
+      </div>
+    </div>
+  );
+}
+
+/** 하단 고정 행동 줄 — 단추 바로 위에 원금 비보장 한 줄(design.md §11) */
+function ActionBar({
+  e,
+  failed,
+  onSubscribe,
+}: {
+  e: EventDetail | undefined;
+  /** 종목 정보를 못 받음 — 불러오는 중(잠깐)에는 이유 줄을 띄우지 않는다 */
+  failed: boolean;
+  onSubscribe: () => void;
+}) {
+  const open = e?.phase === "open";
+  const blockedReason = failed
+    ? "종목 정보를 불러오지 못해 지금은 청약할 수 없습니다"
+    : e?.phase === "closed"
+      ? "모집이 끝났습니다"
+      : e?.phase === "upcoming"
+        ? "모집이 아직 열리지 않았습니다"
+        : undefined;
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-(--bx-z-nav) mx-auto max-w-app border-t border-line bg-bg px-4 pt-3 pb-safe-3">
+      <p className="m-0 mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg">
+        <ShieldAlert aria-hidden className="size-4 shrink-0" />
+        {e
+          ? `원금 비보장 · 판매율 ${formatPercent(e.lossStartRate)} 미만이면 원금 손실`
+          : "원금 비보장 상품입니다"}
+      </p>
+      {blockedReason && (
+        <p id="subscribe-reason" className="m-0 mb-2 text-xs text-fg-body">
+          {blockedReason}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <ButtonLink
+          href={e ? `/booking?event=${e.code}` : "/booking"}
+          variant="secondary"
+          size="lg"
+        >
+          예매하기
+        </ButtonLink>
+        <Button
+          size="lg"
+          onClick={onSubscribe}
+          disabled={!open}
+          {...(blockedReason ? { "aria-describedby": "subscribe-reason" } : {})}
+        >
+          청약하기
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** 종목 페이지 = 행사 랜딩(덱 04② · design.md 12.2) */
+export function EventPage() {
+  const { code = "" } = useParams();
+  const detail = useEventDetail(code);
+  const back = useBack();
+  const e = detail.data;
+  const share = useShare(e);
+  const [sheet, setSheet] = useState(false);
+  const notFound = detail.error instanceof ApiError && detail.error.kind === "not-found";
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-app bg-bg">
+      <AppHeader
+        title={e?.code ?? code}
+        onBack={back}
+        actions={e ? <IconButton label="공유" icon={<Share2 />} onClick={share} /> : undefined}
+      />
+      <main className="flex flex-col gap-6 pb-36">
+        {detail.isPending ? (
+          <>
+            <EventSkeleton />
+            <span className="sr-only" role="status">
+              종목 정보를 불러오는 중
+            </span>
+            {/* 고지 상자는 정적 글이라 먼저 보인다 */}
+            <div className="px-4">
+              <Alert variant="regulatory" title="원금이 보장되지 않습니다">
+                <p>투자계약증권은 원금 보장 상품이 아닙니다.</p>
+              </Alert>
+            </div>
+          </>
+        ) : notFound ? (
+          <EmptyState
+            icon={<SearchX />}
+            title="종목을 찾지 못했습니다"
+            description="주소가 바뀌었거나 아직 열리지 않은 종목입니다."
+            action={<ButtonLink href="/">홈으로</ButtonLink>}
+          />
+        ) : detail.isError ? (
+          <div className="px-4 pt-4">
+            <Alert
+              variant="danger"
+              title="종목 정보를 불러오지 못했습니다"
+              live
+              action={
+                <Button variant="secondary" onClick={() => detail.refetch()}>
+                  다시 시도
+                </Button>
+              }
+            >
+              <p>{errorMessage(detail.error)}</p>
+            </Alert>
+          </div>
+        ) : (
+          e && <EventBody e={e} onShare={share} />
+        )}
+        <NoticeFooter />
+      </main>
+
+      {!notFound && <ActionBar e={e} failed={detail.isError} onSubscribe={() => setSheet(true)} />}
+      {e && <SubscribeSheet event={e} open={sheet} onClose={() => setSheet(false)} />}
+    </div>
+  );
+}

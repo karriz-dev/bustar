@@ -1,0 +1,28 @@
+{
+  "name": "@bustar/design",
+  "version": "0.1.0",
+  "private": true,
+  "description": "@bustar/ui 컴포넌트 갤러리 — design.md 의 예시(값의 정본은 design.md)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@bustar/ui": "*",
+    "lucide-react": "^1.87.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1",
+    "@types/node": "^24.0.0"
+  }
+}

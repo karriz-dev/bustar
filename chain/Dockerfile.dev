@@ -1,0 +1,89 @@
+# syntax=docker/dockerfile:1.7
+#
+# BUSTAR Solana 개발 이미지 — Rust · Agave(Solana) CLI · Anchor CLI · Node 24.
+# 판은 chain/TOOLCHAIN.md 와 같아야 한다. 판을 바꾸면 두 파일과 이미지 태그를 함께 바꾼다.
+#
+# 빌드:
+#   docker build -f /workspace/bustar/chain/Dockerfile.dev \
+#     -t bustar-solana-dev:a1.2.2-agave4.1.2 /workspace/bustar/chain
+# 실행 예:
+#   docker run --rm -v /workspace/bustar/chain:/work \
+#     -v /root/.config/bustar/solana:/keys:ro \
+#     -v bustar-cargo:/usr/local/cargo/registry -w /work \
+#     bustar-solana-dev:a1.2.2-agave4.1.2 anchor build
+#
+# 키는 이미지에 넣지 않는다(실행할 때 /keys 로 마운트).
+
+ARG NODE_IMAGE=node:24.23.0-trixie-slim
+
+FROM ${NODE_IMAGE} AS node
+
+FROM debian:trixie-slim
+
+ARG RUST_STABLE=1.95.0
+ARG RUST_IDL_NIGHTLY=nightly-2026-06-10
+ARG AGAVE_VERSION=4.1.2
+ARG AGAVE_SHA256=5991d027a686eb419a709a479178b33eb83501e8a2bfbf599a81a286bfcbf770
+ARG ANCHOR_VERSION=1.2.2
+ARG ANCHOR_SHA256=e2c35a973bcfe476f3a89b120e99820f917229faf33d3e71f6625bd94199e741
+ARG PLATFORM_TOOLS=v1.57
+ARG SBPF_ARCH=v3
+
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:/opt/solana/bin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    NO_DNA=1 \
+    ANCHOR_BUILD_SBF_ARCH=${SBPF_ARCH}
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl bzip2 git build-essential pkg-config libssl-dev libudev-dev jq \
+ && rm -rf /var/lib/apt/lists/*
+
+# Rust: 호스트 stable(anchor-lang MSRV 1.89 이상) + IDL 빌드용 nightly(Anchor idl-nightly-map 의 값)
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --no-modify-path --profile minimal --default-toolchain ${RUST_STABLE} \
+ && rustup toolchain install ${RUST_IDL_NIGHTLY} --profile minimal \
+ && rustup component add rustfmt clippy --toolchain ${RUST_STABLE} \
+ && rustc --version && cargo --version
+
+# Agave(Solana) CLI: GitHub 릴리스 묶음, sha256 고정
+RUN curl -sSfL -o /tmp/solana-release.tar.bz2 \
+      https://github.com/anza-xyz/agave/releases/download/v${AGAVE_VERSION}/solana-release-x86_64-unknown-linux-gnu.tar.bz2 \
+ && echo "${AGAVE_SHA256}  /tmp/solana-release.tar.bz2" | sha256sum -c - \
+ && tar -xjf /tmp/solana-release.tar.bz2 -C /opt \
+ && mv /opt/solana-release /opt/solana \
+ && rm /tmp/solana-release.tar.bz2 \
+ && solana --version
+
+# Anchor CLI: GitHub 릴리스 바이너리, sha256 고정
+RUN curl -sSfL -o /usr/local/bin/anchor \
+      https://github.com/otter-sec/anchor/releases/download/v${ANCHOR_VERSION}/anchor-${ANCHOR_VERSION}-x86_64-unknown-linux-gnu \
+ && echo "${ANCHOR_SHA256}  /usr/local/bin/anchor" | sha256sum -c - \
+ && chmod +x /usr/local/bin/anchor \
+ && anchor --version
+
+# Node 24 (공식 이미지에서 복사)
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+ && ln -s ../lib/node_modules/corepack/dist/corepack.js /usr/local/bin/corepack \
+ && node --version && npm --version
+
+# platform-tools 를 이미지에 미리 받아 둔다(의존성 없는 최소 SBF 크레이트를 v3 로 한 번 빌드).
+RUN mkdir -p /opt/warmup/src \
+ && printf '[package]\nname = "warmup"\nversion = "0.0.0"\nedition = "2021"\n\n[lib]\ncrate-type = ["cdylib"]\n\n[workspace]\n' > /opt/warmup/Cargo.toml \
+ && printf '#![no_std]\n#[no_mangle]\npub extern "C" fn entrypoint(_input: *mut u8) -> u64 { 0 }\n#[panic_handler]\nfn panic(_: &core::panic::PanicInfo) -> ! { loop {} }\n' > /opt/warmup/src/lib.rs \
+ && cd /opt/warmup \
+ && cargo-build-sbf --tools-version ${PLATFORM_TOOLS} --arch ${SBPF_ARCH} \
+ && ls -l target/deploy/ \
+ && rm -rf /opt/warmup
+
+RUN echo "rustc: $(rustc --version)" \
+ && echo "nightly: $(rustc +${RUST_IDL_NIGHTLY} --version)" \
+ && solana --version && anchor --version && node --version \
+ && cargo-build-sbf --version
+
+WORKDIR /work
+CMD ["bash"]

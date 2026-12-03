@@ -1,0 +1,95 @@
+// 대체 기록(gateway/replays.json)을 실행 기록에서 만든다 — 실제로 devnet 에 남은 서명만, RPC 로 finalized 와
+// 성공/실패 여부가 기록과 같은지 확인한 뒤에 싣는다(확인 결과를 verified 에 남긴다).
+//
+//   BUSTAR_CLUSTER=devnet node scripts/build-replays.ts records/devnet-t03-….json [records/devnet-gateway-….json]
+//
+// 게이트웨이 기록이 있으면 그 장면을 쓰고(라이브 응답과 같은 꼴), 없는 장면은 T03 스크립트 기록을 같은 꼴로 바꿔 쓴다.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { assertCluster, connect, explorerTx, nowKst } from './lib/env.ts';
+import { classifyFailure } from '../gateway/src/chain.ts';
+
+type Scene = { title: string; recordedAt: string; verified?: unknown; response: Record<string, unknown> };
+
+const GATEWAY_SCENES: Record<string, [string, string]> = {
+  'security-create': ['security-create', '종목 mint 발행(확장 4개 + 메타데이터 + 발행인 KYC + 40,000 발행)'],
+  'kyc-approve-a': ['kyc-approve', 'KYC 승인(토큰 계정 + 동결 해제 + 화이트리스트) — investor-a'],
+  'transfer-authorized': ['transfer-authorized', '인가 전송 issuer → investor-a 100주 — Hook 통과'],
+  'open-x-thaw-only': ['token-account-thaw-only', 'investor-x 토큰 계정 + 동결만 해제(화이트리스트 밖)'],
+  'transfer-unauthorized': ['transfer-unauthorized', '비인가 전송 issuer → investor-x 10주 — Transfer Hook 거부(RECIPIENT_NOT_WHITELISTED)'],
+  'transfer-before-kyc': ['transfer-frozen', 'KYC 전 issuer → investor-b 50주 — Token-2022 거부(ACCOUNT_FROZEN)'],
+  'kyc-revoke-a': ['kyc-revoke', 'KYC 철회(화이트리스트 제거) — investor-a'],
+  'transfer-sender-revoked': ['transfer-sender-not-whitelisted', '철회된 investor-a → investor-b 10주 — Transfer Hook 거부(SENDER_NOT_WHITELISTED)'],
+};
+const T03_SCENES: Record<string, [string, string, string]> = {
+  // T03 단계 id → [장면, 제목, operation]
+  'mint-create': ['security-create', '종목 mint 생성(확장 4개) — T03 스크립트', 'security.create'],
+  'kyc-investor-a': ['kyc-approve', 'KYC 승인 — investor-a (T03 스크립트)', 'kyc.approve'],
+  'transfer-authorized': ['transfer-authorized', '인가 전송 issuer → investor-a 100주 (T03 스크립트)', 'transfer'],
+  'transfer-unauthorized': ['transfer-unauthorized', '비인가 전송 issuer → investor-x 10주 — Transfer Hook 거부 (T03 스크립트)', 'transfer'],
+  'transfer-before-kyc': ['transfer-frozen', 'KYC 전 받기 — Token-2022 거부(ACCOUNT_FROZEN) (T03 스크립트)', 'transfer'],
+  'transfer-over-limit': ['transfer-over-limit', '한도 초과 issuer → investor-b 60주 — Transfer Hook 거부(RECIPIENT_LIMIT_EXCEEDED) (T03 스크립트)', 'transfer'],
+  'transfer-restricted': ['transfer-restricted', '처분제한 investor-a → investor-b 10주 — Transfer Hook 거부(SENDER_RESTRICTED) (T03 스크립트)', 'transfer'],
+  'transfer-sender-not-whitelisted': ['transfer-sender-not-whitelisted', '송신자 미등록 investor-a → investor-b — Transfer Hook 거부 (T03 스크립트)', 'transfer'],
+  'burn-by-permanent-delegate': ['burn-partial', 'PermanentDelegate 소각 1주(보유자 서명 없음) — 공급량 0 소각은 T12 (T03 스크립트)', 'burn'],
+};
+
+type T03Step = { id: string; what: string; ok: boolean; signature: string; explorerUrl: string; slot: number; at: string; logs: string[]; error: { raw: unknown } | null };
+
+function fromT03(s: T03Step, operation: string): Record<string, unknown> {
+  const error = s.ok ? null : classifyFailure(s.logs, s.error?.raw ?? null);
+  const tx = { step: s.id, ok: s.ok, signature: s.signature, explorerUrl: explorerTx(s.signature), commitment: 'confirmed', slot: s.slot,
+    blockTime: null, feeLamports: null, preflight: false, error, logCount: s.logs.length };
+  return { ok: s.ok, source: 'live', operation, signature: s.signature, explorerUrl: explorerTx(s.signature), commitment: 'confirmed',
+    slot: s.slot, error, logs: s.logs, transactions: [tx], t03: { id: s.id, what: s.what } };
+}
+
+const [t03Path, gwPath] = process.argv.slice(2);
+if (!t03Path) throw new Error('사용법: node scripts/build-replays.ts <T03 기록> [게이트웨이 기록]');
+const scenes: Record<string, Scene> = {};
+
+const t03 = JSON.parse(readFileSync(t03Path, 'utf8')) as { steps: T03Step[] };
+for (const s of t03.steps) {
+  const m = T03_SCENES[s.id];
+  if (m) scenes[m[0]] = { title: m[1], recordedAt: s.at, response: fromT03(s, m[2]) };
+}
+if (gwPath) {
+  const gw = JSON.parse(readFileSync(gwPath, 'utf8')) as { recordedAt: string; steps: { id: string; matched: boolean; response: { body: Record<string, unknown> } }[] };
+  for (const s of gw.steps) {
+    const m = GATEWAY_SCENES[s.id];
+    if (!m || !s.matched) continue;
+    const { idempotency: _drop, ...response } = s.response.body;
+    scenes[m[0]] = { title: m[1], recordedAt: gw.recordedAt, response };
+  }
+}
+
+// 확인 — 모든 서명이 finalized 이고 성공/실패가 기록과 같은가
+const conn = connect();
+await assertCluster(conn);
+const all: { scene: string; sig: string; ok: boolean }[] = [];
+for (const [scene, s] of Object.entries(scenes)) {
+  for (const t of s.response.transactions as { signature: string | null; ok: boolean }[]) {
+    if (t.signature) all.push({ scene, sig: t.signature, ok: t.ok });
+  }
+}
+const st = (await conn.getSignatureStatuses(all.map((a) => a.sig), { searchTransactionHistory: true })).value;
+const at = nowKst();
+for (const [scene, s] of Object.entries(scenes)) {
+  const mine = all.map((a, i) => ({ ...a, st: st[i] })).filter((a) => a.scene === scene);
+  const finalized = mine.every((a) => a.st?.confirmationStatus === 'finalized');
+  const matches = mine.every((a) => !!a.st && (a.st.err === null) === a.ok);
+  s.verified = { at, confirmationStatus: finalized ? 'finalized' : 'not-finalized', matches, signatures: mine.length };
+  if (finalized) for (const t of s.response.transactions as { commitment: string }[]) t.commitment = 'finalized';
+  if (finalized) s.response.commitment = 'finalized';
+  console.log(`${matches && finalized ? 'OK ' : 'BAD'} ${scene} — ${mine.length} sig, finalized=${finalized}, matches=${matches}`);
+}
+
+const out = {
+  generatedAt: at,
+  note: '미리 실행해 devnet 에 남긴 기록. 게이트웨이는 이 장면을 source: "replay" 로만 돌려준다(방금 실행한 것처럼 보이지 않는다). 분배 · 공급량 0 소각은 T12 뒤에 더한다.',
+  scenes,
+};
+writeFileSync(new URL('../gateway/replays.json', import.meta.url).pathname, JSON.stringify(out, null, 2) + '\n');
+const bad = Object.values(scenes).filter((s) => !(s.verified as { matches: boolean; confirmationStatus: string }).matches
+  || (s.verified as { confirmationStatus: string }).confirmationStatus !== 'finalized');
+console.log(`scenes=${Object.keys(scenes).length} bad=${bad.length}`);
+process.exit(bad.length === 0 ? 0 : 1);

@@ -1,0 +1,160 @@
+/* BUSTAR 디자인 토큰 — 정본은 /workspace/bustar/design.md 「14. 토큰 정본」.
+   이 파일은 그 블록과 글자 그대로 같아야 한다(npm run typecheck -w packages/ui 가 대조한다).
+   값을 바꾸려면 design.md 를 먼저 고치고 변경 기록을 남긴다. */
+
+/* 색 — 다크(기본, 두 앱 모두) */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* 중립: 바탕에서 위로 갈수록 밝아진다 */
+  --bx-bg: #0b0b0d;
+  --bx-surface: #141418;
+  --bx-surface-2: #1b1b21;
+  --bx-surface-3: #26262e;
+  --bx-line: #2a2a33;
+  --bx-line-strong: #6e6e7a;
+  --bx-fg: #f4f4f6;
+  --bx-fg-body: #c9c9d2;
+  --bx-fg-muted: #9a9aa6;
+  --bx-fg-disabled: #5d5d68;
+  --bx-scrim: rgb(0 0 0 / 0.64);
+  --bx-shadow-overlay: 0 18px 40px rgb(0 0 0 / 0.45);
+
+  /* 포인트: 행동 · 강조 자리에만 */
+  --bx-accent: #fc2088;
+  --bx-accent-text: #ff5aa8;
+  --bx-accent-soft: rgb(252 32 136 / 0.14);
+  --bx-accent-fill: #d6136f;
+  --bx-accent-fill-hover: #b80f5f;
+  --bx-on-accent: #ffffff;
+  --bx-focus: #fc2088;
+
+  /* 의미색: 항상 글자 · 아이콘과 함께 */
+  --bx-success: #3ddc84;
+  --bx-success-soft: rgb(61 220 132 / 0.14);
+  --bx-warning: #ffb84d;
+  --bx-warning-soft: rgb(255 184 77 / 0.14);
+  --bx-danger: #ff5d6c;
+  --bx-danger-soft: rgb(255 93 108 / 0.14);
+
+  /* 3 Scenes: 배지의 점 · 자리 표시 그림에만 */
+  --bx-scene-festival: #ff8a5b;
+  --bx-scene-stage: #5ea2ff;
+  --bx-scene-popup: #3cd3c8;
+
+  /* 솔라나: 체인 표시에만 */
+  --bx-sol-purple: #9945ff;
+  --bx-sol-purple-text: #b48aff;
+  --bx-sol-green: #14f195;
+}
+
+/* 색 — 라이트(예비). <html data-theme="light"> 로 바꾼다 */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bx-bg: #f5f5f7;
+  --bx-surface: #ffffff;
+  --bx-surface-2: #f0f0f3;
+  --bx-surface-3: #e3e3e9;
+  --bx-line: #e2e2e8;
+  --bx-line-strong: #85858f;
+  --bx-fg: #131316;
+  --bx-fg-body: #33333b;
+  --bx-fg-muted: #5e5e69;
+  --bx-fg-disabled: #a3a3ad;
+  --bx-scrim: rgb(19 19 22 / 0.48);
+  --bx-shadow-overlay: 0 18px 40px rgb(19 19 22 / 0.16);
+
+  --bx-accent: #c2116a;
+  --bx-accent-text: #b00e5b;
+  --bx-accent-soft: rgb(194 17 106 / 0.12);
+  --bx-accent-fill: #d6136f;
+  --bx-accent-fill-hover: #b80f5f;
+  --bx-on-accent: #ffffff;
+  --bx-focus: #c2116a;
+
+  --bx-success: #0b6e3d;
+  --bx-success-soft: rgb(11 110 61 / 0.12);
+  --bx-warning: #8f5200;
+  --bx-warning-soft: rgb(143 82 0 / 0.12);
+  --bx-danger: #bf2133;
+  --bx-danger-soft: rgb(191 33 51 / 0.1);
+
+  --bx-scene-festival: #b9471a;
+  --bx-scene-stage: #2b67cc;
+  --bx-scene-popup: #0a7a74;
+
+  --bx-sol-purple: #7a2fe0;
+  --bx-sol-purple-text: #7a2fe0;
+  --bx-sol-green: #087a49;
+}
+
+/* 테마와 무관한 값 */
+:root {
+  /* 글꼴 */
+  --bx-font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --bx-font-mono:
+    ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "Pretendard Variable", monospace;
+
+  /* 글자 크기 · 줄 간격 */
+  --bx-fs-hero: 3.5rem;
+  --bx-lh-hero: 1;
+  --bx-fs-display: 2.5rem;
+  --bx-lh-display: 1.1;
+  --bx-fs-h1: 1.75rem;
+  --bx-lh-h1: 1.3;
+  --bx-fs-h2: 1.375rem;
+  --bx-lh-h2: 1.35;
+  --bx-fs-h3: 1.125rem;
+  --bx-lh-h3: 1.45;
+  --bx-fs-md: 1rem;
+  --bx-lh-md: 1.6;
+  --bx-fs-sm: 0.875rem;
+  --bx-lh-sm: 1.55;
+  --bx-fs-xs: 0.8125rem;
+  --bx-lh-xs: 1.5;
+  --bx-fs-2xs: 0.75rem;
+  --bx-lh-2xs: 1.4;
+
+  /* 굵기 · 자간 */
+  --bx-fw-regular: 400;
+  --bx-fw-medium: 500;
+  --bx-fw-semibold: 600;
+  --bx-fw-bold: 700;
+  --bx-ls-tight: -0.02em;
+  --bx-ls-eyebrow: 0.16em;
+
+  /* 간격: 4px 한 칸 */
+  --bx-space-unit: 0.25rem;
+
+  /* 반경 */
+  --bx-radius-sm: 6px;
+  --bx-radius-md: 10px;
+  --bx-radius-lg: 14px;
+  --bx-radius-xl: 20px;
+  --bx-radius-full: 9999px;
+
+  /* 움직임 */
+  --bx-dur-fast: 120ms;
+  --bx-dur-base: 200ms;
+  --bx-dur-slow: 320ms;
+  --bx-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bx-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* 크기 · 배치 */
+  --bx-touch: 44px;
+  --bx-header-h: 56px;
+  --bx-bottomnav-h: 64px;
+  --bx-app-max: 480px;
+  --bx-sidebar-w: 232px;
+  --bx-content-max: 1200px;
+
+  /* 층 */
+  --bx-z-sticky: 20;
+  --bx-z-nav: 30;
+  --bx-z-overlay: 50;
+  --bx-z-toast: 60;
+}

@@ -1,0 +1,905 @@
+{
+  "task": "T03",
+  "cluster": "devnet",
+  "rpc": "https://api.devnet.solana.com",
+  "genesis": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "recordedAt": "2026-12-04T08:28:43+09:00",
+  "aborted": null,
+  "hookProgram": "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa",
+  "hookConfig": "6hHJi2iKaf8QxN8Cd89rmofCbSZMSpTRJQnnpdbSK2Jf",
+  "mint": "7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w",
+  "mintExplorer": "https://explorer.solana.com/address/7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w?cluster=devnet",
+  "extraAccountMetaList": "4ANGpLagSVjUiyVy3WgwaZVbtCYsjBPer4ZrEeda1zCs",
+  "whitelistEntries": {
+    "issuer": "3mGGERQ52Ecrx2r7CeQsaqFaFdkKx7GL1EbCCwjUkzvE",
+    "investor-a": "2f9A9BuT8XaYA6dQ5aAqxkUvLAY3TWStBRpowfdkY3YJ",
+    "investor-b": "9Yc5b5LpWBz27hoBemw1bsmEGJ5r6RJb3DCWSmjAjJEA",
+    "investor-x": "6zvmic98D5XP9XYhiL1oQkWctFByfYAtJwChqgC9gPNP"
+  },
+  "wallets": {
+    "authority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+    "issuer": "Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9",
+    "investor-a": "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN",
+    "investor-b": "6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g",
+    "investor-x": "ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9"
+  },
+  "mintState": {
+    "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "supply": "39999",
+    "decimals": 0,
+    "mintAuthority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+    "freezeAuthority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+    "extensions": [
+      {
+        "extension": "transferHook",
+        "state": {
+          "authority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+          "programId": "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa"
+        }
+      },
+      {
+        "extension": "defaultAccountState",
+        "state": {
+          "accountState": "frozen"
+        }
+      },
+      {
+        "extension": "metadataPointer",
+        "state": {
+          "authority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+          "metadataAddress": "7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w"
+        }
+      },
+      {
+        "extension": "permanentDelegate",
+        "state": {
+          "delegate": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8"
+        }
+      },
+      {
+        "extension": "tokenMetadata",
+        "state": {
+          "additionalMetadata": [
+            [
+              "disclosure",
+              "https://bustar.carl-lee.dev/disclosures/WAVE-27"
+            ],
+            [
+              "notice",
+              "가상 데이터 · 모의 연동 · 원금 비보장 (devnet 시연)"
+            ],
+            [
+              "unit",
+              "1 token = 1주 = 10,000원"
+            ]
+          ],
+          "mint": "7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w",
+          "name": "WAVE-27 광안리 썸머 웨이브 페스티벌",
+          "symbol": "WAVE-27",
+          "updateAuthority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+          "uri": "https://bustar.carl-lee.dev/disclosures/WAVE-27"
+        }
+      }
+    ]
+  },
+  "holders": {
+    "issuer": {
+      "wallet": "Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9",
+      "tokenAccount": "4P8G8nZgoNDyk3KDuqqP95hm77MyKPj15P1foPXFKqEe",
+      "balance": "39850",
+      "accountState": "initialized",
+      "whitelist": {
+        "maxBalance": "0",
+        "restricted": false
+      }
+    },
+    "investor-a": {
+      "wallet": "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN",
+      "tokenAccount": "E1yafpF7ZCoYGiF9gT8i1Rv7pHkVqtCjrkJRrTkwsRyj",
+      "balance": "99",
+      "accountState": "initialized",
+      "whitelist": {
+        "maxBalance": "0",
+        "restricted": false
+      }
+    },
+    "investor-b": {
+      "wallet": "6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g",
+      "tokenAccount": "8EtDpU3QGnU66KHxsNdj4Kd2u44oDgwNMjwQ81FNM2Gx",
+      "balance": "50",
+      "accountState": "initialized",
+      "whitelist": {
+        "maxBalance": "0",
+        "restricted": false
+      }
+    },
+    "investor-x": {
+      "wallet": "ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9",
+      "tokenAccount": "3BjxfiPGN7EK4zcbXtc7AX7cBuuEESUBxDjWYLC7TUJa",
+      "balance": "0",
+      "accountState": "initialized",
+      "whitelist": null
+    }
+  },
+  "authorityLamports": {
+    "start": 5057977100,
+    "end": 5050359750,
+    "spent": 7617350
+  },
+  "steps": [
+    {
+      "id": "mint-create",
+      "what": "mint 생성: TransferHook · DefaultAccountState(Frozen) · MetadataPointer · PermanentDelegate + TokenMetadata",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "mint-create",
+      "ok": true,
+      "signature": "4sTVDVrsv6F6q45mVW8Dk7GqrYLmnRjJ3bYEdMGghWheueAMAwqS5z9ejsc3WGcCCws7ZForn8PYTFRZC9oU2Pyk",
+      "explorerUrl": "https://explorer.solana.com/tx/4sTVDVrsv6F6q45mVW8Dk7GqrYLmnRjJ3bYEdMGghWheueAMAwqS5z9ejsc3WGcCCws7ZForn8PYTFRZC9oU2Pyk?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188687,
+      "error": null,
+      "logs": [
+        "Program 11111111111111111111111111111111 invoke [1]",
+        "Program 11111111111111111111111111111111 success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: TransferHookInstruction::Initialize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1326 of 1202850 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: DefaultAccountStateInstruction::Initialize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1359 of 1201524 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: MetadataPointerInstruction::Initialize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1431 of 1200165 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: InitializePermanentDelegate",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1434 of 1198734 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: InitializeMint2",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2523 of 1197300 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: TokenMetadataInstruction: Initialize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 6184 of 1194777 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+      ],
+      "at": "2026-12-04T08:27:26+09:00"
+    },
+    {
+      "id": "mint-finish",
+      "what": "메타데이터 추가 필드(공시 링크 · 가상 표시) + Hook ExtraAccountMetaList",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "mint-finish",
+      "ok": true,
+      "signature": "5wgw5j4Do6P6Zpfx2gPUgKYFNyL5dGWGipYJzcRzHdm8Ya2DTxPhTkcx6tgR1dP7boBhoW2EedR5i9vawaKPxwJZ",
+      "explorerUrl": "https://explorer.solana.com/tx/5wgw5j4Do6P6Zpfx2gPUgKYFNyL5dGWGipYJzcRzHdm8Ya2DTxPhTkcx6tgR1dP7boBhoW2EedR5i9vawaKPxwJZ?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188700,
+      "error": null,
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: TokenMetadataInstruction: UpdateField",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 8114 of 800000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: TokenMetadataInstruction: UpdateField",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 9772 of 791886 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: TokenMetadataInstruction: UpdateField",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 10727 of 782114 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: InitializeExtraAccountMetaList",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: BUSTAR_HOOK meta-list mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 23563 of 771387 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:27:29+09:00"
+    },
+    {
+      "id": "kyc-issuer",
+      "what": "issuer KYC 승인(토큰 계정 · 동결 해제 · 화이트리스트 한 트랜잭션)",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "kyc-issuer",
+      "ok": true,
+      "signature": "3uaCbAk8vrcBUVbiQTZKLLRTYN9RJqMBitHUj17LqHBMafFXk6siM8B3JMZWwh4a97h74QfYVQgNxoXNCniUyQ9k",
+      "explorerUrl": "https://explorer.solana.com/tx/3uaCbAk8vrcBUVbiQTZKLLRTYN9RJqMBitHUj17LqHBMafFXk6siM8B3JMZWwh4a97h74QfYVQgNxoXNCniUyQ9k?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188712,
+      "error": null,
+      "logs": [
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+        "Program log: CreateIdempotent",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: GetAccountDataSize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1747 of 594657 compute units",
+        "Program return: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb rwAAAAAAAAA=",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: Initialize the associated token account",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeImmutableOwner",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 734 of 588088 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeAccount3",
+        "Program log: Warning: Mint has a permanent delegate, so tokens in this account may be seized at any time",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4050 of 585016 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 19338 of 600000 compute units",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: ThawAccount",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1664 of 580662 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: AddToWhitelist",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: BUSTAR_HOOK whitelist-add mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 max_balance=0",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 22426 of 578998 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:27:32+09:00"
+    },
+    {
+      "id": "mint-to-issuer",
+      "what": "issuer 에게 40000 발행",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "mint-to-issuer",
+      "ok": true,
+      "signature": "28VPcShvDZRAmQreez2E26v6QejkYKxj3LJUd7UhFkiggjMQ9JckZARfLr3EguYumizryr1Lv8nJ15AtTJ2Dazht",
+      "explorerUrl": "https://explorer.solana.com/tx/28VPcShvDZRAmQreez2E26v6QejkYKxj3LJUd7UhFkiggjMQ9JckZARfLr3EguYumizryr1Lv8nJ15AtTJ2Dazht?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188726,
+      "error": null,
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: MintToChecked",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2618 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+      ],
+      "at": "2026-12-04T08:27:36+09:00"
+    },
+    {
+      "id": "kyc-investor-a",
+      "what": "investor-a KYC 승인",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "kyc-investor-a",
+      "ok": true,
+      "signature": "26LAMTLKGMzoKZzRbsh1PWpEtyTk1cJxU4KiSdsnRFyrKVZkFtB3Dkkch1gTihTy8PbB2q5thkDTHJMPLr5PiXN1",
+      "explorerUrl": "https://explorer.solana.com/tx/26LAMTLKGMzoKZzRbsh1PWpEtyTk1cJxU4KiSdsnRFyrKVZkFtB3Dkkch1gTihTy8PbB2q5thkDTHJMPLr5PiXN1?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188738,
+      "error": null,
+      "logs": [
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+        "Program log: CreateIdempotent",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: GetAccountDataSize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1747 of 594657 compute units",
+        "Program return: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb rwAAAAAAAAA=",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: Initialize the associated token account",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeImmutableOwner",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 734 of 588088 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeAccount3",
+        "Program log: Warning: Mint has a permanent delegate, so tokens in this account may be seized at any time",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4050 of 585016 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 19338 of 600000 compute units",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: ThawAccount",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1664 of 580662 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: AddToWhitelist",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: BUSTAR_HOOK whitelist-add mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN max_balance=0",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 23926 of 578998 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:27:39+09:00"
+    },
+    {
+      "id": "transfer-authorized",
+      "what": "인가 전송 issuer → investor-a 100주",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "transfer-authorized",
+      "ok": true,
+      "signature": "5GeGtEVVBHtma4AaAUbCmCRakvdacpTWtmwdcbzojboCPD65ppQNAGtGJav1zbb2C99UY3Kxr3xyxwTiyyJnLcMk",
+      "explorerUrl": "https://explorer.solana.com/tx/5GeGtEVVBHtma4AaAUbCmCRakvdacpTWtmwdcbzojboCPD65ppQNAGtGJav1zbb2C99UY3Kxr3xyxwTiyyJnLcMk?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188753,
+      "error": null,
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [2]",
+        "Program log: Instruction: Execute",
+        "Program log: BUSTAR_HOOK_PASS from=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 to=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN amount=100",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 31422 of 176189 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 56007 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+      ],
+      "at": "2026-12-04T08:27:42+09:00"
+    },
+    {
+      "id": "open-investor-x-thaw-only",
+      "what": "investor-x 토큰 계정 생성 + 동결만 해제(화이트리스트 미등록)",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "open-investor-x-thaw-only",
+      "ok": true,
+      "signature": "3xnqcUuz6ef2MfBwnHJsHnoJgnuirkukhaBywbY2PavniJqYbqtGaKdDdccivyiCr2za5WGqqa5T4xtpr7QyTtz8",
+      "explorerUrl": "https://explorer.solana.com/tx/3xnqcUuz6ef2MfBwnHJsHnoJgnuirkukhaBywbY2PavniJqYbqtGaKdDdccivyiCr2za5WGqqa5T4xtpr7QyTtz8?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188766,
+      "error": null,
+      "logs": [
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+        "Program log: CreateIdempotent",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: GetAccountDataSize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1747 of 385657 compute units",
+        "Program return: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb rwAAAAAAAAA=",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: Initialize the associated token account",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeImmutableOwner",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 734 of 379088 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeAccount3",
+        "Program log: Warning: Mint has a permanent delegate, so tokens in this account may be seized at any time",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4050 of 376016 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 28338 of 400000 compute units",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: ThawAccount",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1664 of 371662 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+      ],
+      "at": "2026-12-04T08:27:45+09:00"
+    },
+    {
+      "id": "transfer-unauthorized",
+      "what": "비인가 전송 issuer → investor-x 10주 (Hook 거부 기대)",
+      "expect": "fail",
+      "expectCode": "RECIPIENT_NOT_WHITELISTED",
+      "matched": true,
+      "label": "transfer-unauthorized",
+      "ok": false,
+      "signature": "32saiDqmTivqfQMf8DqFUMPxztA9vtXYJf7bsuEBrdUMkv9UTgjpwzzYDLe3F9698aPwSdaSxavf566oLgEw5QVU",
+      "explorerUrl": "https://explorer.solana.com/tx/32saiDqmTivqfQMf8DqFUMPxztA9vtXYJf7bsuEBrdUMkv9UTgjpwzzYDLe3F9698aPwSdaSxavf566oLgEw5QVU?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188781,
+      "error": {
+        "code": "RECIPIENT_NOT_WHITELISTED",
+        "reason": "AnchorError thrown in programs/bustar_hook/src/lib.rs:142. Error Code: RecipientNotWhitelisted. Error Number: 6001. Error Message: BUSTAR: recipient wallet is not on the KYC whitelist for this security.",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6001
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [2]",
+        "Program log: Instruction: Execute",
+        "Program log: BUSTAR_HOOK_REJECT code=RECIPIENT_NOT_WHITELISTED wallet=ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9 amount=10",
+        "Program log: AnchorError thrown in programs/bustar_hook/src/lib.rs:142. Error Code: RecipientNotWhitelisted. Error Number: 6001. Error Message: BUSTAR: recipient wallet is not on the KYC whitelist for this security.",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 25047 of 177689 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa failed: custom program error: 0x1771",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 47358 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x1771"
+      ],
+      "at": "2026-12-04T08:27:49+09:00"
+    },
+    {
+      "id": "open-investor-b",
+      "what": "investor-b 토큰 계정만 생성(기본 동결 상태)",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "open-investor-b",
+      "ok": true,
+      "signature": "h1AohCB2yan6bcJTcveJqHWyNSFFEkwFS6QSrh4HXz2P7aXXVTmRkPZ4aqENPy2VzvxrCZGneALpyDvuQxvs4iM",
+      "explorerUrl": "https://explorer.solana.com/tx/h1AohCB2yan6bcJTcveJqHWyNSFFEkwFS6QSrh4HXz2P7aXXVTmRkPZ4aqENPy2VzvxrCZGneALpyDvuQxvs4iM?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188793,
+      "error": null,
+      "logs": [
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+        "Program log: CreateIdempotent",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: GetAccountDataSize",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1747 of 193157 compute units",
+        "Program return: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb rwAAAAAAAAA=",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: Initialize the associated token account",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeImmutableOwner",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 734 of 186588 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+        "Program log: Instruction: InitializeAccount3",
+        "Program log: Warning: Mint has a permanent delegate, so tokens in this account may be seized at any time",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4050 of 183516 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20838 of 200000 compute units",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success"
+      ],
+      "at": "2026-12-04T08:27:52+09:00"
+    },
+    {
+      "id": "transfer-before-kyc",
+      "what": "KYC 전 issuer → investor-b 50주 (동결 계정 — Token-2022 거부 기대)",
+      "expect": "fail",
+      "expectCode": "ACCOUNT_FROZEN",
+      "matched": true,
+      "label": "transfer-before-kyc",
+      "ok": false,
+      "signature": "5WTcvsSP78nrXtaGMrJ4gcZ6wpmC1WZKPCfCK7UKEVRgmivpohb7wd7o8DC55LoqhgFfaU1s2vbBkguyBsmEquLK",
+      "explorerUrl": "https://explorer.solana.com/tx/5WTcvsSP78nrXtaGMrJ4gcZ6wpmC1WZKPCfCK7UKEVRgmivpohb7wd7o8DC55LoqhgFfaU1s2vbBkguyBsmEquLK?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188808,
+      "error": {
+        "code": "ACCOUNT_FROZEN",
+        "reason": "Account is frozen",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 17
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program log: Error: Account is frozen",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 4257 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x11"
+      ],
+      "at": "2026-12-04T08:27:55+09:00"
+    },
+    {
+      "id": "kyc-investor-b",
+      "what": "investor-b KYC 승인",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "kyc-investor-b",
+      "ok": true,
+      "signature": "xtK6zpKa2wYSceupUCdCZkP2bW8vGdAhexNugazS6rx9dgucn6jouyWrAtWJRsD5D848Zwyccdc4whzoyq7xpBj",
+      "explorerUrl": "https://explorer.solana.com/tx/xtK6zpKa2wYSceupUCdCZkP2bW8vGdAhexNugazS6rx9dgucn6jouyWrAtWJRsD5D848Zwyccdc4whzoyq7xpBj?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188821,
+      "error": null,
+      "logs": [
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+        "Program log: CreateIdempotent",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 5956 of 600000 compute units",
+        "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: ThawAccount",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1664 of 594044 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: AddToWhitelist",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: BUSTAR_HOOK whitelist-add mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g max_balance=0",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 22426 of 592380 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:27:58+09:00"
+    },
+    {
+      "id": "transfer-after-kyc",
+      "what": "KYC 뒤 issuer → investor-b 50주",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "transfer-after-kyc",
+      "ok": true,
+      "signature": "3eBwd1dBx6hYKZT33BVRm5S1tQQzWjypGitsEMRUNdXxEaHxbzZko7dAPruQJAvfiEg4RjJYcYjYkrGdECQ9LTFb",
+      "explorerUrl": "https://explorer.solana.com/tx/3eBwd1dBx6hYKZT33BVRm5S1tQQzWjypGitsEMRUNdXxEaHxbzZko7dAPruQJAvfiEg4RjJYcYjYkrGdECQ9LTFb?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188836,
+      "error": null,
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [2]",
+        "Program log: Instruction: Execute",
+        "Program log: BUSTAR_HOOK_PASS from=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 to=6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g amount=50",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 29912 of 177689 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 52997 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+      ],
+      "at": "2026-12-04T08:28:02+09:00"
+    },
+    {
+      "id": "limit-set-b",
+      "what": "investor-b 수신 한도 100주",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "limit-set-b",
+      "ok": true,
+      "signature": "4w9K4bnBgcugRh7j5VnEm4t5sur4m3cFtTge82tFW51AKbR8iUwcwP2esG1S2E2vm35MiRAs9hHekkusBz89ivTa",
+      "explorerUrl": "https://explorer.solana.com/tx/4w9K4bnBgcugRh7j5VnEm4t5sur4m3cFtTge82tFW51AKbR8iUwcwP2esG1S2E2vm35MiRAs9hHekkusBz89ivTa?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188848,
+      "error": null,
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: SetLimit",
+        "Program log: BUSTAR_HOOK whitelist-limit mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g max_balance=100",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 18959 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:28:05+09:00"
+    },
+    {
+      "id": "transfer-over-limit",
+      "what": "issuer → investor-b 60주 (전송 뒤 110 > 한도 100 — Hook 거부 기대)",
+      "expect": "fail",
+      "expectCode": "RECIPIENT_LIMIT_EXCEEDED",
+      "matched": true,
+      "label": "transfer-over-limit",
+      "ok": false,
+      "signature": "3kiBXu83jkkNw7g4tmZafWWUbjxs4M73HX8YDN7QguUZ99x24P78ZgKEpWEpbgvFHXePqoDTEyyioRGWxcqgcLrV",
+      "explorerUrl": "https://explorer.solana.com/tx/3kiBXu83jkkNw7g4tmZafWWUbjxs4M73HX8YDN7QguUZ99x24P78ZgKEpWEpbgvFHXePqoDTEyyioRGWxcqgcLrV?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188863,
+      "error": {
+        "code": "RECIPIENT_LIMIT_EXCEEDED",
+        "reason": "AnchorError thrown in programs/bustar_hook/src/lib.rs:155. Error Code: RecipientLimitExceeded. Error Number: 6002. Error Message: BUSTAR: recipient holding limit exceeded.",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6002
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [2]",
+        "Program log: Instruction: Execute",
+        "Program log: BUSTAR_HOOK_REJECT code=RECIPIENT_LIMIT_EXCEEDED wallet=6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g amount=60 balance_after=110 max_balance=100",
+        "Program log: AnchorError thrown in programs/bustar_hook/src/lib.rs:155. Error Code: RecipientLimitExceeded. Error Number: 6002. Error Message: BUSTAR: recipient holding limit exceeded.",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 25760 of 177689 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa failed: custom program error: 0x1772",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 48071 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x1772"
+      ],
+      "at": "2026-12-04T08:28:08+09:00"
+    },
+    {
+      "id": "limit-clear-b",
+      "what": "investor-b 한도 해제(0)",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "limit-clear-b",
+      "ok": true,
+      "signature": "ZaWHHwfFPeKsmsMqM9DGaxe3oT3Vq4AusvrqEU6rzEhMjnVPneAQ73ov1aYxpdHLasV7NFeL5M78qkxgdqdAe3x",
+      "explorerUrl": "https://explorer.solana.com/tx/ZaWHHwfFPeKsmsMqM9DGaxe3oT3Vq4AusvrqEU6rzEhMjnVPneAQ73ov1aYxpdHLasV7NFeL5M78qkxgdqdAe3x?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188876,
+      "error": null,
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: SetLimit",
+        "Program log: BUSTAR_HOOK whitelist-limit mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g max_balance=0",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 18937 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:28:11+09:00"
+    },
+    {
+      "id": "restrict-a",
+      "what": "investor-a 처분제한 켜기",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "restrict-a",
+      "ok": true,
+      "signature": "5paDHsH967pY38jrr5A8hYEBUPryeBzHYHGVwkXstuJVyzBHidi3Gdz4tx6mm8RN7WM4kQG9Dm8zL5Xr8Y2aAzWS",
+      "explorerUrl": "https://explorer.solana.com/tx/5paDHsH967pY38jrr5A8hYEBUPryeBzHYHGVwkXstuJVyzBHidi3Gdz4tx6mm8RN7WM4kQG9Dm8zL5Xr8Y2aAzWS?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188899,
+      "error": null,
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: SetRestriction",
+        "Program log: BUSTAR_HOOK whitelist-restriction mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN restricted=true",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 18896 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:28:17+09:00"
+    },
+    {
+      "id": "transfer-restricted",
+      "what": "investor-a → investor-b 10주 (처분제한 — Hook 거부 기대)",
+      "expect": "fail",
+      "expectCode": "SENDER_RESTRICTED",
+      "matched": true,
+      "label": "transfer-restricted",
+      "ok": false,
+      "signature": "52FpDabxk6hqzq1puYzNvAXWULhhS6ZXvVaixiYxRJUfNRFk1T3U7kW3o4q4pVzk6s9GR8esQoJ64GQ6ow6RED6J",
+      "explorerUrl": "https://explorer.solana.com/tx/52FpDabxk6hqzq1puYzNvAXWULhhS6ZXvVaixiYxRJUfNRFk1T3U7kW3o4q4pVzk6s9GR8esQoJ64GQ6ow6RED6J?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188913,
+      "error": {
+        "code": "SENDER_RESTRICTED",
+        "reason": "AnchorError thrown in programs/bustar_hook/src/lib.rs:165. Error Code: SenderRestricted. Error Number: 6003. Error Message: BUSTAR: sender holding is under a disposal restriction.",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6003
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [2]",
+        "Program log: Instruction: Execute",
+        "Program log: BUSTAR_HOOK_REJECT code=SENDER_RESTRICTED wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN amount=10",
+        "Program log: AnchorError thrown in programs/bustar_hook/src/lib.rs:165. Error Code: SenderRestricted. Error Number: 6003. Error Message: BUSTAR: sender holding is under a disposal restriction.",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 26727 of 176189 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa failed: custom program error: 0x1773",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 50538 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x1773"
+      ],
+      "at": "2026-12-04T08:28:20+09:00"
+    },
+    {
+      "id": "unrestrict-a",
+      "what": "investor-a 처분제한 끄기",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "unrestrict-a",
+      "ok": true,
+      "signature": "2gARp264DRPdgnciC6bVZbWfUnSP2NZTHLXqVzHozFbpMpYN35enmKXEDigL63kgNiaQ7e6WAmBVnr6hFd9vbN31",
+      "explorerUrl": "https://explorer.solana.com/tx/2gARp264DRPdgnciC6bVZbWfUnSP2NZTHLXqVzHozFbpMpYN35enmKXEDigL63kgNiaQ7e6WAmBVnr6hFd9vbN31?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188926,
+      "error": null,
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: SetRestriction",
+        "Program log: BUSTAR_HOOK whitelist-restriction mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN restricted=false",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 18896 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:28:23+09:00"
+    },
+    {
+      "id": "revoke-a",
+      "what": "investor-a 화이트리스트 제거",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "revoke-a",
+      "ok": true,
+      "signature": "49qskhVaLounRtcfGjAWNk7vmS1fcX9vUyDE7aB9j9gvRaLpDgoEzhtLGcdxeoFiquRH7Rcx3xTstCoVUDxUiSRT",
+      "explorerUrl": "https://explorer.solana.com/tx/49qskhVaLounRtcfGjAWNk7vmS1fcX9vUyDE7aB9j9gvRaLpDgoEzhtLGcdxeoFiquRH7Rcx3xTstCoVUDxUiSRT?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188939,
+      "error": null,
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: RemoveFromWhitelist",
+        "Program log: BUSTAR_HOOK whitelist-remove mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 18539 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:28:26+09:00"
+    },
+    {
+      "id": "transfer-sender-not-whitelisted",
+      "what": "investor-a → investor-b 10주 (송신자 미등록 — Hook 거부 기대)",
+      "expect": "fail",
+      "expectCode": "SENDER_NOT_WHITELISTED",
+      "matched": true,
+      "label": "transfer-sender-not-whitelisted",
+      "ok": false,
+      "signature": "2Z1rmomXJR7adU9AHMzVvAbyAWCaJjJRkpSSKfsHwNzCAG43VhgCGZDW3GDq2nvrZnkt4VKtj7fAZL6DrxbMkZET",
+      "explorerUrl": "https://explorer.solana.com/tx/2Z1rmomXJR7adU9AHMzVvAbyAWCaJjJRkpSSKfsHwNzCAG43VhgCGZDW3GDq2nvrZnkt4VKtj7fAZL6DrxbMkZET?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188953,
+      "error": {
+        "code": "SENDER_NOT_WHITELISTED",
+        "reason": "AnchorError thrown in programs/bustar_hook/src/lib.rs:132. Error Code: SenderNotWhitelisted. Error Number: 6000. Error Message: BUSTAR: sender wallet is not on the KYC whitelist for this security.",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6000
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: TransferChecked",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [2]",
+        "Program log: Instruction: Execute",
+        "Program log: BUSTAR_HOOK_REJECT code=SENDER_NOT_WHITELISTED wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN amount=10",
+        "Program log: AnchorError thrown in programs/bustar_hook/src/lib.rs:132. Error Code: SenderNotWhitelisted. Error Number: 6000. Error Message: BUSTAR: sender wallet is not on the KYC whitelist for this security.",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 26321 of 176189 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa failed: custom program error: 0x1770",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 50132 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb failed: custom program error: 0x1770"
+      ],
+      "at": "2026-12-04T08:28:30+09:00"
+    },
+    {
+      "id": "readd-a",
+      "what": "investor-a 화이트리스트 재등록",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "readd-a",
+      "ok": true,
+      "signature": "4LrcBi57NuuZ5FnEXYrvSXp76UkruPosuAaaRPe3ef3an4z4JXcZ8Cy5DrR3pPcpfTUceCpaE6UK3fEb2NSMsC1L",
+      "explorerUrl": "https://explorer.solana.com/tx/4LrcBi57NuuZ5FnEXYrvSXp76UkruPosuAaaRPe3ef3an4z4JXcZ8Cy5DrR3pPcpfTUceCpaE6UK3fEb2NSMsC1L?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188967,
+      "error": null,
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: AddToWhitelist",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: BUSTAR_HOOK whitelist-add mint=7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN max_balance=0",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 23926 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa success"
+      ],
+      "at": "2026-12-04T08:28:33+09:00"
+    },
+    {
+      "id": "whitelist-by-non-authority",
+      "what": "investor-x 가 자기 자신을 화이트리스트에 넣으려 함 (Unauthorized 기대)",
+      "expect": "fail",
+      "expectCode": "Unauthorized",
+      "matched": true,
+      "label": "whitelist-by-non-authority",
+      "ok": false,
+      "signature": "tXyN2Th7pM6vkgGGk6XgD8SDKC5Kt4xVeZaosgeyuBmhQjFe5HJRcFu3Ua9MJVYPdhr8etAnu49xAJJkdC3jZwu",
+      "explorerUrl": "https://explorer.solana.com/tx/tXyN2Th7pM6vkgGGk6XgD8SDKC5Kt4xVeZaosgeyuBmhQjFe5HJRcFu3Ua9MJVYPdhr8etAnu49xAJJkdC3jZwu?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188980,
+      "error": {
+        "code": "Unauthorized",
+        "reason": "AnchorError caused by account: config. Error Code: Unauthorized. Error Number: 6005. Error Message: BUSTAR: signer is not the hook authority.",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6005
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: AddToWhitelist",
+        "Program 11111111111111111111111111111111 invoke [2]",
+        "Program 11111111111111111111111111111111 success",
+        "Program log: AnchorError caused by account: config. Error Code: Unauthorized. Error Number: 6005. Error Message: BUSTAR: signer is not the hook authority.",
+        "Program log: Left:",
+        "Program log: 3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+        "Program log: Right:",
+        "Program log: ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 10559 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa failed: custom program error: 0x1775"
+      ],
+      "at": "2026-12-04T08:28:36+09:00"
+    },
+    {
+      "id": "direct-execute",
+      "what": "Hook Execute 직접 호출 (NotTransferring 기대)",
+      "expect": "fail",
+      "expectCode": "NotTransferring",
+      "matched": true,
+      "label": "direct-execute",
+      "ok": false,
+      "signature": "2JkBGhQsrQFpBXbiV3SUiDh7GpcjDRtoBkUuEe7Y96fKLqf2BiawmVRTZLiDnZaCLngHdpSHqzeoLHiJJne6pLbV",
+      "explorerUrl": "https://explorer.solana.com/tx/2JkBGhQsrQFpBXbiV3SUiDh7GpcjDRtoBkUuEe7Y96fKLqf2BiawmVRTZLiDnZaCLngHdpSHqzeoLHiJJne6pLbV?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529188993,
+      "error": {
+        "code": "NotTransferring",
+        "reason": "AnchorError thrown in programs/bustar_hook/src/lib.rs:216. Error Code: NotTransferring. Error Number: 6004. Error Message: BUSTAR: execute called outside a Token-2022 transfer.",
+        "raw": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 6004
+            }
+          ]
+        }
+      },
+      "logs": [
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa invoke [1]",
+        "Program log: Instruction: Execute",
+        "Program log: AnchorError thrown in programs/bustar_hook/src/lib.rs:216. Error Code: NotTransferring. Error Number: 6004. Error Message: BUSTAR: execute called outside a Token-2022 transfer.",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa consumed 17919 of 200000 compute units",
+        "Program igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa failed: custom program error: 0x1774"
+      ],
+      "at": "2026-12-04T08:28:39+09:00"
+    },
+    {
+      "id": "burn-by-permanent-delegate",
+      "what": "PermanentDelegate(authority)가 investor-a 보유분 1주 소각(보유자 서명 없음)",
+      "expect": "ok",
+      "expectCode": null,
+      "matched": true,
+      "label": "burn-by-permanent-delegate",
+      "ok": true,
+      "signature": "22izEq6YYknDGxxD2SByhAYFvN1MM83R3DFhhegM9n7UvmjSxYfkQPXnYdiu34YyDs6mTdHi81JeL2zs3kvErBBB",
+      "explorerUrl": "https://explorer.solana.com/tx/22izEq6YYknDGxxD2SByhAYFvN1MM83R3DFhhegM9n7UvmjSxYfkQPXnYdiu34YyDs6mTdHi81JeL2zs3kvErBBB?cluster=devnet",
+      "commitment": "confirmed",
+      "slot": 529189006,
+      "error": null,
+      "logs": [
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+        "Program log: Instruction: BurnChecked",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 3084 of 200000 compute units",
+        "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+      ],
+      "at": "2026-12-04T08:28:42+09:00"
+    }
+  ]
+}
