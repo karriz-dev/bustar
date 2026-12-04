@@ -15,7 +15,6 @@ import { errorMessage } from "../../api/client";
 import { useLogout } from "../../api/queries/auth";
 import { useDemoReset } from "../../api/queries/demo";
 import { canResetDemo } from "../../lib/permissions";
-import { useConsole } from "../../stores/console";
 import { hasLiveSession, useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
 import { HealthStatus } from "../health/HealthStatus";
@@ -82,7 +81,6 @@ function ToastHost() {
 /** 운영자만: 데모 리셋(docs/api.md §7). 되돌리기 어려운 일이라 확인 창을 거친다 */
 function DemoResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const reset = useDemoReset();
-  const selectEvent = useConsole((s) => s.selectEvent);
   const show = useToasts((s) => s.show);
   const close = () => {
     if (reset.isPending) return;
@@ -101,7 +99,6 @@ function DemoResetDialog({ open, onClose }: { open: boolean; onClose: () => void
       onConfirm={() =>
         reset.mutate(undefined, {
           onSuccess: (res) => {
-            selectEvent(null);
             show(`데모를 리셋했습니다 — ${res.events.join(" · ")}. ${res.note}`, "success");
             onClose();
           },

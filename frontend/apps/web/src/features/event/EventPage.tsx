@@ -24,11 +24,11 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { ApiError, errorMessage } from "../../api/client";
 import { useEventDetail } from "../../api/queries/events";
-import type { EventDetail } from "../../api/types";
 import { splitUnit } from "../../lib/format";
 import { shareLink } from "../../lib/share";
 import { useToasts } from "../../stores/toast";
 import { NoticeFooter } from "../shell/NoticeFooter";
+import type { EventView } from "./model";
 import { SubscribeSheet } from "./SubscribeSheet";
 
 const shareRule = "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다.";
@@ -43,7 +43,7 @@ function useBack() {
   };
 }
 
-function useShare(event: Pick<EventDetail, "code" | "title"> | undefined) {
+function useShare(event: Pick<EventView, "code" | "title"> | undefined) {
   const show = useToasts((s) => s.show);
   return async () => {
     if (!event) return;
@@ -56,48 +56,73 @@ function useShare(event: Pick<EventDetail, "code" | "title"> | undefined) {
 }
 
 /** 위험 먼저: 원금 비보장 · 손익분기 · 원금 손실 시작. 360 × 740 첫 화면 안(design.md 12.2 ③) */
-function RiskFirst({ e }: { e: EventDetail }) {
+function RiskFirst({ e }: { e: EventView }) {
+  const r = e.risk;
   return (
     <section aria-labelledby="risk-title" className="flex flex-col gap-2 px-4">
       <h2 id="risk-title" className="m-0 text-h3 font-bold text-fg">
         판매율에 따라 손익이 달라집니다
       </h2>
       <Alert variant="regulatory" title="원금이 보장되지 않습니다">
-        <p>
-          투자계약증권은 원금 보장 상품이 아닙니다. 티켓 판매율이 {formatPercent(e.lossStartRate)}{" "}
-          아래로 떨어지면 발행인 후순위 {formatWon(e.subordinatedAmount)}이 모두 쓰이고 투자자 원금
-          손실이 시작됩니다.
-        </p>
+        {r ? (
+          <p>
+            투자계약증권은 원금 보장 상품이 아닙니다. 티켓 판매율이 {formatPercent(r.lossStart.pct)}{" "}
+            아래로 떨어지면 발행인 후순위 {formatWon(r.subordinated)}이 모두 쓰이고 투자자 원금
+            손실이 시작됩니다.
+          </p>
+        ) : (
+          <p>
+            투자계약증권은 원금 보장 상품이 아닙니다. 판매율이 낮으면 발행인 후순위가 먼저 손실을
+            흡수하고, 그 뒤에는 투자자 원금 손실이 시작됩니다.
+          </p>
+        )}
       </Alert>
       <div className="grid grid-cols-2 gap-2">
-        <StatTile
-          label="손익분기 판매율"
-          value={splitUnit(formatPercent(e.breakEvenRate)).value}
-          unit="%"
-          sub="이 아래면 이익 분배 없음"
-        />
-        <StatTile
-          label="원금 손실 시작"
-          value={splitUnit(formatPercent(e.lossStartRate)).value}
-          unit="% 미만"
-          sub={`후순위 ${formatWon(e.subordinatedAmount)} 소진 뒤`}
-          tone="risk"
-        />
+        {r ? (
+          <>
+            <StatTile
+              label="손익분기 판매율"
+              value={splitUnit(formatPercent(r.breakEven.pct)).value}
+              unit="%"
+              sub="이 아래면 이익 분배 없음"
+            />
+            <StatTile
+              label="원금 손실 시작"
+              value={splitUnit(formatPercent(r.lossStart.pct)).value}
+              unit="% 미만"
+              sub={`후순위 ${formatWon(r.subordinated)} 소진 뒤`}
+              tone="risk"
+            />
+          </>
+        ) : (
+          <>
+            <StatTile label="손익분기 판매율" value="—" sub="증권신고서와 함께 공시됩니다" />
+            <StatTile
+              label="원금 손실 시작"
+              value="—"
+              sub="증권신고서와 함께 공시됩니다"
+              tone="risk"
+            />
+          </>
+        )}
       </div>
     </section>
   );
 }
 
-function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
-  const markers = [
-    {
-      value: e.lossStartRate,
-      label: "원금 손실 시작",
-      tone: "danger" as const,
-      valueLabel: `${formatPercent(e.lossStartRate)} 미만`,
-    },
-    { value: e.breakEvenRate, label: "손익분기", tone: "warning" as const },
-  ];
+function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
+  const r = e.risk;
+  const markers = r
+    ? [
+        {
+          value: r.lossStart.pct,
+          label: "원금 손실 시작",
+          tone: "danger" as const,
+          valueLabel: `${formatPercent(r.lossStart.pct)} 미만`,
+        },
+        { value: r.breakEven.pct, label: "손익분기", tone: "warning" as const },
+      ]
+    : [];
   return (
     <>
       {/* 2. 히어로 */}
@@ -122,6 +147,12 @@ function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
             <span>{e.summary}</span>
             <FlagBadge kind="virtual" />
           </div>
+          {e.scheduleLabel && (
+            <p className="m-0 text-sm text-fg-body">
+              행사 일정{" "}
+              <span className="font-semibold tabular-nums text-fg">{e.scheduleLabel}</span>
+            </p>
+          )}
         </div>
       </section>
 
@@ -144,18 +175,28 @@ function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
             level={2}
             meta={<FlagBadge kind="mock" label="예매처 · 모의 연동" />}
           />
-          <ProgressBar
-            label="티켓 판매율"
-            value={e.ticketSalesRate}
-            valueLabel={formatPercent(e.ticketSalesRate)}
-            markers={markers}
-          />
-          <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
-            <span className="text-fg-body">협찬 확정</span>
-            <span className="font-bold tabular-nums text-fg">
-              {formatWon(e.sponsor.confirmed, { unit: false })} / {formatWon(e.sponsor.target)}
-            </span>
-          </div>
+          {e.sales ? (
+            <>
+              <ProgressBar
+                label="티켓 판매율"
+                value={e.sales.ticketSalesRate}
+                valueLabel={formatPercent(e.sales.ticketSalesRate)}
+                markers={markers}
+              />
+              <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
+                <span className="text-fg-body">협찬 확정</span>
+                <span className="font-bold tabular-nums text-fg">
+                  {formatWon(e.sales.sponsor.confirmed, { unit: false })} /{" "}
+                  {formatWon(e.sales.sponsor.target)}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="m-0 text-sm text-fg-body">
+              아직 판매율 공시가 없습니다. 모집이 열리면 예매처(모의 연동) 판매율이 여기에
+              올라옵니다.
+            </p>
+          )}
         </Card>
       </section>
 
@@ -163,13 +204,13 @@ function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
       <section className="px-4">
         <Card>
           <CardHeader title="공시" level={2} />
-          {e.disclosures.length === 0 ? (
+          {!e.notices || e.notices.length === 0 ? (
             <p className="m-0 text-sm text-fg-body">
               아직 공시가 없습니다. 판매율 · 수시공시가 올라오면 여기에 쌓입니다.
             </p>
           ) : (
             <ul className="m-0 list-none p-0">
-              {e.disclosures.map((d) => (
+              {e.notices.map((d) => (
                 <li
                   key={`${d.date}-${d.title}`}
                   className="flex min-h-(--bx-touch) items-center gap-3 py-2"
@@ -190,10 +231,14 @@ function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
       <section className="px-4">
         <Card>
           <CardHeader title="투자자 혜택 (증권과 별도)" level={2} />
-          <p className="m-0 flex items-center gap-2 text-md font-bold text-fg">
-            <Gift aria-hidden className="size-5 text-fg-muted" />
-            {e.perks}
-          </p>
+          {e.perks ? (
+            <p className="m-0 flex items-center gap-2 text-md font-bold text-fg">
+              <Gift aria-hidden className="size-5 text-fg-muted" />
+              {e.perks}
+            </p>
+          ) : (
+            <p className="m-0 text-sm text-fg-body">혜택 내용은 증권신고서와 함께 공시됩니다.</p>
+          )}
           <p className="m-0 mt-1 text-sm text-fg-body">
             증권 권리가 아닌 별도 소비자 혜택입니다. 내용과 한도는 신고서에 적습니다.
           </p>
@@ -211,7 +256,7 @@ function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
         </Card>
       </section>
 
-      {/* 9. 내 보유 */}
+      {/* 9. 내 보유 — 로그인 뒤(지금은 목업에서만) */}
       {e.holding && (
         <section className="px-4">
           <Card>
@@ -231,6 +276,18 @@ function EventBody({ e, onShare }: { e: EventDetail; onShare: () => void }) {
           </Card>
         </section>
       )}
+
+      {/* 서버 규제 표시(docs/api.md §1.6) — 그대로 싣는다 */}
+      <section aria-labelledby="disclosure-title" className="px-4">
+        <h2 id="disclosure-title" className="m-0 mb-1 text-sm font-bold text-fg">
+          고지
+        </h2>
+        <ul className="m-0 flex list-disc flex-col gap-0.5 pl-5 text-sm text-fg-body">
+          {e.disclosureLines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }
@@ -259,7 +316,7 @@ function ActionBar({
   failed,
   onSubscribe,
 }: {
-  e: EventDetail | undefined;
+  e: EventView | undefined;
   /** 종목 정보를 못 받음 — 불러오는 중(잠깐)에는 이유 줄을 띄우지 않는다 */
   failed: boolean;
   onSubscribe: () => void;
@@ -276,8 +333,8 @@ function ActionBar({
     <div className="fixed inset-x-0 bottom-0 z-(--bx-z-nav) mx-auto max-w-app border-t border-line bg-bg px-4 pt-3 pb-safe-3">
       <p className="m-0 mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg">
         <ShieldAlert aria-hidden className="size-4 shrink-0" />
-        {e
-          ? `원금 비보장 · 판매율 ${formatPercent(e.lossStartRate)} 미만이면 원금 손실`
+        {e?.risk
+          ? `원금 비보장 · 판매율 ${formatPercent(e.risk.lossStart.pct)} 미만이면 원금 손실`
           : "원금 비보장 상품입니다"}
       </p>
       {blockedReason && (
@@ -306,12 +363,12 @@ function ActionBar({
   );
 }
 
-/** 종목 페이지 = 행사 랜딩(덱 04② · design.md 12.2) */
+/** 종목 페이지 = 행사 랜딩(덱 04② · design.md 12.2). 로그인 없이 읽힌다(공유 링크) */
 export function EventPage() {
   const { code = "" } = useParams();
   const detail = useEventDetail(code);
   const back = useBack();
-  const e = detail.data;
+  const e = detail.data?.event;
   const share = useShare(e);
   const [sheet, setSheet] = useState(false);
   const notFound = detail.error instanceof ApiError && detail.error.kind === "not-found";
@@ -321,7 +378,12 @@ export function EventPage() {
       <AppHeader
         title={e?.code ?? code}
         onBack={back}
-        actions={e ? <IconButton label="공유" icon={<Share2 />} onClick={share} /> : undefined}
+        actions={
+          <>
+            {detail.data?.source === "mock" && <FlagBadge kind="mock" label="목업 응답" />}
+            {e && <IconButton label="공유" icon={<Share2 />} onClick={share} />}
+          </>
+        }
       />
       <main className="flex flex-col gap-6 pb-36">
         {detail.isPending ? (

@@ -50,7 +50,11 @@ function markersOf(rows: SimRow[]): Marker[] {
   return out;
 }
 
-function SimulationCard({ sim, inputVersion, comparing }: {
+function SimulationCard({
+  sim,
+  inputVersion,
+  comparing,
+}: {
   sim: Simulation;
   inputVersion: number;
   comparing: boolean;
@@ -166,7 +170,9 @@ function SensitivityCard({ sim }: { sim: Simulation }) {
               <TR key={r.sellThrough.bp} selected={isBase}>
                 <TD strong>
                   {rowPct(r)}
-                  {isBase && <span className="ml-1 text-xs font-medium text-accent-text">기본</span>}
+                  {isBase && (
+                    <span className="ml-1 text-xs font-medium text-accent-text">기본</span>
+                  )}
                 </TD>
                 <TD numeric>{formatTableNumber(r.totalRevenue / EOK)}</TD>
                 <TD numeric>{formatTableNumber(r.operatingProfit / EOK, { signed: true })}</TD>

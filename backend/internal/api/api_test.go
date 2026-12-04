@@ -23,9 +23,15 @@ const testSecret = "test-secret-test-secret-test-secret-0123456789"
 func noDBApp(t *testing.T, demo bool) *testApp {
 	t.Helper()
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	cfg := config.Config{JWTSecret: []byte(testSecret), TokenTTL: time.Hour, Demo: demo, LoginPerMinute: 3,
-		CORSOrigins: []string{"http://localhost:3062"}, Version: "test"}
+	cfg := testConfig(demo)
 	return &testApp{t: t, app: New(Deps{Config: cfg, Store: store.New("", log), Log: log, Started: time.Now()})}
+}
+
+func testConfig(demo bool) config.Config {
+	return config.Config{JWTSecret: []byte(testSecret), TokenTTL: time.Hour, Demo: demo, LoginPerMinute: 3,
+		PublicPerMinute: 4, CORSOrigins: []string{"http://localhost:3062"}, Version: "test",
+		TrustedProxies: []string{"127.0.0.0/8", "::1/128"}, AnthropicModel: "claude-sonnet-5-5",
+		AI: config.AIConfig{UserDaily: 2, GlobalDaily: 5, IPPerMinute: 3}}
 }
 
 type testApp struct {

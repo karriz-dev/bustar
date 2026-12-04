@@ -12,10 +12,12 @@ import { useSpaLinks } from "./lib/spaLinks";
 
 /*
  * 백오피스 라우트 — 이 파일 한 곳. 메뉴 경로는 features/shell/menu.ts 에서 온다.
- *   /login              로그인(자리, 목업 세션)
- *   /                   → /issue/score
- *   /issue/score        ① STAR Score(목업 응답)
- *   그 밖 메뉴          빈 상태(무엇이 · 언제)
+ *   /login                 로그인(POST /auth/login, 데모 계정 고르기)
+ *   /                      → /issue/score
+ *   /issue/register        행사 등록(S1) — 지금 종목의 입력 수정(PUT /events/{id}/input)
+ *   /issue/register/new    새 행사 등록(POST /events)
+ *   /issue/score           ① STAR Score(채점 · 보강 비교 · 구조 설계 확정 · 시뮬레이션)
+ *   그 밖 메뉴             빈 상태(무엇이 · 언제)
  */
 
 function Root() {
@@ -71,6 +73,18 @@ export const routes: RouteObject[] = [
         ),
         children: [
           { index: true, element: <Navigate to="/issue/score" replace /> },
+          {
+            path: "issue/register",
+            lazy: async () => ({
+              Component: (await import("./features/register/RegisterPage")).RegisterPage,
+            }),
+          },
+          {
+            path: "issue/register/new",
+            lazy: async () => ({
+              Component: (await import("./features/register/RegisterPage")).RegisterPage,
+            }),
+          },
           {
             path: "issue/score",
             lazy: async () => ({

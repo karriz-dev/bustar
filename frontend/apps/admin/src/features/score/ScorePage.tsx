@@ -1,10 +1,19 @@
-import { Alert, AppHeader, ButtonLink, Card, CardHeader, EmptyState, FlagBadge, Skeleton } from "@bustar/ui";
+import {
+  Alert,
+  AppHeader,
+  ButtonLink,
+  Card,
+  CardHeader,
+  EmptyState,
+  FlagBadge,
+  Skeleton,
+} from "@bustar/ui";
 import { FilePlus2, FileText } from "lucide-react";
 import { useState } from "react";
 import type { Event } from "../../api/types";
 import { useSession } from "../../stores/session";
-import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import { ConsolePage } from "../shell/ConsoleShell";
+import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import { ScoreCard } from "./ScoreCard";
 import { SimulationColumn } from "./SimulationColumn";
 import { type BoostSelection, LoadError, StatusBadge, sameSelection, savedSelection } from "./view";
@@ -40,7 +49,7 @@ function ScoreBody({ event }: { event: Event }) {
   const comparing = saved !== null && !sameSelection(current, saved);
   return (
     <div className="grid grid-cols-12 gap-5">
-      <ScoreCard event={event} role={role} sel={current} onSelChange={setSel} />
+      <ScoreCard event={event} userRole={role} sel={current} onSelChange={setSel} />
       <SimulationColumn eventId={event.id} comparing={comparing} />
       <FilingSummary />
     </div>

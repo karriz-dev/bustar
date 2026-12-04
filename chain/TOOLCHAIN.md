@@ -1,6 +1,6 @@
 # BUSTAR 체인 툴체인 (고정)
 
-갱신: 2026-12-04 08:30 KST — T03 에서 실제 devnet 배포 · 로컬 validator 로 확인(판 변경 없음). 로컬 validator 용 seccomp 프로필 추가. 이전: 2026-12-03 최초 고정. 작성: bustar-solanadev
+갱신: 2026-12-04 09:05 KST — 게이트웨이(`chain/gateway`) 추가: 실행 이미지 `bustar-chain:dev`(node:24.23.0-trixie-slim), 타입 확인용 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3, devnet RPC 제약(`getTokenLargestAccounts` 429) 기록. 이전: 2026-12-04 08:30 T03 확인(판 변경 없음) · 2026-12-03 최초 고정. 작성: bustar-solanadev
 
 판을 바꾸면 이 파일 · `chain/Dockerfile.dev` · 이미지 태그를 함께 바꾸고, 바꾼 이유를 아래 "바꾼 기록"에 적는다. 호스트에는 아무것도 설치하지 않는다 — 모두 `bustar-solana-dev` 이미지 안에서 돈다.
 
@@ -22,6 +22,9 @@
 | `@solana/spl-token` | **0.4.15** | Token-2022 · Transfer Hook 도우미(`createTransferCheckedWithTransferHookInstruction` 등) |
 | `@solana/spl-token-metadata` | **0.1.6** | `@solana/spl-token` 0.4.15 의 의존성과 같은 판. TokenMetadata 초기화 · 필드 명령(`createInitializeInstruction` · `createUpdateFieldInstruction` · `pack`) |
 | `@anchor-lang/core` (Anchor TS 클라이언트) | **1.2.2** | Anchor 1.x 의 TS 패키지 이름(구 `@coral-xyz/anchor` 는 0.32.1 에서 멈춤). [ts/packages/anchor/package.json](https://github.com/otter-sec/anchor/blob/v1.2.2/ts/packages/anchor/package.json) |
+| `@types/node` (개발 의존성, 타입 확인만) | **24.19.4** | Node 24 에 맞춘 판(트리에 있던 것은 jayson 이 끌어온 12.x 라 `node:` 모듈 타입이 없다). 실행 이미지에는 들어가지 않는다(`npm ci --omit=dev`) |
+| `typescript` (개발 의존성, 타입 확인만) | **5.9.3** | 트리에 이미 있던 판. `erasableSyntaxOnly`(5.8+)로 Node 타입 제거와 같은 문법만 허용. npm `latest` 는 7.0.2(Go 이식)지만 바꿀 이유가 없어 그대로 |
+| 게이트웨이 실행 이미지 | **`node:24.23.0-trixie-slim`** → `bustar-chain:dev` | 개발 이미지의 Node 와 같은 판. 빌드 단계 없음(.ts 를 바로 실행) |
 | 베이스 OS | debian:trixie-slim | glibc 2.41 |
 
 이미지 태그: **`bustar-solana-dev:a1.2.2-agave4.1.2`**
@@ -45,6 +48,7 @@
 - RPC 에어드롭: **닫힘**(`requestAirdrop` → 410 "The RPC faucet is closed on this cluster. Request test SOL at https://faucet.solana.com").
 - **2026-12-04 확인**: 이 툴체인으로 빌드한 SBPF v3 .so(264,768 B)가 devnet 에 배포되고 실행된다(`bustar_hook`, slot 529,188,061). 배포 rent 0.682223 SOL = `solana rent 264813`(programdata 45 B 머리 + .so) 과 같음, 버퍼는 남지 않음(`solana program show --buffers` 빈 목록).
 - 공용 RPC `api.devnet.solana.com` 은 짧은 간격의 요청 · **웹소켓 구독을 429 로 자주 막는다.** web3.js `confirmTransaction`(웹소켓)은 그때 상태 조회로 넘어가면서 실패 트랜잭션의 err 를 **예외로 던진다**(1차 실행이 이것으로 멈춤). 스크립트 · 게이트웨이는 `getSignatureStatuses` 폴링으로 확정을 확인하고, devnet 에서는 단계 사이에 1.5초를 둔다(`BUSTAR_STEP_DELAY_MS`). 막히면 `SOLANA_RPC_URL` 로 대체 RPC.
+- **2026-12-04 확인: 공용 devnet RPC 는 `getTokenLargestAccounts` 를 늘 429("Too many requests for a specific RPC call")로 막는다**(간격을 두고 두 번 다 429). 같은 때 `getProgramAccounts`(Hook 프로그램, memcmp 필터)는 됐다. 게이트웨이 보유자 조회는 `getTokenLargestAccounts` 를 쓰지 않는다.
 - 탐색기(explorer.solana.com · solscan · orb)는 **이 서버의 요청을 429/403 으로 막는다** — 링크 확인은 브라우저로. 서버 쪽 확인은 RPC(`getSignatureStatuses` · `getTransaction` · `getAccountInfo` jsonParsed — 탐색기와 같은 원천)로 한다.
 
 ## 3. 고르지 않은 것과 이유
@@ -104,6 +108,38 @@ $RUN $KEYS $IMG sh -c 'BUSTAR_CLUSTER=devnet node scripts/t03-spike.ts'
 
 - TS 스크립트는 Node 24 의 타입 제거로 바로 돈다(빌드 단계 없음). 그래서 **타입 제거로 안 되는 문법(생성자 매개변수 속성 `constructor(readonly x)`, `enum`, `namespace`)을 쓰지 않는다.** 상대 import 는 `.ts` 확장자까지 적는다.
 - 로컬 validator rent 는 고전 값(바이트당 6,960 lamports)이라 devnet(2,575)보다 비싸다 — 비용 어림은 devnet RPC 로.
+- 로컬 validator 에 막 배포한 프로그램은 다음 slot 부터 실행된다("Program is not deployed") — 스크립트는 배포 뒤 3초 쉰다.
+
+### 4.3 체인 게이트웨이 (2026-12-04)
+
+```sh
+IMG=bustar-solana-dev:a1.2.2-agave4.1.2
+RUN="docker run --rm -v /workspace/bustar/chain:/work -v bustar-cargo:/usr/local/cargo/registry -w /work"
+
+$RUN $IMG npm ci                                       # 개발 의존성(@types/node · typescript) 포함
+$RUN $IMG npm run typecheck                            # tsc -p gateway/tsconfig.json (산출물 없음)
+
+# 로컬 validator 에서 게이트웨이 끝까지(발행 → KYC → 인가 · 비인가 전송 → 철회 → 재시작 이어 하기, 27단계)
+$RUN --security-opt seccomp=/workspace/bustar/chain/dev/seccomp-io-uring.json --ulimit nofile=1000000:1000000 \
+  -v /root/.config/bustar/solana:/keys:ro -v /root/.config/bustar/solana-programs:/progkeys:ro \
+  $IMG sh scripts/gateway-local-e2e.sh
+
+# devnet 게이트웨이(compose) — bustar-api 를 건드리지 않게 --no-deps
+cd /workspace/bustar/deploy/dev && docker compose up -d --no-deps --build bustar-chain
+
+# devnet 에서 게이트웨이를 HTTP 로 끝까지(새 mint 를 만든다 — 한 번에 약 0.0076 SOL). 토큰은 환경으로만 넘기고 출력하지 않는다.
+BUSTAR_CHAIN_TOKEN="$(grep '^BUSTAR_CHAIN_TOKEN=' /workspace/bustar/deploy/dev/.env | cut -d= -f2-)" \
+  docker run --rm --network cws-shared -e BUSTAR_CHAIN_TOKEN -e BUSTAR_CLUSTER=devnet \
+  -e BUSTAR_GATEWAY_URL=http://bustar-chain:8090 -v /workspace/bustar/chain:/work -w /work $IMG node scripts/gateway-e2e.ts
+#   같은 BUSTAR_E2E_RUN=<기록의 run> 으로 다시 돌리면 쓰기는 모두 멱등 반복(체인 쓰기 0건)
+
+# 대체 기록(gateway/replays.json) 다시 만들기 — 서명을 RPC 로 확인한 뒤에만 쓴다. 바꾸면 이미지를 다시 빌드
+$RUN -e BUSTAR_CLUSTER=devnet $IMG node scripts/build-replays.ts records/<T03 기록>.json records/<게이트웨이 기록>.json
+```
+
+- 게이트웨이 IDL 은 `gateway/idl/bustar_hook.json`(커밋되는 사본). `scripts/build.sh` 가 빌드 때 `target/idl` 에서 복사한다 — 프로그램을 다시 배포하면 이미지도 다시 빌드한다.
+- 이미지 안: `package.json` · `package-lock.json` · `scripts/lib` · `gateway/{src,idl,known-mints.json,replays.json}` 만(허용 목록 `gateway/Dockerfile.dockerignore`). 키 · 내부 토큰은 실행할 때 `/keys`(읽기 전용) · env 로.
+- `bigint: Failed to load bindings, pure JS will be used` 경고는 `bigint-buffer` 의 네이티브 빌드가 slim 이미지에 없어서 나는 것 — 순수 JS 로 동작한다(정상).
 
 ### 4.2 로컬 validator 와 io_uring
 
@@ -149,3 +185,4 @@ T03(2026-12-04) — 우리 프로그램 `bustar_hook` 으로:
 |---|---|---|
 | 2026-12-03 | 최초 고정 | — |
 | 2026-12-04 | 판 변경 없음. `@solana/spl-token-metadata` 0.1.6 을 직접 의존성으로 명시, `chain/dev/seccomp-io-uring.json` 추가 | spl-token 0.4.15 가 쓰는 판을 그대로 명시. 로컬 validator 가 io_uring 없이 뜨지 않음(4.2) |
+| 2026-12-04 | 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3 추가, 게이트웨이 실행 이미지 `node:24.23.0-trixie-slim` | 게이트웨이 타입 확인(트리의 `@types/node` 12.x 로는 `node:` 모듈을 못 읽음). 실행 판(Node · web3.js · spl-token · Anchor TS)은 그대로 |

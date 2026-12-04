@@ -5,10 +5,16 @@
 // 단계마다 기대(HTTP 상태 · ok · error.layer/code)를 적고, 게이트웨이 응답을 그대로 기록한다.
 // 기대와 다르면 MISMATCH, 종료 코드 1. 기록: devnet → chain/records/, localnet → target/records/.
 // 토큰은 환경변수로만 받고 출력하지 않는다.
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { utils } from '@anchor-lang/core';
 import { PublicKey } from '@solana/web3.js';
 import { CLUSTER, connect, nowKst } from './lib/env.ts';
 import * as sec from './lib/security.ts';
+import { Store, requestHash } from '../gateway/src/store.ts';
+
+/** 로컬 전용: 게이트웨이 데이터 디렉터리(같은 컨테이너). 있으면 재시작 이어 하기 시험을 한다. */
+const RESUME_DIR = CLUSTER === 'localnet' ? process.env.BUSTAR_E2E_DATA_DIR : undefined;
 
 const BASE = process.env.BUSTAR_GATEWAY_URL ?? 'http://127.0.0.1:8090';
 const TOKEN = process.env.BUSTAR_CHAIN_TOKEN ?? '';
@@ -174,13 +180,44 @@ try {
     console.log(`[${same ? 'PASS' : 'MISMATCH'}] hook-accounts-match — ${direct.keys.length} keys`);
   }
 
+  // 재시작 이어 하기(로컬 전용 — 게이트웨이 데이터 디렉터리를 직접 만질 수 있을 때만)
+  //  (a) 체인에는 남았는데 결과를 기록하기 전에 게이트웨이가 죽은 경우 → 다시 보내지 않고 그 서명의 결과를 돌려줘야 한다
+  //  (b) 서명만 기록하고 체인에 닿지 않은 채 blockhash 가 만료된 경우 → 새로 만들어 보내야 한다(한 번만 실행)
+  let resumedExtra = 0;
+  if (RESUME_DIR) {
+    const store = new Store(RESUME_DIR);
+    const rec = store.getOp(k('t-auth'))!;
+    const firstSig = rec.response!.signature;
+    rec.status = 'pending';
+    delete rec.response; delete rec.httpStatus;
+    rec.steps[0].state = 'sent'; delete rec.steps[0].result;
+    store.saveOp(rec);
+    await step('resume-landed', '(a) 결과 기록 전 중단된 인가 전송을 같은 키로 다시 → 같은 서명, 다시 보내지 않음', 'POST', '/v1/transfers', {
+      ok: true, check: (r) => r.body.signature === firstSig && (r.body.idempotency as { repeated: boolean }).repeated ? null : `sig ${r.body.signature}`,
+    }, { key: k('t-auth'), body: { mint, from: 'issuer', to: 'investor-a', amount: 100 } });
+
+    const body = { mint, from: 'issuer', to: 'investor-b', amount: 1 };
+    const now = new Date().toISOString();
+    store.saveOp({
+      key: k('t-expired'), op: 'transfer', requestHash: requestHash('transfer', body), status: 'pending', createdAt: now, updatedAt: now,
+      context: {}, steps: [{ name: 'transfer', state: 'sent', signature: utils.bytes.bs58.encode(randomBytes(64)), lastValidBlockHeight: 0, sentAt: now }],
+    });
+    await step('resume-expired', '(b) 체인에 닿지 않고 만료된 서명 → 새로 보내 1주 전송(한 번만)', 'POST', '/v1/transfers', {
+      ok: true, hasSignature: true,
+    }, { key: k('t-expired'), body });
+    resumedExtra = 1;
+  }
+
   await step('supply', '공급량', 'GET', `/v1/securities/${mint}/supply`, { ok: true, check: (r) => r.body.supply === '40000' ? null : `supply ${r.body.supply}` });
   await step('holders', '보유자', 'GET', `/v1/securities/${mint}/holders`, {
     ok: true,
     check: (r) => {
       const h = Object.fromEntries((r.body.holders as { label: string; balance: string; whitelisted: boolean; accountState: string }[])
         .map((x) => [x.label, `${x.balance}/${x.accountState}/${x.whitelisted ? 'wl' : '-'}`]));
-      const want = { issuer: '39850/initialized/wl', 'investor-a': '100/initialized/wl', 'investor-b': '50/initialized/wl', 'investor-x': '0/initialized/-' };
+      const want = {
+        issuer: `${39850 - resumedExtra}/initialized/wl`, 'investor-a': '100/initialized/wl',
+        'investor-b': `${50 + resumedExtra}/initialized/wl`, 'investor-x': '0/initialized/-',
+      };
       const bad = Object.entries(want).filter(([l, v]) => h[l] !== v);
       return bad.length === 0 ? null : `holders ${JSON.stringify(h)}`;
     },

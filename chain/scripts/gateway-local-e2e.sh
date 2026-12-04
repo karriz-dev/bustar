@@ -19,6 +19,7 @@ done
 echo "validator $(solana cluster-version --url http://127.0.0.1:8899)"
 solana airdrop 20 "$(solana-keygen pubkey /keys/authority.json)" --url http://127.0.0.1:8899 >/dev/null
 sh scripts/deploy.sh localnet bustar_hook >/dev/null
+sleep 3  # 새로 배포한 프로그램은 다음 slot 부터 실행된다
 BUSTAR_CLUSTER=localnet node scripts/hook-config.ts
 BUSTAR_CHAIN_TOKEN="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
 export BUSTAR_CHAIN_TOKEN
@@ -29,7 +30,8 @@ for i in $(seq 1 30); do
   sleep 1
 done
 rc=0
-BUSTAR_CLUSTER=localnet BUSTAR_GATEWAY_URL=http://127.0.0.1:8090 node scripts/gateway-e2e.ts || rc=$?
+BUSTAR_CLUSTER=localnet BUSTAR_GATEWAY_URL=http://127.0.0.1:8090 BUSTAR_E2E_DATA_DIR=/tmp/gw-data \
+  node scripts/gateway-e2e.ts || rc=$?
 echo "--- gateway log (tail)"
 tail -n 45 /tmp/gateway.log
 exit $rc

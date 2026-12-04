@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import type { StatusCode } from "../../api/types";
+import { menuItems, menuStatus } from "./menu";
+
+const item = (id: string) => {
+  const m = menuItems.find((x) => x.id === id);
+  if (!m) throw new Error(id);
+  return m;
+};
+const ev = (code: StatusCode) => ({ status: { code, label: code } });
+
+describe("메뉴 잠김 · 끝남(docs/api.md §1.7 전이 표)", () => {
+  it("종목이 없으면 발행 단계는 잠기고, 행사 등록은 열린다", () => {
+    expect(menuStatus(item("score"), undefined).status).toBe("locked");
+    expect(menuStatus(item("register"), undefined)).toEqual({});
+  });
+
+  it("등록: ① 열림 · ② 잠김(① 채점 뒤) · OPERATE 잠김(⑤ 승인 뒤)", () => {
+    expect(menuStatus(item("score"), ev("registered"))).toEqual({});
+    expect(menuStatus(item("structure"), ev("registered"))).toEqual({
+      status: "locked",
+      lockedReason: "① 채점 뒤에 열립니다",
+    });
+    expect(menuStatus(item("subscription"), ev("registered")).lockedReason).toBe(
+      "⑤ 승인 뒤에 열립니다",
+    );
+  });
+
+  it("채점: ① 끝남 · ② 열림 · ③ 잠김", () => {
+    expect(menuStatus(item("score"), ev("scored")).status).toBe("done");
+    expect(menuStatus(item("structure"), ev("scored"))).toEqual({});
+    expect(menuStatus(item("filing"), ev("scored")).status).toBe("locked");
+  });
+
+  it("구조 설계: ①② 끝남 · ③ 열림", () => {
+    expect(menuStatus(item("structure"), ev("structured")).status).toBe("done");
+    expect(menuStatus(item("filing"), ev("structured"))).toEqual({});
+  });
+
+  it("승인 뒤에는 OPERATE 가 열린다", () => {
+    expect(menuStatus(item("sales"), ev("approved"))).toEqual({});
+  });
+});

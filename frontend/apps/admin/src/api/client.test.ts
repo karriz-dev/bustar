@@ -72,6 +72,60 @@ describe("apiRequest", () => {
     expect(err.serverMessage).toBe("server says");
   });
 
+  it("오류 본문(§1.5)의 message · requestId · details.fields 를 읽는다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(422, {
+          error: {
+            code: "VALIDATION_FAILED",
+            message: "입력값을 확인해 주세요.",
+            requestId: "rid-1",
+            details: {
+              fields: [
+                { field: "input.projectCost", message: "사업비는 0보다 큰 금액으로 적어 주세요." },
+              ],
+            },
+          },
+        }),
+      ),
+    );
+    const err = (await apiRequest("/events", { method: "POST", body: {} }).catch(
+      (e: unknown) => e,
+    )) as ApiError;
+    expect(err.requestId).toBe("rid-1");
+    expect(err.message).toBe("입력값을 확인해 주세요.");
+    expect(err.fieldErrors).toEqual([
+      { field: "input.projectCost", message: "사업비는 0보다 큰 금액으로 적어 주세요." },
+    ]);
+  });
+
+  it("서버 문장이 없으면(프록시 502) 화면의 말을 쓴다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Bad Gateway", { status: 502 })),
+    );
+    const err = (await apiRequest("/x").catch((e: unknown) => e)) as ApiError;
+    expect(err.message).toContain("잠시 응답하지 못합니다");
+  });
+
+  it("로그인 실패(INVALID_CREDENTIALS)는 세션이 죽은 것이 아니다 — onUnauthorized 를 부르지 않는다", async () => {
+    const onUnauthorized = vi.fn();
+    configureApi({ onUnauthorized });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse(401, {
+          error: { code: "INVALID_CREDENTIALS", message: "틀림", requestId: "r" },
+        }),
+      ),
+    );
+    await apiRequest("/auth/login", { method: "POST", body: {}, auth: false }).catch(
+      () => undefined,
+    );
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
   it("401 이면 onUnauthorized 를 부른다", async () => {
     const onUnauthorized = vi.fn();
     configureApi({ onUnauthorized });

@@ -21,6 +21,16 @@ services:
       BUSTAR_DEMO: "1"
       BUSTAR_CHAIN_URL: "http://bustar-chain:8090"
       BUSTAR_TOKEN_TTL: "12h"
+      # 실제 IP 머리(CF-Connecting-IP · X-Forwarded-For)를 믿을 직전 상대: 루프백 + cws-shared 망.
+      # 호스트의 Vite 프록시(127.0.0.1:18400)는 컨테이너 안에서 cws-shared 게이트웨이(172.19.0.1)로 보인다.
+      BUSTAR_TRUSTED_PROXIES: "127.0.0.0/8,::1/128,172.19.0.0/16"
+      BUSTAR_PUBLIC_PER_MINUTE: "300"
+      # STAR Agent(LLM) — 키는 ai.env. 상한은 사용자가 숫자를 정하기 전까지 작게(D-20).
+      BUSTAR_AI_MODEL: "claude-sonnet-5-5"
+      BUSTAR_AI_EFFORT: "low"
+      BUSTAR_AI_USER_DAILY_LIMIT: "20"
+      BUSTAR_AI_GLOBAL_DAILY_LIMIT: "50"
+      BUSTAR_AI_CACHE_ONLY: "0"
     ports:
       - "127.0.0.1:18400:8080"
     networks:
@@ -37,8 +47,50 @@ services:
       start_period: 5s
 
   # ── bustar-chain (bustar-solanadev) ─────────────────────
-  # bustar-solanadev 가 이 자리에 더한다.
+  # 체인 게이트웨이(chain/gateway, 계약 docs/chain-api.md §3). 밖에 열지 않는다 — 백엔드가 http://bustar-chain:8090 로만
+  # 부르고, 모든 /v1 주소(health 빼고)는 Authorization: Bearer <BUSTAR_CHAIN_TOKEN>(.env) 를 요구한다.
+  # 지갑 키는 읽기 전용으로만 건다(프로그램 키쌍 디렉터리는 걸지 않는다). 대체 RPC: .env 에 SOLANA_RPC_URL 을 두면
+  # 그 값을 쓴다(유료 키가 들어 있을 수 있으니 출력 금지). 띄우기: docker compose up -d --no-deps --build bustar-chain
+  bustar-chain:
+    build:
+      context: ../../chain
+      dockerfile: gateway/Dockerfile
+    image: bustar-chain:dev
+    container_name: bustar-chain
+    env_file:
+      - .env
+    environment:
+      BUSTAR_CLUSTER: "devnet"
+      SOLANA_RPC_URL: "${SOLANA_RPC_URL:-https://api.devnet.solana.com}"
+      BUSTAR_STEP_DELAY_MS: "1500"
+      PORT: "8090"
+    volumes:
+      - /root/.config/bustar/solana:/keys:ro
+      - bustar-chain-data:/data
+    ports:
+      - "127.0.0.1:18410:8090"
+    networks:
+      - cws-shared
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 60s
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 networks:
   cws-shared:
     external: true
+
+volumes:
+  # bustar-chain 의 멱등 기록 · 게이트웨이가 만든 종목 목록(bustar-solanadev). 지우면 같은 멱등 키가 다시 실행된다.
+  bustar-chain-data:

@@ -9,7 +9,7 @@ import {
   Input,
 } from "@bustar/ui";
 import { useState } from "react";
-import type { EventDetail } from "../../api/types";
+import type { EventView } from "./model";
 
 /**
  * 청약 시트(design.md 12.1). 수량 · 원금 비보장 확인(미리 체크하지 않음) · 청약하기.
@@ -21,7 +21,7 @@ export function SubscribeSheet({
   open,
   onClose,
 }: {
-  event: EventDetail;
+  event: EventView;
   open: boolean;
   onClose: () => void;
 }) {
@@ -70,7 +70,9 @@ export function SubscribeSheet({
         </Field>
         <Alert variant="regulatory" title="원금이 보장되지 않습니다">
           <p>
-            판매율이 {formatPercent(event.lossStartRate)} 아래로 떨어지면 원금 손실이 시작됩니다.
+            {event.risk
+              ? `판매율이 ${formatPercent(event.risk.lossStart.pct)} 아래로 떨어지면 원금 손실이 시작됩니다.`
+              : "판매율이 낮으면 발행인 후순위가 먼저 손실을 흡수하고, 그 뒤에는 원금 손실이 시작됩니다."}
           </p>
         </Alert>
         <Checkbox

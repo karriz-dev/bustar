@@ -77,7 +77,7 @@ export const fieldGroups: FieldGroup[] = [
     fields: [
       {
         key: "venue",
-        label: "장소",
+        label: "실내 · 야외",
         kind: "enum",
         options: [
           { value: "outdoor", label: "야외" },
@@ -113,7 +113,11 @@ export const fieldGroups: FieldGroup[] = [
       { key: "conflictDisclosed", label: "이해상충 · 발행인 후순위 투자 기재", kind: "bool" },
       { key: "perksSeparated", label: "투자자 혜택을 증권과 분리", kind: "bool" },
       { key: "referralTicketOnly", label: "공유 보상은 예매 · 방문에만", kind: "bool" },
-      { key: "riskDisclosureWritten", label: "원금 비보장 · 손실 시작 판매율 위험 고지", kind: "bool" },
+      {
+        key: "riskDisclosureWritten",
+        label: "원금 비보장 · 손실 시작 판매율 위험 고지",
+        kind: "bool",
+      },
     ],
   },
   {

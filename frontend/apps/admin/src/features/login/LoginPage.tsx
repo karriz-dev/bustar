@@ -47,10 +47,14 @@ function LoginForm({ accounts, demo }: { accounts: User[]; demo: boolean }) {
   const navigate = useNavigate();
   const login = useLogin();
   const next = safeNext(params.get("next"));
-  const [username, setUsername] = useState(accounts[0]?.username ?? "");
+  // 데모 흐름(S1 · S2)은 발행사가 시작한다 — 있으면 발행사를 먼저 고른다
+  const [username, setUsername] = useState(
+    (accounts.find((a) => a.role === "issuer") ?? accounts[0])?.username ?? "",
+  );
   const [password, setPassword] = useState(demo ? PUBLIC_DEMO_PASSWORD : "");
 
-  const wrongCredentials = login.error instanceof ApiError && login.error.code === "INVALID_CREDENTIALS";
+  const wrongCredentials =
+    login.error instanceof ApiError && login.error.code === "INVALID_CREDENTIALS";
   const otherError = login.isError && !wrongCredentials;
 
   const onSubmit = (e: FormEvent) => {

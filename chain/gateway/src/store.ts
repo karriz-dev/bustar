@@ -118,6 +118,18 @@ export class Store {
     return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as SecurityRec[]) : [];
   }
 
+  /** 이 mint 에 대해 게이트웨이가 건드린 지갑(보유자 조회용 — 공용 devnet RPC 는 getTokenLargestAccounts 를 429 로 막는다). */
+  walletsOf(mint: string): string[] {
+    const p = join(this.dir, `wallets-${mint}.json`);
+    return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as string[]) : [];
+  }
+
+  noteWallets(mint: string, wallets: string[]) {
+    const have = this.walletsOf(mint);
+    const add = wallets.filter((w) => !have.includes(w));
+    if (add.length > 0) writeAtomic(join(this.dir, `wallets-${mint}.json`), [...have, ...add]);
+  }
+
   addSecurity(rec: SecurityRec) {
     const all = this.listSecurities().filter((s) => s.mint !== rec.mint);
     all.push(rec);

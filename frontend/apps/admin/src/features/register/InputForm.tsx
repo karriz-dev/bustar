@@ -95,7 +95,11 @@ export function InputForm({
               </div>
             )}
             {flags.length > 0 && (
-              <div className={values.length > 0 ? "mt-4 grid grid-cols-2 gap-x-6" : "grid grid-cols-2 gap-x-6"}>
+              <div
+                className={
+                  values.length > 0 ? "mt-4 grid grid-cols-2 gap-x-6" : "grid grid-cols-2 gap-x-6"
+                }
+              >
                 {flags.map((f) => (
                   <Checkbox
                     key={f.key}

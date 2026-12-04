@@ -166,7 +166,7 @@ async function route(req: IncomingMessage): Promise<{ status: number; body: unkn
     m = /^\/v1\/securities\/([1-9A-HJ-NP-Za-km-z]+)(\/supply|\/holders)?$/.exec(path);
     if (m) {
       if (m[2] === '/supply') return { status: 200, body: await reads.supply(conn, m[1]) };
-      if (m[2] === '/holders') return { status: 200, body: await reads.holders(conn, hook, wallets, m[1]) };
+      if (m[2] === '/holders') return { status: 200, body: await reads.holders(conn, hook, wallets, store, m[1]) };
       return { status: 200, body: await reads.security(conn, m[1]) };
     }
   }
@@ -204,11 +204,15 @@ const server = createServer(async (req, res) => {
     });
   } finally {
     // 한 줄 기록 — 본문 · 머리(토큰) · 키는 싣지 않는다. 멱등 키는 백엔드의 요청 번호라 싣는다.
+    // 헬스체크(15초마다) 성공은 남기지 않는다.
     const idem = req.headers['idempotency-key'];
-    console.log(JSON.stringify({
-      t: new Date().toISOString(), m: req.method, p: (req.url ?? '').split('?')[0], s: status, ms: Date.now() - t0,
-      ...(idem ? { idem: String(idem).slice(0, 200) } : {}), ...(meta ?? {}),
-    }));
+    const p = (req.url ?? '').split('?')[0];
+    if (!(p === '/v1/health' && status === 200)) {
+      console.log(JSON.stringify({
+        t: new Date().toISOString(), m: req.method, p, s: status, ms: Date.now() - t0,
+        ...(idem ? { idem: String(idem).slice(0, 200) } : {}), ...(meta ?? {}),
+      }));
+    }
   }
 });
 

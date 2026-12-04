@@ -38,7 +38,11 @@ export function breakdownOf(r: ScoreResult): string {
 /** 서버가 정한 판매율 구간(§4.12 zone)의 이름 · 색 · 아이콘 */
 export const zoneView: Record<SimZone, { label: string; tone: BadgeTone; icon: ReactNode }> = {
   loss: { label: "원금 손실 구간", tone: "danger", icon: <AlertOctagon /> },
-  absorbed: { label: "후순위 흡수 구간 · 투자자 이익 없음", tone: "warning", icon: <AlertTriangle /> },
+  absorbed: {
+    label: "후순위 흡수 구간 · 투자자 이익 없음",
+    tone: "warning",
+    icon: <AlertTriangle />,
+  },
   profit: { label: "이익 분배 구간", tone: "neutral", icon: <Coins /> },
 };
 

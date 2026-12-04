@@ -16,7 +16,7 @@ import { CalendarX } from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "../../api/client";
 import { useEventList } from "../../api/queries/events";
-import type { EventSummary } from "../../api/types";
+import type { EventView } from "../event/model";
 
 type SceneFilter = "all" | Scene;
 
@@ -27,10 +27,10 @@ const sceneTabs: { value: SceneFilter; label: string }[] = [
   { value: "popup", label: "POP-UP" },
 ];
 
-function facts(e: EventSummary) {
+function facts(e: EventView) {
   const out = [{ label: "모집", value: formatWon(e.raiseAmount) }];
   if (e.settleLabel) out.push({ label: "청산", value: e.settleLabel });
-  else if (e.durationLabel) out.push({ label: "기간", value: e.durationLabel });
+  else if (e.scheduleLabel) out.push({ label: "기간", value: e.scheduleLabel });
   return out;
 }
 
@@ -54,11 +54,19 @@ function EventListSkeleton() {
 export function HomePage() {
   const [scene, setScene] = useState<SceneFilter>("all");
   const list = useEventList();
-  const shown = (list.data ?? []).filter((e) => scene === "all" || e.scene === scene);
+  const shown = (list.data?.items ?? []).filter((e) => scene === "all" || e.scene === scene);
 
   return (
     <>
-      <AppHeader brand actions={<FlagBadge kind="virtual" />} />
+      <AppHeader
+        brand
+        actions={
+          <>
+            {list.data?.source === "mock" && <FlagBadge kind="mock" label="목업 응답" />}
+            <FlagBadge kind="virtual" />
+          </>
+        }
+      />
       <main className="flex flex-col gap-4 px-4 pt-5 pb-6">
         <h1 className="m-0 text-h2 font-bold tracking-tight text-fg">부산 이번 주</h1>
         <Tabs
@@ -108,7 +116,8 @@ export function HomePage() {
                       phase={e.phase}
                       {...(e.daysLeft !== undefined ? { daysLeft: e.daysLeft } : {})}
                       facts={facts(e)}
-                      {...(open ? { href: `/events/${e.code}` } : {})}
+                      // 종목 페이지는 모집 전에도 읽힌다(공유 링크로 들어오는 홍보 페이지)
+                      href={`/events/${e.code}`}
                       {...(open
                         ? {
                             actions: (

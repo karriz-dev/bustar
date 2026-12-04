@@ -108,12 +108,12 @@ function Indicators({
 
 function ScoreAction({
   event,
-  role,
+  userRole: role,
   stale,
   hasScore,
 }: {
   event: Event;
-  role: Role | undefined;
+  userRole: Role | undefined;
   stale: boolean;
   hasScore: boolean;
 }) {
@@ -149,7 +149,8 @@ function ScoreAction({
           <p>{errorMessage(score.error)}</p>
           {conflict && (
             <p className="m-0 mt-1 text-sm">
-              다시 채점하려면 행사 등록에서 입력을 고쳐 등록 상태로 돌린 뒤 채점합니다.
+              구조 설계 확정 뒤에는 다시 채점하지 않습니다(신고서에서 고친 기재 사항은 누락 점검에만
+              반영). 구조를 바꾸려면 행사 등록에서 입력을 고쳐 처음부터 채점합니다.
             </p>
           )}
         </Alert>
@@ -161,14 +162,14 @@ function ScoreAction({
 /** 보강 토글 · 비교 결과 · 구조 설계 확정 */
 function ReinforcePanel({
   event,
-  role,
+  userRole: role,
   sel,
   onSelChange,
   compare,
   changed,
 }: {
   event: Event;
-  role: Role | undefined;
+  userRole: Role | undefined;
   sel: BoostSelection;
   onSelChange: (next: BoostSelection) => void;
   compare: ReinforceResponse | undefined;
@@ -234,14 +235,19 @@ function ReinforcePanel({
               ))}
             </ul>
           )}
-          {(lossBefore !== lossAfter || beBefore !== beAfter) && (
+          {lossBefore !== lossAfter && (
             <p className="m-0 mt-1 font-semibold text-danger">
-              원금 손실 시작 {lossBefore} → {lossAfter} · 손익분기 {beBefore} → {beAfter}
+              원금 손실 시작 {lossBefore} → {lossAfter}
+            </p>
+          )}
+          {beBefore !== beAfter && (
+            <p className="m-0 mt-1 font-semibold text-fg">
+              손익분기 {beBefore} → {beAfter}
             </p>
           )}
         </div>
       )}
-      <StructureConfirm event={event} role={role} sel={sel} preview={c?.after} />
+      <StructureConfirm event={event} userRole={role} sel={sel} preview={c?.after} />
     </Card>
   );
 }
@@ -249,17 +255,17 @@ function ReinforcePanel({
 /** 왼쪽 7단: 점수판 · 10지표 · 보강 */
 export function ScoreCard({
   event,
-  role,
+  userRole: role,
   sel,
   onSelChange,
 }: {
   event: Event;
-  role: Role | undefined;
+  userRole: Role | undefined;
   sel: BoostSelection;
   onSelChange: (next: BoostSelection) => void;
 }) {
   const [showEvidence, setShowEvidence] = useState(false);
-  const latest = useLatestScore(event.id);
+  const latest = useLatestScore(event.id, event.latestScore !== null);
   const saved = event.input ? savedSelection(event.input) : sel;
   const changed = !sameSelection(sel, saved);
   const record = latest.data;
@@ -307,21 +313,21 @@ export function ScoreCard({
         {stale && (
           <Alert variant="warning" title="채점 뒤 입력이 바뀌었습니다">
             <p>
-              지금 점수는 입력 v{record?.run.inputVersion ?? event.latestScore?.inputVersion} 기준입니다
-              (현재 입력 v{event.inputVersion}). 다시 채점해야 새 입력이 반영됩니다.
+              지금 점수는 입력 v{record?.run.inputVersion ?? event.latestScore?.inputVersion}{" "}
+              기준입니다 (현재 입력 v{event.inputVersion}). 다시 채점해야 새 입력이 반영됩니다.
             </p>
           </Alert>
         )}
         {structured && !stale && (
           <Alert variant="success" title="구조 설계 확정됨">
             <p>
-              보강을 입력에 저장하고 구조 설계 채점을 남겼습니다(입력 v{event.inputVersion}). 다시
-              채점하려면 행사 등록에서 입력을 고칩니다.
+              보강을 입력에 저장하고 구조 설계 채점을 남겼습니다(입력 v{event.inputVersion}). 확정
+              뒤에는 다시 채점하지 않습니다.
             </p>
           </Alert>
         )}
-        {latest.isSuccess && (
-          <ScoreAction event={event} role={role} stale={stale} hasScore={record !== null} />
+        {latest.isSuccess && record && (
+          <ScoreAction event={event} userRole={role} stale={stale} hasScore />
         )}
       </div>
 
@@ -334,6 +340,7 @@ export function ScoreCard({
           icon={<Lock />}
           title="아직 채점하지 않았습니다"
           description={`저장된 입력(v${event.inputVersion})으로 룰 엔진이 10지표 · 100점을 채점합니다. 점수 · 판정은 서버가 냅니다.`}
+          action={<ScoreAction event={event} userRole={role} stale={false} hasScore={false} />}
         />
       ) : (
         <>
@@ -362,7 +369,7 @@ export function ScoreCard({
           <Indicators result={shown} deltas={deltas} showEvidence={showEvidence} />
           <ReinforcePanel
             event={event}
-            role={role}
+            userRole={role}
             sel={sel}
             onSelChange={onSelChange}
             compare={compare.data}

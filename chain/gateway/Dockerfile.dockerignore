@@ -1,0 +1,9 @@
+# gateway/Dockerfile 전용(컨텍스트 = chain/). 허용 목록만 들인다 — 키 · node_modules · target · records 는 들어가지 않는다.
+*
+!package.json
+!package-lock.json
+!scripts/lib/
+!gateway/src/
+!gateway/idl/
+!gateway/known-mints.json
+!gateway/replays.json

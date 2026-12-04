@@ -35,6 +35,12 @@ func TestRejected(t *testing.T) {
 		{StatusAdReview, ActionIssue},     // 승인 전 발행 금지
 		{StatusRegistered, ActionApprove}, // 광고 심사 전 승인 금지
 		{StatusApproved, ActionScore},     // 승인 뒤 재채점 금지
+		// 구조 설계 확정 뒤에는 다시 채점하지 않는다(덱 72 → 78 고정, api.md §4.11).
+		// S3 기재 사항은 점수가 아니라 신고서 누락 점검에만 — 신고서 작성부터는 입력 수정도 없다.
+		{StatusStructured, ActionScore},
+		{StatusFilingDraft, ActionScore},
+		{StatusFilingDraft, ActionUpdateInput},
+		{StatusAdReview, ActionStructure},
 		{StatusIssued, ActionUpdateInput}, // 발행 뒤 입력 수정 금지
 		{StatusClosed, ActionSettle},
 	}

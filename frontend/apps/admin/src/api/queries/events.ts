@@ -4,8 +4,8 @@ import type {
   CreateEventRequest,
   Event,
   EventList,
-  ReinforceResponse,
   Reinforcement,
+  ReinforceResponse,
   ScoreInput,
   ScoreResponse,
   SimulationResponse,
@@ -53,10 +53,15 @@ export function useEvent(id: string | null) {
   });
 }
 
-export function useLatestScore(id: string | null) {
+/**
+ * 마지막 채점 기록. 종목의 latestScore 가 null 이면 기록이 없으니 부르지 않고 null(불필요한 404 를 내지 않는다).
+ * 그래도 404 SCORE_NOT_FOUND 가 오면(그 사이 리셋 등) null 로 읽는다.
+ */
+export function useLatestScore(id: string | null, hasRecord: boolean) {
   return useQuery({
-    queryKey: eventKeys.score(id ?? "-"),
+    queryKey: [...eventKeys.score(id ?? "-"), hasRecord] as const,
     queryFn: async ({ signal }) => {
+      if (!hasRecord) return null;
       try {
         return await api.get<ScoreResponse>(`/events/${id}/score`, { signal });
       } catch (e) {

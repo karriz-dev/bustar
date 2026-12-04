@@ -1,0 +1,907 @@
+{
+  "event": {
+    "id": "e0000000-0000-4000-8000-000000000027",
+    "code": "WAVE-27",
+    "status": {
+      "code": "registered",
+      "label": "등록"
+    },
+    "inputVersion": 1,
+    "allowedActions": ["update_input", "score"]
+  },
+  "comparison": {
+    "applied": {
+      "rainInsurance": true,
+      "sponsorPrepayConfirmed": true
+    },
+    "before": {
+      "rulesVersion": "deck-repro-2026-12-03",
+      "total": 72,
+      "max": 100,
+      "verdict": {
+        "code": "conditional",
+        "label": "조건부추진",
+        "shortLabel": "조건부",
+        "guidance": "약한 지표를 보강하는 조건으로 추진합니다."
+      },
+      "bands": [50, 70, 85],
+      "groups": [
+        {
+          "key": "assetStability",
+          "name": "자산안정성",
+          "score": 20,
+          "max": 35,
+          "indicators": [
+            {
+              "key": "assetRisk",
+              "name": "자산위험",
+              "group": "assetStability",
+              "score": 6,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "venue",
+                  "label": "장소의 날씨 노출",
+                  "points": 2,
+                  "maxPoints": 4,
+                  "detail": "야외(날씨 노출) — 실내 4 · 야외 2"
+                },
+                {
+                  "key": "headliner",
+                  "label": "핵심 콘텐츠(헤드라이너 · 입점 브랜드) 확정",
+                  "points": 0,
+                  "maxPoints": 2,
+                  "detail": "없음"
+                },
+                {
+                  "key": "eventDays",
+                  "label": "행사 일수(하루 취소 위험 분산)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "2일 — 2일 이상 2 · 1일 1"
+                },
+                {
+                  "key": "costScale",
+                  "label": "단일 행사 사업비 규모",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "10억 원 이하 — 10억 이하 2 · 30억 이하 1"
+                }
+              ]
+            },
+            {
+              "key": "cashFlowStability",
+              "name": "현금흐름 안정성",
+              "group": "assetStability",
+              "score": 6,
+              "max": 15,
+              "weak": true,
+              "items": [
+                {
+                  "key": "prevYearBasis",
+                  "label": "판매율 가정의 근거(전년 동급 행사 실적)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "전년 판매율 85.0%"
+                },
+                {
+                  "key": "safetyMargin",
+                  "label": "안전 여유(기준 판매율 − 손익분기)",
+                  "points": 2,
+                  "maxPoints": 4,
+                  "detail": "기준 판매율 85.0% − 손익분기 65.3% — 30%p 이상 4 · 20%p 3 · 10%p 2 · 5%p 1"
+                },
+                {
+                  "key": "sponsorPrepay",
+                  "label": "협찬 선입금 확정",
+                  "points": 0,
+                  "maxPoints": 4,
+                  "detail": "선입금 확정 전(LOI) — 40% 이상 4 · 30% 3 · 20% 2 · 10% 1"
+                },
+                {
+                  "key": "rainInsurance",
+                  "label": "우천 · 취소 보험",
+                  "points": 0,
+                  "maxPoints": 2,
+                  "detail": "없음"
+                },
+                {
+                  "key": "nonTicketShare",
+                  "label": "티켓 외 매출 비중(기본 판매율)",
+                  "points": 2,
+                  "maxPoints": 3,
+                  "detail": "(협찬 + F&B · MD) / 총매출 = 31.4% — 40% 이상 3 · 25% 2 · 10% 1"
+                }
+              ]
+            },
+            {
+              "key": "counterpartyCredit",
+              "name": "거래상대방 신용",
+              "group": "assetStability",
+              "score": 8,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "issuerTrackRecord",
+                  "label": "발행인 동급 행사 개최 실적",
+                  "points": 3,
+                  "maxPoints": 4,
+                  "detail": "2회 — 3회 이상 4 · 1~2회 3 · 없음 1"
+                },
+                {
+                  "key": "artistContract",
+                  "label": "출연 · 입점 계약 체결",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "venueContract",
+                  "label": "대관(장소) 계약 체결",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "sponsorTier",
+                  "label": "협찬사 신용 구분",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "일반 기업 — 상장사 · 공공 2 · 일반 1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "structuring",
+          "name": "구조화",
+          "score": 28,
+          "max": 35,
+          "indicators": [
+            {
+              "key": "creditEnhancement",
+              "name": "신용보강",
+              "group": "structuring",
+              "score": 15,
+              "max": 20,
+              "weak": false,
+              "items": [
+                {
+                  "key": "subordinatedRatio",
+                  "label": "발행인 후순위 자기투자 / 모집액",
+                  "points": 8,
+                  "maxPoints": 10,
+                  "detail": "50.0% — 60% 이상 10 · 50% 8 · 30% 6 · 10% 3 · 그 밖 1"
+                },
+                {
+                  "key": "lossStart",
+                  "label": "원금 손실 시작 판매율",
+                  "points": 5,
+                  "maxPoints": 6,
+                  "detail": "37.5% 미만에서 손실 — 30% 이하 6 · 40% 5 · 50% 3 · 60% 1"
+                },
+                {
+                  "key": "milestoneDrawdown",
+                  "label": "신탁 보관 · 마일스톤별 사업비 인출",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "rainInsurance",
+                  "label": "우천 · 취소 보험",
+                  "points": 0,
+                  "maxPoints": 1,
+                  "detail": "없음"
+                },
+                {
+                  "key": "sponsorPrepay",
+                  "label": "협찬 선입금 확정",
+                  "points": 0,
+                  "maxPoints": 1,
+                  "detail": "없음"
+                }
+              ]
+            },
+            {
+              "key": "structureFit",
+              "name": "구조 적합성",
+              "group": "structuring",
+              "score": 9,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "thirdPartyCustody",
+                  "label": "청약금 · 매출금 제3자(신탁) 보관",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "있음"
+                },
+                {
+                  "key": "principalFirst",
+                  "label": "투자자 원금 우선 회수 순서 명시",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "있음"
+                },
+                {
+                  "key": "investorProfitShare",
+                  "label": "이익 중 투자자 배분율",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "40.0% — 50% 이상 2 · 30% 1"
+                },
+                {
+                  "key": "salesDataLinked",
+                  "label": "예매처 · PG 매출 연동 공시",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                }
+              ]
+            },
+            {
+              "key": "maturityRepayment",
+              "name": "만기 · 상환",
+              "group": "structuring",
+              "score": 4,
+              "max": 5,
+              "weak": false,
+              "items": [
+                {
+                  "key": "term",
+                  "label": "발행부터 청산까지 기간",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "4개월 — 12개월 이하 3 · 24개월 이하 1"
+                },
+                {
+                  "key": "settlementProcedure",
+                  "label": "정산 · 분배 · 소각 절차 명시",
+                  "points": 1,
+                  "maxPoints": 1,
+                  "detail": "있음"
+                },
+                {
+                  "key": "refundOnUndersubscription",
+                  "label": "모집 미달 시 전액 반환 규정",
+                  "points": 0,
+                  "maxPoints": 1,
+                  "detail": "없음"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "feasibility",
+          "name": "실행가능성",
+          "score": 24,
+          "max": 30,
+          "indicators": [
+            {
+              "key": "issuanceFeasibility",
+              "name": "발행 실행가능성",
+              "group": "feasibility",
+              "score": 8,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "offeringToCost",
+                  "label": "모집액 / 사업비",
+                  "points": 4,
+                  "maxPoints": 4,
+                  "detail": "53.3% — 60% 이하 4 · 80% 이하 2"
+                },
+                {
+                  "key": "broker",
+                  "label": "증권사(계좌관리기관) 참여",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "협의 중"
+                },
+                {
+                  "key": "trustee",
+                  "label": "신탁(청약금 보관) 계약",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "협의 중"
+                },
+                {
+                  "key": "minUnit",
+                  "label": "최소 청약 단위 1만 원 이하",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "1주 10000원"
+                }
+              ]
+            },
+            {
+              "key": "regulatoryFit",
+              "name": "규제 적합성",
+              "group": "feasibility",
+              "score": 7,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "conflictDisclosed",
+                  "label": "이해상충 · 발행인 후순위 투자 기재",
+                  "points": 0,
+                  "maxPoints": 3,
+                  "detail": "없음"
+                },
+                {
+                  "key": "perksSeparated",
+                  "label": "투자자 혜택(Perk)을 증권과 분리",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "referralTicketOnly",
+                  "label": "공유 보상은 예매 · 방문에만(청약 전환 보상 없음)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "riskDisclosure",
+                  "label": "원금 비보장 · 손실 시작 판매율 위험 고지",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "있음"
+                }
+              ]
+            },
+            {
+              "key": "marketability",
+              "name": "상품 시장성",
+              "group": "feasibility",
+              "score": 5,
+              "max": 5,
+              "weak": false,
+              "items": [
+                {
+                  "key": "prevYearSellThrough",
+                  "label": "전년 동급 행사 판매율",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "전년 판매율 85.0% — 80% 이상 3 · 60% 2 · 그 밖 1"
+                },
+                {
+                  "key": "audienceScale",
+                  "label": "관객 규모(판매 가능 티켓)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "16000장 — 1만 장 이상 2 · 3천 장 이상 1"
+                }
+              ]
+            },
+            {
+              "key": "scalability",
+              "name": "확장 가능성",
+              "group": "feasibility",
+              "score": 4,
+              "max": 5,
+              "weak": false,
+              "items": [
+                {
+                  "key": "recurring",
+                  "label": "정례 개최(매년 반복)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "mdShare",
+                  "label": "F&B · MD 매출 비중(기본 판매율)",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "9.0% — 10% 이상 2 · 5% 1"
+                },
+                {
+                  "key": "localTourism",
+                  "label": "부산 관광 · 지역 연계",
+                  "points": 1,
+                  "maxPoints": 1,
+                  "detail": "있음"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keyFigures": {
+        "baseSellThrough": {
+          "bp": 8500,
+          "pct": 85
+        },
+        "baseReturn": {
+          "bp": 1420,
+          "pct": 14.2
+        },
+        "breakEven": {
+          "exists": true,
+          "sellThrough": {
+            "bp": 6528,
+            "pct": 65.3
+          },
+          "note": ""
+        },
+        "lossStart": {
+          "exists": true,
+          "sellThrough": {
+            "bp": 3750,
+            "pct": 37.5
+          },
+          "note": ""
+        }
+      }
+    },
+    "after": {
+      "rulesVersion": "deck-repro-2026-12-03",
+      "total": 78,
+      "max": 100,
+      "verdict": {
+        "code": "conditional",
+        "label": "조건부추진",
+        "shortLabel": "조건부",
+        "guidance": "약한 지표를 보강하는 조건으로 추진합니다."
+      },
+      "bands": [50, 70, 85],
+      "groups": [
+        {
+          "key": "assetStability",
+          "name": "자산안정성",
+          "score": 24,
+          "max": 35,
+          "indicators": [
+            {
+              "key": "assetRisk",
+              "name": "자산위험",
+              "group": "assetStability",
+              "score": 6,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "venue",
+                  "label": "장소의 날씨 노출",
+                  "points": 2,
+                  "maxPoints": 4,
+                  "detail": "야외(날씨 노출) — 실내 4 · 야외 2"
+                },
+                {
+                  "key": "headliner",
+                  "label": "핵심 콘텐츠(헤드라이너 · 입점 브랜드) 확정",
+                  "points": 0,
+                  "maxPoints": 2,
+                  "detail": "없음"
+                },
+                {
+                  "key": "eventDays",
+                  "label": "행사 일수(하루 취소 위험 분산)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "2일 — 2일 이상 2 · 1일 1"
+                },
+                {
+                  "key": "costScale",
+                  "label": "단일 행사 사업비 규모",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "10억 원 이하 — 10억 이하 2 · 30억 이하 1"
+                }
+              ]
+            },
+            {
+              "key": "cashFlowStability",
+              "name": "현금흐름 안정성",
+              "group": "assetStability",
+              "score": 10,
+              "max": 15,
+              "weak": false,
+              "items": [
+                {
+                  "key": "prevYearBasis",
+                  "label": "판매율 가정의 근거(전년 동급 행사 실적)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "전년 판매율 85.0%"
+                },
+                {
+                  "key": "safetyMargin",
+                  "label": "안전 여유(기준 판매율 − 손익분기)",
+                  "points": 2,
+                  "maxPoints": 4,
+                  "detail": "기준 판매율 85.0% − 손익분기 65.3% — 30%p 이상 4 · 20%p 3 · 10%p 2 · 5%p 1"
+                },
+                {
+                  "key": "sponsorPrepay",
+                  "label": "협찬 선입금 확정",
+                  "points": 2,
+                  "maxPoints": 4,
+                  "detail": "확정 선입금 / 사업비 = 20.0% — 40% 이상 4 · 30% 3 · 20% 2 · 10% 1"
+                },
+                {
+                  "key": "rainInsurance",
+                  "label": "우천 · 취소 보험",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "nonTicketShare",
+                  "label": "티켓 외 매출 비중(기본 판매율)",
+                  "points": 2,
+                  "maxPoints": 3,
+                  "detail": "(협찬 + F&B · MD) / 총매출 = 31.4% — 40% 이상 3 · 25% 2 · 10% 1"
+                }
+              ]
+            },
+            {
+              "key": "counterpartyCredit",
+              "name": "거래상대방 신용",
+              "group": "assetStability",
+              "score": 8,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "issuerTrackRecord",
+                  "label": "발행인 동급 행사 개최 실적",
+                  "points": 3,
+                  "maxPoints": 4,
+                  "detail": "2회 — 3회 이상 4 · 1~2회 3 · 없음 1"
+                },
+                {
+                  "key": "artistContract",
+                  "label": "출연 · 입점 계약 체결",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "venueContract",
+                  "label": "대관(장소) 계약 체결",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "sponsorTier",
+                  "label": "협찬사 신용 구분",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "일반 기업 — 상장사 · 공공 2 · 일반 1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "structuring",
+          "name": "구조화",
+          "score": 30,
+          "max": 35,
+          "indicators": [
+            {
+              "key": "creditEnhancement",
+              "name": "신용보강",
+              "group": "structuring",
+              "score": 17,
+              "max": 20,
+              "weak": false,
+              "items": [
+                {
+                  "key": "subordinatedRatio",
+                  "label": "발행인 후순위 자기투자 / 모집액",
+                  "points": 8,
+                  "maxPoints": 10,
+                  "detail": "50.0% — 60% 이상 10 · 50% 8 · 30% 6 · 10% 3 · 그 밖 1"
+                },
+                {
+                  "key": "lossStart",
+                  "label": "원금 손실 시작 판매율",
+                  "points": 5,
+                  "maxPoints": 6,
+                  "detail": "37.5% 미만에서 손실 — 30% 이하 6 · 40% 5 · 50% 3 · 60% 1"
+                },
+                {
+                  "key": "milestoneDrawdown",
+                  "label": "신탁 보관 · 마일스톤별 사업비 인출",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "rainInsurance",
+                  "label": "우천 · 취소 보험",
+                  "points": 1,
+                  "maxPoints": 1,
+                  "detail": "있음"
+                },
+                {
+                  "key": "sponsorPrepay",
+                  "label": "협찬 선입금 확정",
+                  "points": 1,
+                  "maxPoints": 1,
+                  "detail": "있음"
+                }
+              ]
+            },
+            {
+              "key": "structureFit",
+              "name": "구조 적합성",
+              "group": "structuring",
+              "score": 9,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "thirdPartyCustody",
+                  "label": "청약금 · 매출금 제3자(신탁) 보관",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "있음"
+                },
+                {
+                  "key": "principalFirst",
+                  "label": "투자자 원금 우선 회수 순서 명시",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "있음"
+                },
+                {
+                  "key": "investorProfitShare",
+                  "label": "이익 중 투자자 배분율",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "40.0% — 50% 이상 2 · 30% 1"
+                },
+                {
+                  "key": "salesDataLinked",
+                  "label": "예매처 · PG 매출 연동 공시",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                }
+              ]
+            },
+            {
+              "key": "maturityRepayment",
+              "name": "만기 · 상환",
+              "group": "structuring",
+              "score": 4,
+              "max": 5,
+              "weak": false,
+              "items": [
+                {
+                  "key": "term",
+                  "label": "발행부터 청산까지 기간",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "4개월 — 12개월 이하 3 · 24개월 이하 1"
+                },
+                {
+                  "key": "settlementProcedure",
+                  "label": "정산 · 분배 · 소각 절차 명시",
+                  "points": 1,
+                  "maxPoints": 1,
+                  "detail": "있음"
+                },
+                {
+                  "key": "refundOnUndersubscription",
+                  "label": "모집 미달 시 전액 반환 규정",
+                  "points": 0,
+                  "maxPoints": 1,
+                  "detail": "없음"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "feasibility",
+          "name": "실행가능성",
+          "score": 24,
+          "max": 30,
+          "indicators": [
+            {
+              "key": "issuanceFeasibility",
+              "name": "발행 실행가능성",
+              "group": "feasibility",
+              "score": 8,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "offeringToCost",
+                  "label": "모집액 / 사업비",
+                  "points": 4,
+                  "maxPoints": 4,
+                  "detail": "53.3% — 60% 이하 4 · 80% 이하 2"
+                },
+                {
+                  "key": "broker",
+                  "label": "증권사(계좌관리기관) 참여",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "협의 중"
+                },
+                {
+                  "key": "trustee",
+                  "label": "신탁(청약금 보관) 계약",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "협의 중"
+                },
+                {
+                  "key": "minUnit",
+                  "label": "최소 청약 단위 1만 원 이하",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "1주 10000원"
+                }
+              ]
+            },
+            {
+              "key": "regulatoryFit",
+              "name": "규제 적합성",
+              "group": "feasibility",
+              "score": 7,
+              "max": 10,
+              "weak": false,
+              "items": [
+                {
+                  "key": "conflictDisclosed",
+                  "label": "이해상충 · 발행인 후순위 투자 기재",
+                  "points": 0,
+                  "maxPoints": 3,
+                  "detail": "없음"
+                },
+                {
+                  "key": "perksSeparated",
+                  "label": "투자자 혜택(Perk)을 증권과 분리",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "referralTicketOnly",
+                  "label": "공유 보상은 예매 · 방문에만(청약 전환 보상 없음)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "riskDisclosure",
+                  "label": "원금 비보장 · 손실 시작 판매율 위험 고지",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "있음"
+                }
+              ]
+            },
+            {
+              "key": "marketability",
+              "name": "상품 시장성",
+              "group": "feasibility",
+              "score": 5,
+              "max": 5,
+              "weak": false,
+              "items": [
+                {
+                  "key": "prevYearSellThrough",
+                  "label": "전년 동급 행사 판매율",
+                  "points": 3,
+                  "maxPoints": 3,
+                  "detail": "전년 판매율 85.0% — 80% 이상 3 · 60% 2 · 그 밖 1"
+                },
+                {
+                  "key": "audienceScale",
+                  "label": "관객 규모(판매 가능 티켓)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "16000장 — 1만 장 이상 2 · 3천 장 이상 1"
+                }
+              ]
+            },
+            {
+              "key": "scalability",
+              "name": "확장 가능성",
+              "group": "feasibility",
+              "score": 4,
+              "max": 5,
+              "weak": false,
+              "items": [
+                {
+                  "key": "recurring",
+                  "label": "정례 개최(매년 반복)",
+                  "points": 2,
+                  "maxPoints": 2,
+                  "detail": "있음"
+                },
+                {
+                  "key": "mdShare",
+                  "label": "F&B · MD 매출 비중(기본 판매율)",
+                  "points": 1,
+                  "maxPoints": 2,
+                  "detail": "9.0% — 10% 이상 2 · 5% 1"
+                },
+                {
+                  "key": "localTourism",
+                  "label": "부산 관광 · 지역 연계",
+                  "points": 1,
+                  "maxPoints": 1,
+                  "detail": "있음"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "keyFigures": {
+        "baseSellThrough": {
+          "bp": 8500,
+          "pct": 85
+        },
+        "baseReturn": {
+          "bp": 1420,
+          "pct": 14.2
+        },
+        "breakEven": {
+          "exists": true,
+          "sellThrough": {
+            "bp": 6528,
+            "pct": 65.3
+          },
+          "note": ""
+        },
+        "lossStart": {
+          "exists": true,
+          "sellThrough": {
+            "bp": 3750,
+            "pct": 37.5
+          },
+          "note": ""
+        }
+      }
+    },
+    "totalDelta": 6,
+    "deltas": [
+      {
+        "key": "cashFlowStability",
+        "name": "현금흐름 안정성",
+        "before": 6,
+        "after": 10,
+        "delta": 4
+      },
+      {
+        "key": "creditEnhancement",
+        "name": "신용보강",
+        "before": 15,
+        "after": 17,
+        "delta": 2
+      }
+    ]
+  },
+  "source": "rules",
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다."
+    ]
+  }
+}

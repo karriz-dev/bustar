@@ -120,18 +120,19 @@ export async function supply(conn: Connection, v: string) {
 
 /**
  * GET /v1/securities/{mint}/holders — 보유자 · 수량 · 동결 · 화이트리스트.
- * 대상 = 잔고 상위 20개 토큰 계정(getTokenLargestAccounts) ∪ 화이트리스트 항목의 지갑 ∪ 게이트웨이가 아는 지갑의 ATA(있는 것만).
+ * 대상 = 화이트리스트 항목의 지갑(getProgramAccounts — Hook 프로그램) ∪ 게이트웨이 지갑 ∪ 게이트웨이가 이 mint 로 건드린 지갑.
+ * getTokenLargestAccounts 는 쓰지 않는다 — 공용 devnet RPC 가 이 호출을 늘 429("Too many requests for a specific RPC call")로 막는다.
+ * Hook 때문에 화이트리스트 밖 지갑은 받을 수 없으므로, 게이트웨이 밖에서 만든 보유자는 "철회된 뒤에도 잔고가 남은
+ * 게이트웨이 밖 지갑"만 빠질 수 있다.
  */
-export async function holders(conn: Connection, hook: HookClient, wallets: Wallets, v: string) {
+export async function holders(conn: Connection, hook: HookClient, wallets: Wallets, store: Store, v: string) {
   const { mint, info } = await mintOr404(conn, v);
-  const [largest, entries] = await Promise.all([
-    conn.getTokenLargestAccounts(mint, 'confirmed'),
-    readWhitelist(conn, hook, mint),
-  ]);
+  const entries = await readWhitelist(conn, hook, mint);
   const accounts = new Map<string, PublicKey>();
-  for (const a of largest.value) accounts.set(a.address.toBase58(), a.address);
-  for (const e of entries) { const t = ata(mint, new PublicKey(e.wallet)); accounts.set(t.toBase58(), t); }
-  for (const kp of wallets.byLabel.values()) { const t = ata(mint, kp.publicKey); accounts.set(t.toBase58(), t); }
+  const add = (w: PublicKey) => { const t = ata(mint, w); accounts.set(t.toBase58(), t); };
+  for (const e of entries) add(new PublicKey(e.wallet));
+  for (const kp of wallets.byLabel.values()) add(kp.publicKey);
+  for (const w of store.walletsOf(mint.toBase58())) add(new PublicKey(w));
   const { slot, views } = await readTokenAccounts(conn, [...accounts.values()]);
   const byWallet = new Map(entries.map((e) => [e.wallet, e]));
   const rows = views.filter((v) => v.exists && v.owner).map((v) => {
@@ -151,7 +152,7 @@ export async function holders(conn: Connection, hook: HookClient, wallets: Walle
   return {
     ok: true, mint: mint.toBase58(), supply: info.supply, decimals: info.decimals,
     holders: rows, whitelistCount: entries.length, asOf: { slot, commitment: 'confirmed' },
-    note: '잔고 상위 20개 계정 + 화이트리스트 지갑 + 게이트웨이 지갑만 본다(데모 규모에서는 전부)',
+    note: '화이트리스트 지갑 + 게이트웨이 지갑 + 게이트웨이가 이 종목으로 건드린 지갑을 본다(데모 규모에서는 전부)',
   };
 }
 

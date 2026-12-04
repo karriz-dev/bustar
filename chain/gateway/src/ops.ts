@@ -197,6 +197,7 @@ export async function kycApprove(ctx: Ctx, body: Body): Promise<OpResult> {
 }
 
 async function approveFlow(ctx: Ctx, mint: PublicKey, w: WalletRef, maxBalance: bigint | undefined, step: string, operation: string): Promise<OpResult> {
+  ctx.store.noteWallets(mint.toBase58(), [w.pubkey.toBase58()]);
   let changes = ctx.op.context[`${step}.changes`] ? JSON.parse(ctx.op.context[`${step}.changes`]) as string[] : null;
   const txs: TxResult[] = [];
   if (!hasStep(ctx.op, step)) {
@@ -225,6 +226,7 @@ export async function kycRevoke(ctx: Ctx, body: Body): Promise<OpResult> {
   const { mint } = await requireMint(ctx.conn, body.mint);
   const w = resolveWallet(ctx.wallets, body.wallet, 'wallet');
   const freeze = bool(body, 'freeze', false);
+  ctx.store.noteWallets(mint.toBase58(), [w.pubkey.toBase58()]);
   const A = ctx.wallets.authority.publicKey;
   const plan = async (): Promise<Plan> => {
     const [{ views: [acc] }, entry] = await Promise.all([
@@ -303,6 +305,7 @@ export async function openTokenAccount(ctx: Ctx, body: Body): Promise<OpResult> 
   const { mint } = await requireMint(ctx.conn, body.mint);
   const w = resolveWallet(ctx.wallets, body.wallet, 'wallet');
   const thaw = bool(body, 'thaw', false);
+  ctx.store.noteWallets(mint.toBase58(), [w.pubkey.toBase58()]);
   const A = ctx.wallets.authority.publicKey;
   const plan = async (): Promise<Plan> => {
     const { views: [acc] } = await readTokenAccounts(ctx.conn, [sec.ata(mint, w.pubkey)]);
@@ -344,6 +347,7 @@ export async function transfer(ctx: Ctx, body: Body): Promise<OpResult> {
   const amount = u64(body, 'amount')!;
   const createRecipient = bool(body, 'createRecipientAccount', true);
   if (from.pubkey.equals(to.pubkey)) bad('to', 'from 과 to 가 같음');
+  ctx.store.noteWallets(mint.toBase58(), [from.pubkey.toBase58(), to.pubkey.toBase58()]);
 
   const src = sec.ata(mint, from.pubkey);
   const dst = sec.ata(mint, to.pubkey);

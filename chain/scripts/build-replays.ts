@@ -58,7 +58,12 @@ if (gwPath) {
     const m = GATEWAY_SCENES[s.id];
     if (!m || !s.matched) continue;
     const { idempotency: _drop, ...response } = s.response.body;
-    scenes[m[0]] = { title: m[1], recordedAt: gw.recordedAt, response };
+    // 장면 시각 = 그 트랜잭션의 체인 blockTime(KST). 없으면 실행 기록의 시각.
+    const bt = (response.transactions as { blockTime: number | null }[]).find((t) => t.blockTime)?.blockTime;
+    const recordedAt = bt
+      ? new Date(bt * 1000).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).replace(' ', 'T') + '+09:00'
+      : gw.recordedAt;
+    scenes[m[0]] = { title: m[1], recordedAt, response };
   }
 }
 

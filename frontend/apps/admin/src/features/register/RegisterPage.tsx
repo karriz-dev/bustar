@@ -24,8 +24,8 @@ import { useConsole } from "../../stores/console";
 import { useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
 import { StatusBadge } from "../score/view";
-import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import { ConsolePage } from "../shell/ConsoleShell";
+import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import {
   changedCount,
   emptyDraft,
@@ -143,8 +143,9 @@ function EditInput({ event }: { event: Event }) {
           }
         >
           <p>
-            상태가 {event.status.label}(으)로 돌아가고 입력 v{event.inputVersion} 이 되었습니다. 이전
-            점수는 지난 값으로 표시되니 다시 채점하세요.
+            상태가 {update.data?.status.label ?? event.status.label}(으)로 바뀌고 입력 v
+            {update.data?.inputVersion ?? event.inputVersion} 이 되었습니다. 이전 점수는 지난 값으로
+            표시되니 다시 채점하세요.
           </p>
         </Alert>
       )}
@@ -177,15 +178,21 @@ function EditInput({ event }: { event: Event }) {
             >
               되돌리기
             </Button>
-            <Button type="submit" iconStart={<Save />} loading={update.isPending} disabled={dirty === 0}>
+            <Button
+              type="submit"
+              iconStart={<Save />}
+              loading={update.isPending}
+              disabled={dirty === 0}
+            >
               입력 저장
             </Button>
           </div>
-          {update.isError && !(update.error instanceof ApiError && update.error.fieldErrors.length) && (
-            <Alert variant="danger" title="저장하지 못했습니다" live className="w-full">
-              <p>{errorMessage(update.error)}</p>
-            </Alert>
-          )}
+          {update.isError &&
+            !(update.error instanceof ApiError && update.error.fieldErrors.length) && (
+              <Alert variant="danger" title="저장하지 못했습니다" live className="w-full">
+                <p>{errorMessage(update.error)}</p>
+              </Alert>
+            )}
         </div>
       )}
     </form>
@@ -234,9 +241,9 @@ function NewEvent({ template }: { template: Event | undefined }) {
   });
   const [draft, setDraft] = useState<InputDraft>(emptyDraft());
   const [localErrors, setLocalErrors] = useState<FieldErrors>({});
-  const errors = { ...serverFieldErrors(create.error), ...localErrors };
+  // 서버 오류도 onError 에서 칸 이름으로 옮겨 localErrors 에 둔다(메타 칸은 "m-" 이 붙는다)
+  const errors = localErrors;
   const order = [...metaOrder.map(metaId), ...Object.keys(draft)];
-  const metaErr = (k: keyof MetaDraft) => errors[k];
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -280,9 +287,8 @@ function NewEvent({ template }: { template: Event | undefined }) {
   };
 
   const setM = (k: keyof MetaDraft, v: string) => setMeta((m) => ({ ...m, [k]: v }));
-  const mErr = (k: keyof MetaDraft) => errors[metaId(k)] ?? metaErr(k);
   const errProp = (k: keyof MetaDraft) => {
-    const msg = mErr(k);
+    const msg = errors[metaId(k)];
     return msg ? { error: msg } : {};
   };
 
@@ -315,7 +321,10 @@ function NewEvent({ template }: { template: Event | undefined }) {
             hint="영문 대문자 · 숫자 · 하이픈 2~32자(예: WAVE-28)"
             {...errProp("code")}
           >
-            <Input value={meta.code} onChange={(e) => setM("code", e.currentTarget.value.toUpperCase())} />
+            <Input
+              value={meta.code}
+              onChange={(e) => setM("code", e.currentTarget.value.toUpperCase())}
+            />
           </Field>
           <Field label="행사 이름" required id={metaId("name")} {...errProp("name")}>
             <Input value={meta.name} onChange={(e) => setM("name", e.currentTarget.value)} />
@@ -335,16 +344,32 @@ function NewEvent({ template }: { template: Event | undefined }) {
               ))}
             </Select>
           </Field>
-          <Field label="장소" id={metaId("venueName")} {...errProp("venueName")}>
-            <Input value={meta.venueName} onChange={(e) => setM("venueName", e.currentTarget.value)} />
+          <Field label="장소 이름" id={metaId("venueName")} {...errProp("venueName")}>
+            <Input
+              value={meta.venueName}
+              onChange={(e) => setM("venueName", e.currentTarget.value)}
+            />
           </Field>
           <Field label="시작일" id={metaId("startsOn")} hint="생략 가능" {...errProp("startsOn")}>
-            <Input type="date" value={meta.startsOn} onChange={(e) => setM("startsOn", e.currentTarget.value)} />
+            <Input
+              type="date"
+              value={meta.startsOn}
+              onChange={(e) => setM("startsOn", e.currentTarget.value)}
+            />
           </Field>
           <Field label="종료일" id={metaId("endsOn")} hint="생략 가능" {...errProp("endsOn")}>
-            <Input type="date" value={meta.endsOn} onChange={(e) => setM("endsOn", e.currentTarget.value)} />
+            <Input
+              type="date"
+              value={meta.endsOn}
+              onChange={(e) => setM("endsOn", e.currentTarget.value)}
+            />
           </Field>
-          <Field label="청산 예정일" id={metaId("liquidationOn")} hint="생략 가능" {...errProp("liquidationOn")}>
+          <Field
+            label="청산 예정일"
+            id={metaId("liquidationOn")}
+            hint="생략 가능"
+            {...errProp("liquidationOn")}
+          >
             <Input
               type="date"
               value={meta.liquidationOn}
@@ -352,7 +377,11 @@ function NewEvent({ template }: { template: Event | undefined }) {
             />
           </Field>
           <Field label="소개" id={metaId("summary")} className="col-span-2" {...errProp("summary")}>
-            <Textarea rows={2} value={meta.summary} onChange={(e) => setM("summary", e.currentTarget.value)} />
+            <Textarea
+              rows={2}
+              value={meta.summary}
+              onChange={(e) => setM("summary", e.currentTarget.value)}
+            />
           </Field>
         </div>
       </Card>
@@ -368,11 +397,15 @@ function NewEvent({ template }: { template: Event | undefined }) {
         <Button type="submit" iconStart={<FilePlus2 />} loading={create.isPending}>
           행사 등록
         </Button>
-        {create.isError && !(create.error instanceof ApiError && (create.error.fieldErrors.length || create.error.code === "DUPLICATE")) && (
-          <Alert variant="danger" title="등록하지 못했습니다" live className="w-full">
-            <p>{errorMessage(create.error)}</p>
-          </Alert>
-        )}
+        {create.isError &&
+          !(
+            create.error instanceof ApiError &&
+            (create.error.fieldErrors.length || create.error.code === "DUPLICATE")
+          ) && (
+            <Alert variant="danger" title="등록하지 못했습니다" live className="w-full">
+              <p>{errorMessage(create.error)}</p>
+            </Alert>
+          )}
       </div>
     </form>
   );
@@ -406,12 +439,17 @@ export function RegisterPage() {
             <>
               {!isNew && <EventPicker />}
               {isNew ? (
-                <ButtonLink href="/issue/register" size="sm">
+                <ButtonLink href="/issue/register" size="sm" className="shrink-0 whitespace-nowrap">
                   입력 수정으로
                 </ButtonLink>
               ) : (
                 canCreate && (
-                  <ButtonLink href="/issue/register/new" size="sm" iconStart={<FilePlus2 />}>
+                  <ButtonLink
+                    href="/issue/register/new"
+                    size="sm"
+                    iconStart={<FilePlus2 />}
+                    className="shrink-0 whitespace-nowrap"
+                  >
                     새 행사 등록
                   </ButtonLink>
                 )
@@ -455,7 +493,8 @@ export function RegisterPage() {
           </span>
         </div>
       ) : (
-        <EditInput key={`${event.id}-${event.inputVersion}`} event={event} />
+        // 입력 버전이 바뀌어도(저장 뒤) 저장 결과 안내를 남기려고 종목 id 로만 새로 그린다
+        <EditInput key={event.id} event={event} />
       )}
     </ConsolePage>
   );

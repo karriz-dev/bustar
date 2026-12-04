@@ -1,6 +1,6 @@
 # BUSTAR API 계약 (프런트 ↔ 백엔드)
 
-갱신: 2026-12-03 — 최초 작성(공통 · 인증 · health · **M1**: 행사 등록 · 채점 · 보강 재채점 · 구조 설계 · 시뮬레이션 · 데모 리셋). 작성 · 관리: bustar-backend
+갱신: 2026-12-04(KST) — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
 
 - 이 문서는 프런트(`frontend/apps/web` · `apps/admin`)와 백엔드(`backend/`, bustar-api)의 계약이다. 백엔드가 쓰고 관리한다. 프런트는 바꿔 달라고 요청만 한다.
 - 계약을 바꾸면 위 "갱신" 줄과 §9 변경 기록에 적는다. 적힌 것만 믿는다 — 응답에 있어도 여기 없는 칸은 바뀔 수 있다.
@@ -87,7 +87,8 @@
 | 409 | `MAKER_CHECKER` | 만든 사람과 승인한 사람이 같음(M2 부터) | — |
 | 413 | `PAYLOAD_TOO_LARGE` | 본문 1MB 초과 | — |
 | 422 | `VALIDATION_FAILED` | 입력값 검사 실패 | `fields: [{ field, message }]` — `field` 는 칸 이름(등록 때는 `input.projectCost` 꼴) |
-| 429 | `RATE_LIMITED` | 너무 많은 요청(로그인 분당 20회/IP). 머리 `Retry-After`(초) | — |
+| 429 | `RATE_LIMITED` | 너무 많은 요청 — 클라이언트 IP(§1.8)당 분당: 로그인 20 · 공개 읽기 300 · STAR Agent 주소 30. 머리 `Retry-After`(초) | — |
+| 429 | `AI_LIMIT_REACHED` | STAR Agent 하루 호출 상한(§6.1). **대체 응답이 `details.fallback` 에 있다** — 화면은 그것을 "대체 응답" 배지로 보여 주면 된다. 머리 `Retry-After`(초, 다음 KST 0시까지) | `scope`(`user` · `global`) · `limit` · `used` · `resetAt` · `fallback`(그 주소의 200 응답과 같은 꼴, `agent.source: "fallback"`) |
 | 500 | `INTERNAL` | 서버 문제 — `requestId` 를 알려 주세요 | — |
 | 503 | `DB_UNAVAILABLE` | DB 에 아직 붙지 않음(기동 직후 · DB 장애) | — |
 
@@ -135,6 +136,13 @@
 | `issue` | 승인 → 발행 | 운영자 | M3 (12-08) |
 | `open_subscribe` · `start_ops` · `settle` · `distribute` · `close` | 순서대로 | — | M3 · M4 |
 
+### 1.8 클라이언트 IP · 횟수 제한
+
+요청 길: 브라우저 → Cloudflare → 터널 → Vite 프록시 → bustar-api. 횟수 제한(§1.5 `RATE_LIMITED`)은 **실제 클라이언트 IP** 로 센다.
+
+- 직전 상대(TCP)가 믿는 프록시(루프백 · `cws-shared` 망 `172.19.0.0/16`, 환경변수 `BUSTAR_TRUSTED_PROXIES`)일 때만 머리를 본다: ① `CF-Connecting-IP`(Cloudflare 가 덮어쓰는 한 IP) ② 없으면 `X-Forwarded-For` 를 **오른쪽부터** 읽어 믿는 프록시가 아닌 첫 IP(왼쪽은 클라이언트가 마음대로 넣을 수 있어 쓰지 않는다).
+- 그 밖에서 온 요청은 머리를 모두 무시하고 TCP 상대 주소를 쓴다. 프런트가 따로 할 일은 없다(Vite 프록시는 머리를 그대로 넘긴다 — 2026-12-04 확인).
+
 ## 2. health
 
 ### `GET /api/v1/health` — 인증 없음
@@ -150,12 +158,13 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
   "uptimeSeconds": 0,
   "demo": true,
   "db": { "status": "up", "latencyMs": 0, "migrationsApplied": 1 },
-  "ai": { "configured": true },
+  "ai": { "configured": true, "model": "claude-sonnet-5-5", "cacheOnly": false },
   "rulesVersion": "deck-repro-2026-12-03"
 }
 ```
 
 - `db.status`: `up` · `down` · `unconfigured`. `down` 이면 `db.lastError` 에 분류(`network` · `timeout` · `auth` · `pg:<SQLSTATE>`)만 싣는다.
+- `ai.configured`: Claude 키가 있는가(값은 싣지 않는다). `false` 면 STAR Agent 는 늘 대체 응답. `ai.cacheOnly`: 캐시 전용 모드(§6.1).
 
 ## 3. 인증
 
@@ -389,7 +398,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 - `groups` 는 3개, 지표는 모두 10개(위 예시는 하나만 보임). 지표 순서는 catalog 와 같다.
 - `verdict.label`(조건부추진)은 점수판 배지, `shortLabel`(조건부)은 짧은 자리용. 판정은 백엔드 값을 그대로 쓴다.
 - `weak`: 만점의 50% 미만(design.md IndicatorBar "보강 필요").
-- `items`: 지표 안 채점 항목(규칙 기반 근거). 합 = 지표 점수. **LLM 근거 문장(T07)은 아직 없다** — 붙으면 지표에 `evidence` 칸을 더한다(점수는 바뀌지 않는다).
+- `items`: 지표 안 채점 항목(규칙 기반 근거). 합 = 지표 점수. **LLM 근거 문장(T07)은 이 응답에 넣지 않고 따로 부른다** — §6.4(초안). 채점 응답은 지금처럼 바로 오고(룰 엔진), 근거 문장은 뒤따라 그린다. 점수는 바뀌지 않는다.
 - `source: "rules"`: 점수는 룰 엔진만 낸다.
 - `keyFigures.lossStart`: 이 판매율 **미만**에서 원금 손실("원금 손실 시작 37.5% 미만"). `exists: false` 면 0~100% 안에 없다(`note` 에 까닭, `sellThrough` 는 0% 또는 100%).
 
@@ -433,6 +442,8 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 ### 4.11 `POST /api/v1/events/{id}/structure` — 보강 적용 · 구조 설계 확정, 발행사 · 운영자
 
 본문은 §4.10 과 같다(비면 기본 보강). 토글을 **입력에 저장**하고(`inputVersion` +1) 채점 기록(`kind: "structured"`)을 남긴다. 상태 채점 · 구조 설계 → **구조 설계**. 200 + §4.8 꼴(`run.reinforcement` 에 적용한 토글). WAVE-27 기본 보강 → `result.total` 78.
+
+- **규칙(2026-12-04): 구조 설계 확정 뒤에는 다시 채점하지 않는다.** S3(신고서)에서 고친 기재 사항(예: 이해상충 · 발행인 후순위 기재)은 점수가 아니라 **신고서 누락 점검에만** 반영한다(§6.5). 까닭: 채점 규칙상 그 항목(3점)을 다시 채점하면 72 → 75(보강 78 → 81)가 되어 덱 숫자(72 → 78)가 깨진다. 전이 표로 막혀 있다 — 구조 설계에서 `score` 는 409, 신고서 작성부터는 `update_input` · `score` 모두 409.
 
 ### 4.12 `GET /api/v1/events/{id}/simulation?stepBp=100` — 판매율 슬라이더, 로그인 필요(모든 역할)
 
@@ -497,11 +508,210 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 
 ## 5. M2 · M4 · M3 (자리 — 12-07 · 12-08 에 채움)
 
+### 5.1 공개 종목 읽기 — 로그인 없음, 클라이언트 IP(§1.8)당 분당 300회
+
+투자자 웹뷰의 종목 페이지는 공유 링크로 들어오는 홍보 페이지라 로그인 없이 읽는다. `Authorization` 머리를 붙여도 무시한다. 응답 머리 `Cache-Control: no-cache`.
+
+#### `GET /api/v1/public/events?page=1&pageSize=20`
+
+```json
+{ "items": [ { "…": "PublicEvent" } ], "page": 1, "pageSize": 20, "total": 2 }
+```
+
+순서 · 쪽 나눔은 §4.4 와 같다.
+
+#### `GET /api/v1/public/events/{code}` — 예: `/public/events/WAVE-27`(대소문자 무관)
+
+200 + `PublicEvent`. 없으면 404 `EVENT_NOT_FOUND`.
+
+#### `PublicEvent` 꼴 — 인증된 `Event`(§4.3)에서 내부 칸을 뺀 **허용 목록**
+
+```json
+{
+  "id": "e0000000-0000-4000-8000-000000000027",
+  "code": "WAVE-27",
+  "name": "광안리 썸머 웨이브 페스티벌 2027",
+  "scene": "FESTIVAL",
+  "venueName": "광안리 해변 특설무대",
+  "startsOn": "2027-08-07",
+  "endsOn": "2027-08-08",
+  "liquidationOn": "2027-09-22",
+  "summary": "…(가상 데이터).",
+  "status": { "code": "registered", "label": "등록" },
+  "offering": { "unitPrice": 10000, "units": 40000, "amount": 400000000 },
+  "disclosure": { "…": "§1.6 — 늘 싣는다" },
+  "createdAt": "…",
+  "updatedAt": "…"
+}
+```
+
+같은 칸은 §4.3 과 뜻 · 꼴이 같다. **뺀 칸과 까닭**:
+
+| 뺀 칸 | 까닭 |
+|---|---|
+| `input` | 채점 입력 전체 — 증권사 · 신탁 협상 상태(`negotiating`), 협찬 LOI, 이해상충 기재 누락 같은 내부 판단 · 미확정 정보 |
+| `latestScore` | STAR Score 는 발행 심사용 내부 점수다. 투자자에게 점수 · 판정("조건부추진")을 보이면 등급 · 투자 권유로 읽힐 수 있다 |
+| `allowedActions` | 콘솔 업무 흐름(누가 무엇을 할 수 있나) |
+| `inputVersion` · `isSeed` | 내부 관리 값 |
+
+- 칸을 더할 때는 허용 목록에 하나씩 더하고 여기 적는다(인증된 `Event` 에 칸이 생겨도 공개 꼴에는 저절로 생기지 않는다).
+- 지금은 **모든 종목**을 상태와 함께 보인다(데모 데이터는 가상). 승인(신고서 효력) 전 종목의 투자 정보(`offering`)를 숨길지는 M4 에서 정한다 — [bustar-pmo] 결정 대기.
+- 판매율 슬라이더 · 공시 · 공유 링크 집계의 공개판은 M4 에서 더한다.
+
 - M2(12-07): 신고서 목차 · 누락 점검 · 정정 diff · 홍보 문구 3분류 · 승인(Maker/Checker). LLM 을 부르는 주소는 로그인 · 역할 · 횟수 제한 뒤에만, 응답에 `source: "live" | "cache" | "fallback"`.
 - M4(12-07): 종목 페이지(투자자 웹뷰) · 공유 링크 → 예매 · 가상 판매 배치 · 판매율 공시 · 정산 원장.
 - M3(12-08): 발행 · 화이트리스트 · 전송 · 분배 · 소각(체인 게이트웨이 경유, 응답에 `source: "live" | "replay"`).
 
-## 6. (비움)
+## 6. STAR Agent (LLM) — T06 기반 구현, T07 · T08 은 계약 초안
+
+### 6.1 공통
+
+- 모델: `claude-sonnet-5-5`(D-20 "최신 Claude 하나로 시작" — 2026-12-04 Anthropic 모델 개요에서 확인, 속도 · 지능 균형). 바꾸면 이 줄과 health `ai.model` 이 바뀐다.
+- **LLM 을 부를 수 있는 주소는 로그인 + 발행사 · 운영자 역할만**(K16). 그 앞에 IP 당 분당 30회 제한. `GET` 주소는 LLM 을 부르지 않는다(캐시만 읽는다).
+- 같은 입력이면 **캐시**(DB)를 준다 — 다시 부르지 않는다. 같은 입력이 동시에 오면 한 번만 부르고 나머지는 그 결과를 받는다. 캐시는 데모 리셋에도 남는다.
+- 실패하면 한 번 다시 부르고, 그래도 안 되면 규칙 기반 **대체 응답**(200). 하루 상한을 넘으면 부르지 않고 429 `AI_LIMIT_REACHED` + `details.fallback`(대체 응답).
+- 하루 상한(KST 0시 기준, 실제 Anthropic 호출 수 — 재시도 포함): 계정당 `BUSTAR_AI_USER_DAILY_LIMIT`(기본 **20**) · 전체 `BUSTAR_AI_GLOBAL_DAILY_LIMIT`(기본 **50**). 캐시 적중은 세지 않는다. 숫자는 사용자가 정하면 바꾼다(D-20).
+- 캐시 전용 모드(`BUSTAR_AI_CACHE_ONLY=1`, 데모 당일 고정용): 캐시가 없으면 부르지 않고 대체 응답.
+- 점수 · 금액 · 비율은 LLM 이 만들지 않는다(룰 엔진만). LLM 은 문장만 쓴다.
+
+LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
+
+```json
+"agent": {
+  "source": "live",
+  "fallbackReason": "",
+  "task": "probe",
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "probe-v1",
+  "generatedAt": "2026-12-03T23:54:44.33376Z",
+  "latencyMs": 3348,
+  "usage": { "inputTokens": 914, "outputTokens": 134 }
+}
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `source` | `live`(이번에 Claude 를 불렀다) · `cache`(같은 입력의 이전 응답) · `fallback`(규칙 기반 대체 응답). 화면은 `cache` · `fallback` 에 배지를 단다(R0.5) |
+| `fallbackReason` | `fallback` 일 때만: `unconfigured`(키 없음) · `cache_only` · `limit_user` · `limit_global` · `timeout` · `upstream_error` · `invalid_output` · `refusal` |
+| `model` | 쓴 모델. `fallback` 이면 `"rules"` |
+| `generatedAt` | 이 내용이 만들어진 때(캐시면 처음 만든 때) |
+| `latencyMs` | 이번 요청의 서버 처리 시간(캐시 ≈ 0) |
+| `usage` | 토큰 수 — `live`: 이번 호출(재시도 포함), `cache`: 처음 만든 호출, `fallback`: 0 |
+
+- 응답 머리 `Cache-Control: no-store`. 시간 제한: 시도 한 번 40초, 재시도 포함 75초(그 뒤 대체 응답).
+
+### 6.2 `POST /api/v1/admin/ai/probe` — STAR Agent 연결 확인, 운영자만
+
+키 동작 · 캐시 · 응답 시간을 본다. 행사 소개를 한 문장으로 줄인다. 본문(선택): `{ "eventId": "…" }` — 없으면 WAVE-27.
+
+```json
+{
+  "event": { "id": "e0000000-0000-4000-8000-000000000027", "code": "WAVE-27" },
+  "output": { "sentence": "광안리 해변 특설무대에서 이틀간 열리는 해변 음악 페스티벌로, …", "keywords": ["광안리", "음악 페스티벌"] },
+  "agent": { "…": "§6.1" },
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+대체 응답의 `output` 은 행사 소개의 첫 문장 + 장면 · 장소.
+
+### 6.3 `GET /api/v1/admin/ai/usage` — 오늘(KST) 사용량, 운영자만
+
+```json
+{
+  "day": "2026-12-04", "dayStartsAt": "2026-12-03T15:00:00Z", "resetAt": "2026-12-04T15:00:00Z",
+  "configured": true, "model": "claude-sonnet-5-5", "cacheOnly": false,
+  "limits": { "userDaily": 20, "globalDaily": 50 },
+  "totals": { "requests": 2, "attempts": 1, "live": 1, "cache": 1, "fallback": 0, "inputTokens": 914, "outputTokens": 134 },
+  "byUser": [ { "userId": "…", "username": "operator", "requests": 2, "attempts": 1, "live": 1, "cache": 1, "fallback": 0, "inputTokens": 914, "outputTokens": 134 } ],
+  "cacheEntries": 1
+}
+```
+
+`attempts` = 실제 Anthropic 호출 수(상한은 이것으로 센다). `requests` = STAR Agent 요청 수(캐시 · 대체 포함).
+
+### 6.4 (초안 · T07, 12-07) 지표별 근거 문장 — 아직 없음, 꼴이 바뀔 수 있다
+
+#### `POST /api/v1/events/{id}/score/evidence` — 발행사 · 운영자 (LLM 을 부를 수 있다)
+
+본문(선택): `{ "runId": "…" }` — 없으면 마지막 채점 기록. 그 기록의 채점 항목(`items` 의 `label` · `detail`) · 입력(§4.1) · 행사 소개를 LLM 에 주고 지표마다 근거 문장 1~3개를 받는다.
+
+```json
+{
+  "event": { "…": "§4.8 event" },
+  "runId": "…", "inputVersion": 1, "total": 72,
+  "indicators": [
+    {
+      "key": "cashFlowStability", "name": "현금흐름 안정성", "score": 6, "max": 15,
+      "sentences": [
+        { "text": "전년 동급 행사 판매율 85.0% 실적이 기본 판매율 가정의 근거입니다.",
+          "sources": [ { "field": "prevYearSellThroughBp", "label": "전년 동급 행사 판매율" } ] }
+      ]
+    }
+  ],
+  "agent": { "…": "§6.1" },
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+- `indicators` 는 10개, 순서는 catalog 와 같다. `score` · `max` · `total` 은 채점 기록 그대로 — **점수는 바뀌지 않는다**.
+- 문장 안 숫자는 입력 · 채점 기록에 있는 값만 허용한다(서버가 검사해 맞지 않는 문장은 버린다). `sources[].field` 는 §4.1 칸 이름.
+- 대체 응답: 채점 항목의 `label` + `detail` 로 만든 규칙 문장.
+
+#### `GET /api/v1/events/{id}/score/evidence?runId=` — 콘솔 역할 (LLM 을 부르지 않는다)
+
+캐시에 있으면 그것(`source: "cache"`), 없으면 규칙 문장(`source: "fallback"`, `fallbackReason: "not_generated"`).
+
+### 6.5 (초안 · T08, 12-07) 증권신고서 목차 · 누락 점검 — 아직 없음, 꼴이 바뀔 수 있다
+
+- 상태: 구조 설계(`structured`) 뒤. 행동 `draft_filing`(구조 설계 · 신고서 작성 → 신고서 작성).
+- **상태 · 점검 결과는 규칙(서버)이 정하고 LLM 은 문단만 쓴다.** 원금 손실 시작 판매율(37.5%)은 저장된 M1 채점 · 시뮬 결과에서 읽는다(R1.6).
+- **S3 기재 사항(`facts`)은 점수 입력이 아니다**(§4.11 규칙): 신고서 판에만 저장되고 점검표에만 반영된다. 점수는 구조 설계 때의 78 그대로.
+
+#### `GET /api/v1/events/{id}/filing/checks` — 콘솔 역할 (규칙만, LLM 없음)
+
+필수 기재 점검표만 준다(아래 `filing.checks` 와 같은 꼴).
+
+#### `POST /api/v1/events/{id}/filing/draft` — 발행사 · 운영자 (LLM 을 부를 수 있다)
+
+목차 8개 + 항목별 초안 문단(LLM) + 점검표(규칙)를 만들어 **새 판으로 기록**한다(덧붙이기, 고치지 않음). 상태 → 신고서 작성. 본문(선택):
+
+```json
+{ "facts": { "conflictDisclosed": true } }
+```
+
+200:
+
+```json
+{
+  "event": { "…": "§4.8 event" },
+  "filing": {
+    "version": 2, "createdAt": "…", "createdBy": "…",
+    "facts": { "conflictDisclosed": false },
+    "sections": [
+      { "key": "summaryRisk", "no": 1, "title": "요약정보 · 핵심투자위험", "status": { "code": "done", "label": "작성완료" },
+        "paragraphs": ["…"], "sources": [ { "field": "baseSellThroughBp", "label": "기본 판매율 가정" } ] },
+      { "key": "conflictSubordination", "no": 7, "title": "이해상충 · 발행인 후순위 투자", "status": { "code": "missing", "label": "누락" },
+        "paragraphs": [], "sources": [] }
+    ],
+    "checks": [
+      { "key": "conflictDisclosure", "label": "이해상충 · 발행인 후순위 투자 기재", "ok": false, "severity": "required",
+        "message": "발행인 후순위 자기투자와 이해상충 내용을 기재해야 합니다.", "fix": { "field": "facts.conflictDisclosed" } }
+    ],
+    "summary": { "sections": 8, "done": 5, "check": 1, "evidence": 1, "missing": 1 }
+  },
+  "agent": { "…": "§6.1" },
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+- 목차 `key`(concept.md §3.2 순서): `summaryRisk`(요약정보 · 핵심투자위험) · `offering`(모집 또는 매출에 관한 사항) · `businessDistribution`(공동사업의 내용 · 수익 배분 순서) · `investmentRisk`(투자위험 — 판매 부진 · 우천 · 출연 취소) · `businessReality`(사업 실재성 — 대관 · 출연 계약) · `custody`(청약금 · 매출금 제3자 보관) · `conflictSubordination`(이해상충 · 발행인 후순위 투자) · `disclosureSettlement`(수시공시 사유 · 정산 · 청산 절차).
+- `status.code`: `done`(작성완료) · `check`(확인필요) · `evidence`(근거첨부) · `missing`(누락) — R2.1.
+- WAVE-27 은 `conflictDisclosure` 하나가 걸린다(`missing`). `facts.conflictDisclosed: true` 로 다시 만들면 풀린다(R2.2).
+
+#### `GET /api/v1/events/{id}/filing?version=` — 콘솔 역할 (LLM 없음)
+
+마지막(또는 지정한) 판. 꼴은 위와 같다. 정정 diff(T09)는 M2 에서 `GET /events/{id}/filing/diff?from=2&to=3` 로 더한다(초안).
 
 ## 7. 데모 모드 · 리셋
 
@@ -533,3 +743,8 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 | 날짜 | 절 | 무엇 |
 |---|---|---|
 | 2026-12-03 | 전체 | 최초 작성 — 공통 · 인증(Bearer) · health · M1 · 데모 리셋 |
+| 2026-12-04 | §5.1 | **더함** 공개 읽기 `GET /public/events` · `GET /public/events/{code}`(로그인 없음, `PublicEvent` 허용 목록, IP 당 분당 300) |
+| 2026-12-04 | §1.8 · §1.5 | **더함** 프록시 뒤 클라이언트 IP 규칙. `RATE_LIMITED` 설명에 공개 · AI 한도. 429 `AI_LIMIT_REACHED` |
+| 2026-12-04 | §2 | **더함** health `ai.model` · `ai.cacheOnly` |
+| 2026-12-04 | §6 | **더함** STAR Agent 공통(`agent` 꼴 · 상한 · 캐시), `POST /admin/ai/probe` · `GET /admin/ai/usage`(운영자). T07 · T08 계약 **초안** |
+| 2026-12-04 | §4.8 · §4.11 | 메모 고침: T07 근거 문장은 채점 응답에 넣지 않고 §6.4 로 따로(채점 응답 꼴은 그대로). 재채점 규칙 한 줄 |
