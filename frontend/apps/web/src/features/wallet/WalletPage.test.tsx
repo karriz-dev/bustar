@@ -105,6 +105,30 @@ describe("내 지갑(design.md 12.10)", () => {
     expect(screen.getAllByText(/권리의 정본은/).length).toBeGreaterThan(0);
   });
 
+  it("받은 분배는 그 종목의 이번 분배 금액, 지갑 잔고(지난 회차 포함)는 따로 한 줄", async () => {
+    const w = wallet({
+      vkrw: { amount: 1346560, source: "chain", symbol: "vKRW", virtual: true, note: "" },
+    });
+    w.distributions = [
+      {
+        event: EV,
+        units: 28,
+        perUnitPayout: 11420,
+        amount: 319760,
+        signature: "2XJtVvVwrR",
+        explorerUrl: null,
+        source: "live",
+        at: NOW,
+        payoutToken: { symbol: "vKRW", virtual: true, note: "" },
+      },
+    ];
+    stubApi({ "/me/wallet": () => json(w) });
+    renderRoute("/wallet", "/wallet", WalletPage);
+    expect(await screen.findByText("319,760 vKRW")).toBeTruthy();
+    expect(screen.getByText("1,346,560 vKRW")).toBeTruthy();
+    expect(screen.getByText(/1주당 11,420 vKRW × 28주/)).toBeTruthy();
+  });
+
   it("로그인 전이면 지갑을 부르지 않고 로그인으로 안내한다", async () => {
     signOutAll();
     const fetchMock = stubApi({});

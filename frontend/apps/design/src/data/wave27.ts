@@ -211,6 +211,8 @@ export const investor = {
     "DEMoSigRejectxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxRj1",
   shareUrl: "https://bustar.carl-lee.dev/events/WAVE-27?s=s_DEMo7q",
   payout: 456_800,
+  // 지갑 vKRW 잔고 — vKRW 는 소각되지 않아 지난 시연 회차 몫(같은 분배 한 번 더)이 쌓인 예
+  walletVkrw: 913_600,
 };
 
 /** 데모 투자자(D-26) — 로그인 화면 목록 */

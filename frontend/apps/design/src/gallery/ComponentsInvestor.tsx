@@ -151,8 +151,11 @@ useEffect(() => {
   evidence={h.lastTransfer && { signature: h.lastTransfer.signature,
     explorerUrl: h.lastTransfer.explorerUrl, source: h.lastTransfer.source }}
   basis="chain" readAt={readAt} />
-<VkrwBalance amount={payout.amount} source="WAVE-27 정산 분배 · 1주당 11,420 vKRW"
-  evidence={{ signature: payout.signature, explorerUrl: payout.explorerUrl }} />`}
+// 큰 숫자 = 이 종목의 이번 분배(1주당 × 주수와 맞는 값). 지갑 잔고는 vKRW 가 소각되지 않아
+// 지난 시연 회차 몫이 쌓이므로 walletBalance 로 따로(같으면 줄을 그리지 않는다)
+<VkrwBalance amount={d.amount} source={\`\${d.event.code} 정산 분배 · 1주당 \${…} vKRW × \${d.units}주\`}
+  evidence={{ signature: d.signature, explorerUrl: d.explorerUrl, source: d.source }}
+  walletBalance={balances.vkrw.amount} basis={balances.source} />`}
       >
         <div className="flex flex-col gap-2">
           <HoldingRow
@@ -186,6 +189,7 @@ useEffect(() => {
               amount={investor.payout}
               source="WAVE-27 정산 분배 · 1주당 11,420 vKRW × 40주"
               evidence={{ signature: investor.sigDist, explorerUrl: investor.explorer }}
+              walletBalance={investor.walletVkrw}
               basis="chain"
               readAt={investor.readAt}
             />
@@ -216,6 +220,21 @@ useEffect(() => {
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <KycStatus status="none" action={<Button block>KYC 신청하기</Button>} />
             <KycStatus status="pending" requestedAt={investor.kycRequestedAt} />
+            <KycStatus
+              status="rejected"
+              requestedAt={investor.kycRequestedAt}
+              decidedAt={investor.kycDecidedAt}
+              action={
+                <Button block variant="secondary">
+                  다시 신청하기
+                </Button>
+              }
+            />
+            <KycStatus
+              status="revoked"
+              requestedAt={investor.kycRequestedAt}
+              decidedAt={investor.kycDecidedAt}
+            />
             <KycStatus
               status="verified"
               limitWon={investor.limitWon}

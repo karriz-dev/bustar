@@ -53,7 +53,7 @@
 | `investor` | 투자자 | `investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가) + **Google 로그인 투자자**(§5.3.1) | 공개 종목(§5.1) · 승인 뒤 종목의 시뮬(§4.12) · 내 지갑 · KYC · 청약 · 보내기 · 공유 링크(§5.3). **콘솔 주소(§4 · §6 · §5.4)는 403**(K23, D-25) |
 
 - 데모 계정 비밀번호(모두 같음, **공개 값**): `bustar-demo-2026`. 운영자가 `BUSTAR_DEMO_PASSWORD` 로 바꿀 수 있다 — 바꾸면 이 줄이 틀린다.
-- `kycStatus`: `verified`(KYC 완료) · `pending`(확인 대기 — 2026-12-06 더함) · `revoked`(철회됨 — 운영자가 철회 · 반려, 다시 신청 가능 — 2026-12-06 더함) · `none`(비인가 · 미신청) · `n/a`(투자자 아님). 화면 이름은 응답의 `label` 을 그대로 쓴다('심사'는 신고서 · 광고 심사 말이라 KYC 에 쓰지 않는다). `walletLabel` 은 `docs/chain-api.md` §1.1 의 지갑 이름(`issuer` · `investor-a` …) — Google 투자자는 `""`(지갑은 §5.3.2 공개키).
+- `kycStatus`: `verified`(KYC 완료) · `pending`(확인 대기 — 2026-12-06 더함) · `rejected`(반려됨 — 승인 전 거절, 다시 신청 가능 — 2026-12-06 더함) · `revoked`(철회됨 — 승인 뒤 철회, 다시 신청 가능 — 2026-12-06 더함) · `none`(비인가 · 미신청) · `n/a`(투자자 아님). 화면 이름은 응답의 `label` 을 그대로 쓴다('심사'는 신고서 · 광고 심사 말이라 KYC 에 쓰지 않는다). `walletLabel` 은 `docs/chain-api.md` §1.1 의 지갑 이름(`issuer` · `investor-a` …) — Google 투자자는 `""`(지갑은 §5.3.2 공개키).
 - (2026-12-06 더함) `user` 꼴에 `authProvider`(`password` · `google`) · `email`(데모 계정은 `""`). 운영자 · 발행사 · 증권사 · 신탁은 데모 계정뿐이다(Google 로그인은 늘 투자자).
 - **권한은 서버가 막는다.** 화면이 단추를 숨기는 것은 편의일 뿐이다.
 
@@ -745,7 +745,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 | 429 | `SIGNUP_LIMIT_REACHED` | 오늘(KST) 새 계정 상한(기본 200) — 이미 가입한 계정의 로그인은 막지 않는다. `details: { limit, resetAt }` |
 | 429 | `RATE_LIMITED` | IP 당 분당 10회 |
 
-- `user` 꼴(§3)에 **더한 칸**(모든 로그인 · `/auth/me` · `/auth/demo-accounts` 에): `authProvider`(`password` · `google`) · `email`(데모 계정은 `""`). `kycStatus` 에 **`pending`(확인 대기)** · **`revoked`(철회됨)** 이 더해진다(`verified` · `pending` · `revoked` · `none` · `n/a`).
+- `user` 꼴(§3)에 **더한 칸**(모든 로그인 · `/auth/me` · `/auth/demo-accounts` 에): `authProvider`(`password` · `google`) · `email`(데모 계정은 `""`). `kycStatus` 에 **`pending`(확인 대기)** · **`rejected`(반려됨)** · **`revoked`(철회됨)** 이 더해진다(`verified` · `pending` · `rejected` · `revoked` · `none` · `n/a`).
 - Google 계정의 `walletLabel` 은 `""` 이다(지갑은 §5.3.2 의 공개키로 가리킨다).
 
 #### 5.3.2 내 지갑
@@ -765,7 +765,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
     "explorerUrl": "https://explorer.solana.com/address/9xQe…?cluster=devnet", "createdAt": "…", "retryPath": null
   },
   "balances": {
-    "source": "chain", "asOf": "…", "error": null,
+    "source": "chain", "asOf": "…", "stale": false, "error": null,
     "vkrw": { "amount": 456800, "source": "chain", "symbol": "vKRW", "virtual": true, "note": "가상 원화(vKRW) — 실제 원화 아님 · devnet" }
   },
   "holdings": [
@@ -791,10 +791,12 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 | `wallet.status.code` | `ready`(사용 가능) · `pending`(생성 대기 — `publicKey` · `explorerUrl` 은 `null`, `retryPath: "/api/v1/me/wallet"`) |
 | `wallet.custody` | `custodial`(Google 투자자의 수탁형 지갑) · `demo`(데모 투자자 — 게이트웨이 이름 지갑, `label` 에 이름) |
 | `balances.source` | `chain`(게이트웨이로 devnet 에서 방금 읽음) · `ledger`(체인 읽기 실패 — 백엔드 원장 값, `error` 에 `{ code, message }`) |
+| `balances.stale` | `true` 면 공용 RPC 가 막혀 게이트웨이가 2분 안의 마지막 값을 준 것("잠시 전 값" 표시). `asOf` 는 읽은 시각(원장이면 `null`) |
+| `balances.vkrw` | 이 지갑의 vKRW **잔고 전체** — vKRW 는 소각되지 않아 **지난 시연 회차의 분배가 쌓인다**(체인이면 devnet 값, 원장이면 지금 종목 분배 합). "이번 분배"는 `distributions[]` 를 쓴다 |
 | `holdings[]` | 지금 종목 중 청약했거나 받은 기록이 있는 것. `units` = 화면에 쓸 값(`source` 가 `chain` 이면 체인 잔고, 아니면 원장). `chainUnits` 는 못 읽으면 `null`. 원장 = 받은 전송 − 보낸 전송(소각 · 종료 뒤 0) |
 | `holdings[].whitelisted` · `holdings[].frozen` | 그 종목 토큰 계정의 화이트리스트 · 동결 여부(게이트웨이 잔고 읽기 값). `balances.source` 가 `ledger` 이거나 토큰 계정이 없으면 `null`. `frozen: true` = KYC 전(기본 동결) 또는 철회 + 동결 |
 | `holdings[].lastTransfer` | 그 근거 서명(`source: live · replay`). 없으면 `null` |
-| `distributions[]` | 이 지갑이 받은 분배(vKRW) — 분배 기록의 이 지갑 몫과 지급 서명 |
+| `distributions[]` | 이 지갑이 받은 분배(vKRW) — **지금 종목마다 이번 분배 한 줄**: `event` · `units`(분배 때 보유) · `perUnitPayout` · `amount`(= 이 지갑이 이번에 받은 vKRW) · `signature` · `explorerUrl` · `source` · `at`. 리셋하면 비고, 체인 잔고(`balances.vkrw`)는 남는다 |
 
 - 지갑 대기 · 체인 실패여도 200 이다(화면은 `status` · `source` 배지만 바꾼다). 데모 리셋 뒤에는 지난 종목이 사라져 `holdings` · `distributions` 가 비고, vKRW 체인 잔고는 devnet 에 남은 값 그대로다(되돌리지 않음).
 
@@ -807,12 +809,12 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 
 ##### `POST /api/v1/me/kyc` — 투자자: KYC 신청. 본문 없음
 
-- `none` · `revoked` → `pending`(확인 대기). 이미 `pending` · `verified` 면 바꾸지 않고 200. 데모 비인가 계정 `investor-x` 는 409 `KYC_LOCKED`(Transfer Hook 거부 시연용으로 고정).
+- `none` · `rejected` · `revoked` → `pending`(확인 대기). 이미 `pending` · `verified` 면 바꾸지 않고 200. 데모 비인가 계정 `investor-x` 는 409 `KYC_LOCKED`(Transfer Hook 거부 시연용으로 고정).
 - 200: `{ "kyc": { "status": { "code": "pending", "label": "확인 대기" }, "appliedAt": "…", "decidedAt": null, "notice": "데모 KYC — 실제 신원 확인이 아닙니다(가상)" } }`
 
 ##### `GET /api/v1/admin/kyc?status=pending&page=1&pageSize=20` — 운영자 · 증권사
 
-`status`: `pending`(기본) · `verified` · `revoked` · `none` · `all`. 최근 신청 순.
+`status`: `pending`(기본) · `verified` · `rejected` · `revoked` · `none` · `all`. 최근 신청 순.
 
 ```json
 {
@@ -826,16 +828,18 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 ```
 
 - 콘솔은 데모 비밀번호가 공개(D-26)라 **Google 계정의 이름 · 이메일은 가려서** 준다(`홍**` · `gi***@gmail.com`). 데모 계정은 그대로.
+- (2026-12-06 더함) 줄마다 `locked`(bool) · `lockedReason`(문자열 또는 `null`). `investor-x` 는 `locked: true`, `lockedReason: "비인가 시연 계정"` — 승인 · 철회하면 422 이니 화면은 단추를 숨긴다.
 
 ##### `POST /api/v1/admin/kyc/{userId}/approve` — 운영자 · 증권사. 본문(선택) `{ "limitWon": 5000000 }`
 
-- `pending` · `revoked` · `none` → `verified`(기록을 덧붙인다). `investor-x` 는 승인 · 철회 모두 422(비인가 고정).
+- `pending` · `rejected` · `revoked` · `none` → `verified`(기록을 덧붙인다). `investor-x` 는 승인 · 철회 모두 422(비인가 고정).
 - **체인**: 지금 mint 가 있는 종목(발행 · 운영 · 정산 · 분배)마다 그 지갑을 화이트리스트 + 동결 해제(게이트웨이 `kyc/approve`). 청약 중(발행 전) 종목은 **발행 뒤 배정분 전송 때** 화이트리스트에 넣는다(§5.3.5). 지갑이 대기면 체인 작업은 건너뛴다.
 - 200: `{ "user": { …목록의 user }, "kycStatus": …, "chain": [ { "event": { "id", "code" }, "chain": §5.4 chain 꼴 } ], "note": "…" }` — `chain` 은 비어 있을 수 있다.
 
 ##### `POST /api/v1/admin/kyc/{userId}/revoke` — 운영자 · 증권사. 본문(선택) `{ "freeze": false }`
 
-- → `revoked`(철회됨 — 신청 반려도 이것, 2026-12-06 바뀜: 전에는 `none`). 지금 mint 가 있는 종목마다 화이트리스트 제거(+ `freeze: true` 면 동결). 응답 꼴은 approve 와 같다.
+- **지금 상태로 가른다(2026-12-06)**: `verified` → `revoked`(철회됨 — 아래 체인 작업). 승인 전(`pending` · `none`) → **`rejected`(반려됨)** — 허가 목록에 들어간 적이 없어 체인 작업 없음(`chain: []`). 이미 `rejected` · `revoked` 면 그대로 200. 둘 다 투자자가 다시 신청할 수 있다.
+- 철회(`revoked`)일 때만: 지금 mint 가 있는 종목마다 화이트리스트 제거(+ `freeze: true` 면 동결). 응답 꼴은 approve 와 같다.
 - 없는 계정 → 404 `USER_NOT_FOUND`. 투자자가 아닌 계정 → 422.
 
 #### 5.3.4 청약(투자자)
@@ -1057,6 +1061,13 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 
 - 승인 전 → 409 `STATE_CONFLICT`(게이트웨이를 부르지 않는다). 공급량 · 메타데이터는 승인된 값(4만 주, decimals 0, 1 token = 1주 = 10,000원).
 - 성공하면 상태 → 발행(`issued`), `chain.mint` 가 그 종목의 mint.
+- (2026-12-06 더함) **발행 뒤 시연 준비를 자동으로**: live 발행이면 같은 요청에서 `investor-x` 의 토큰 계정을 열고 **동결만 푼다**(화이트리스트에는 넣지 않음 — 아래 `chain/token-accounts { wallet: "investor-x", thaw: true }` 와 같은 작업 · 같은 멱등 키, 약 0.0013 SOL). 그래서 "보내기 → investor-x" 가 첫 시도부터 Token-2022(동결)가 아니라 **Transfer Hook 6001** 에서 거부된다. 기록은 `token-account.open` · `wallet: "investor-x"` 로 남아 STAR Launch "시연 준비" 단계가 됨으로 보인다. 응답에 `prepare` 를 더한다:
+
+```json
+"prepare": { "wallet": "investor-x", "status": { "code": "done", "label": "준비됨" }, "note": "…", "chain": { "…": "§5.4 chain 꼴 또는 null" } }
+```
+
+  `status.code`: `done` · `already`(이미 열림 — 건너뜀) · `failed`(발행은 그대로 — 그 단계를 수동으로 다시) · `skipped`(요청 시간 예산 부족). 대체 기록(replay) 발행이면 `prepare: null`.
 
 #### `POST /api/v1/events/{id}/chain/kyc` — 운영자: KYC 승인(화이트리스트 + 동결 해제) · 철회
 
@@ -1596,7 +1607,8 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 2026-12-06 | §6.6 | **더함(구현)** 정정 diff `GET /events/{id}/filing/diff?from=&to=` |
 | 2026-12-06 | §7 | **더함** `preset: "scored"`(녹화용 72점 상태). 리셋이 홍보 문구 · 심사 · 원장 · 정산도 지움, 체인 참조 비움 명시 |
 | 2026-12-06 | §5.3 | **구현판(초안 대체)** Google 로그인 `POST /auth/google` · `GET /public/config`, 수탁 지갑 `GET`/`POST /me/wallet`, KYC `POST /me/kyc` · `GET /admin/kyc` · `POST /admin/kyc/{userId}/approve` · `/revoke`, 청약 `POST`/`GET /me/subscriptions`(꼴은 초안 + `custody.refund` · `refundStatus` · `token.units` · `isSeed` · `event.status`), 콘솔 `POST /events/{id}/subscription/open` · `GET /events/{id}/subscriptions` · `POST /events/{id}/allocation/request` · `/approve` · `/deliver`, `POST /me/transfers`, `POST`/`GET /me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`. `GET /me/wallet` 꼴 바뀜(초안 대비 `wallet.status` · `custody`, `balances`, `holdings[].source` · `chainUnits` · `ledgerUnits`, `distributions`, `kyc`) |
-| 2026-12-06 | §1.4 · §3 | **더함** `user.authProvider` · `user.email`, `kycStatus: pending`(확인 대기) · `revoked`(철회됨) |
+| 2026-12-06 | §1.4 · §3 | **더함** `user.authProvider` · `user.email`, `kycStatus: pending`(확인 대기) · `rejected`(반려됨 — 승인 전 거절) · `revoked`(철회됨 — 승인 뒤 철회) |
+| 2026-12-06 | §5.4 · §5.3.3 · §5.3.2 | **더함** 발행 응답 `prepare`(investor-x 토큰 계정 자동 열기 + 동결 해제 — Hook 6001 시연이 첫 시도부터), KYC 목록 줄 `locked` · `lockedReason`, 글에 빠졌던 칸 적음(`balances.stale` · `holdings[].frozen` · `request.virtualAllocatedUnits`), `balances.vkrw` 는 지난 회차가 쌓인 잔고 · `distributions[].amount` 가 이번 분배 |
 | 2026-12-06 | §1.5 | **더함** 504 `CHAIN_TIMEOUT` — 한 요청 안의 체인 대기 총합 예산(약 100초, Cloudflare 엣지 125초 아래). `/allocation/deliver` 는 예산이 모자라면 줄을 `pending` 으로 두고 200 |
 | 2026-12-06 | §1.5 | **더함** `KYC_LOCKED` · `WALLET_PENDING` · `SUBSCRIPTION_CLOSED` · `ALLOCATION_NOT_CONFIRMED` · `USER_NOT_FOUND` · `GOOGLE_*` · `SIGNUP_LIMIT_REACHED` · `WALLET_LIMIT_REACHED` · `TRANSFER_LIMIT_REACHED`. `RATE_LIMITED` 에 Google 로그인 · 가상 예매 |
 | 2026-12-06 | §1.7 | **바뀜** 상태 순서 승인 → 청약 · 배정 → 발행 → 운영(7 · 8 자리 바꿈). `open_subscribe` 주소 생김(승인 → 청약), `issue` 는 승인 · 청약에서(청약이면 배정 확정 뒤), `start_ops` 는 발행 → 운영 |

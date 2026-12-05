@@ -304,13 +304,71 @@ func (s *server) issueEvent(c fiber.Ctx) error {
 		}
 	}
 	out := ev
+	var prep *prepareDTO
 	if op.OK && op.Mint != "" {
 		out, err = s.Store.Transition(c.Context(), ev.ID, domain.ActionIssue, PrincipalFrom(c).UserID, nil)
 		if err != nil {
 			return err
 		}
+		if op.Source == "live" {
+			prep = s.prepareUnauthorized(c, out, op.Mint)
+		}
 	}
-	return c.JSON(chainResponse{Event: toLabeledEvent(out), Chain: chainResult(res, op), Disclosure: disclosure})
+	return c.JSON(issueResponse{Event: toLabeledEvent(out), Chain: chainResult(res, op), Prepare: prep, Disclosure: disclosure})
+}
+
+// unauthorizedWallet 은 Transfer Hook 거부 시연용 비인가 지갑이다(동결은 풀고 화이트리스트 밖).
+const unauthorizedWallet = "investor-x"
+
+type prepareDTO struct {
+	Wallet string          `json:"wallet"`
+	Status labeled         `json:"status"` // done · already · failed · skipped
+	Note   string          `json:"note"`
+	Chain  *chainResultDTO `json:"chain"`
+}
+
+type issueResponse struct {
+	Event      labeledEvent   `json:"event"`
+	Chain      chainResultDTO `json:"chain"`
+	Prepare    *prepareDTO    `json:"prepare"` // 발행 뒤 시연 준비(investor-x 토큰 계정 열기 + 동결 해제), live 발행만
+	Disclosure Disclosure     `json:"disclosure"`
+}
+
+// prepareUnauthorized 는 새 mint 에 investor-x 의 토큰 계정을 열고 동결만 푼다(화이트리스트에는 넣지 않음) — 그래야
+// "보내기 → X" 가 첫 시도부터 Token-2022(동결) 가 아니라 Transfer Hook(6001) 에서 거부된다. STAR Launch 의 "시연 준비"
+// 단계와 같은 작업 · 같은 멱등 키라 이미 했으면 건너뛴다. 실패해도 발행은 그대로(그 단계를 수동으로 다시 누르면 된다).
+func (s *server) prepareUnauthorized(c fiber.Ctx, ev *store.Event, mint string) *prepareDTO {
+	p := &prepareDTO{Wallet: unauthorizedWallet}
+	if prev, err := s.Store.LatestChainOp(c.Context(), ev.ID, "token-account.open", unauthorizedWallet, true); err == nil && prev.Mint == mint {
+		_, r := opResult(prev)
+		p.Status, p.Note, p.Chain = labeled{Code: "already", Label: "이미 준비됨"}, "investor-x 토큰 계정이 이미 열려 있습니다.", &r
+		return p
+	}
+	if s.chainRemaining(c) < 20*time.Second {
+		p.Status, p.Note = labeled{Code: "skipped", Label: "건너뜀"}, "요청 시간 예산이 모자라 시연 준비를 건너뛰었습니다 — STAR Launch 에서 그 단계를 눌러 주세요."
+		return p
+	}
+	op := "token-account.open"
+	key, err := s.settledKey(c, fmt.Sprintf("bustar.%s.%s.%s", op, mint, unauthorizedWallet), op, mint, unauthorizedWallet)
+	if err == nil {
+		var res *chain.Result
+		var rec *store.ChainOp
+		res, rec, err = s.runChain(c, chainCall{ev: ev, operation: op, path: chain.PathTokenAccounts, key: key,
+			body: chain.TokenAccountRequest{Mint: mint, Wallet: unauthorizedWallet, Thaw: true}, mint: mint, wallet: unauthorizedWallet})
+		if err == nil {
+			r := chainResult(res, rec)
+			p.Chain = &r
+			if rec.OK {
+				p.Status, p.Note = labeled{Code: "done", Label: "준비됨"}, "investor-x 토큰 계정을 열고 동결만 풀었습니다(화이트리스트 밖 — Hook 거부 시연용)."
+			} else {
+				p.Status, p.Note = labeled{Code: "failed", Label: "실패"}, "체인이 시연 준비를 거부했습니다 — STAR Launch 에서 그 단계를 다시 눌러 주세요."
+			}
+			return p
+		}
+	}
+	s.Log.Warn("issue: 시연 준비 실패", "event", ev.Code, "kind", store.SafeError(err))
+	p.Status, p.Note = labeled{Code: "failed", Label: "실패"}, "시연 준비(investor-x 계정 열기)를 하지 못했습니다 — STAR Launch 에서 그 단계를 다시 눌러 주세요."
+	return p
 }
 
 func commaInt(v int64) string {

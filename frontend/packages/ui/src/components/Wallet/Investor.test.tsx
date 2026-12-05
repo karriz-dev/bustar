@@ -93,6 +93,26 @@ describe("VkrwBalance — 가상 원화", () => {
   });
 });
 
+describe("VkrwBalance — 이번 분배와 지갑 잔고", () => {
+  it("큰 숫자는 이번 분배, 지갑 잔고는 아래 작게(지난 회차 포함)", () => {
+    render(
+      <VkrwBalance
+        amount={319760}
+        source="WAVE-27 정산 분배 · 1주당 11,420 vKRW × 28주"
+        walletBalance={1346560}
+      />,
+    );
+    expect(screen.getByText("319,760 vKRW")).toBeTruthy();
+    expect(screen.getByText("1,346,560 vKRW")).toBeTruthy();
+    expect(screen.getByText(/지난 시연 회차 포함/)).toBeTruthy();
+  });
+
+  it("잔고가 이번 분배와 같으면 잔고 줄을 그리지 않는다", () => {
+    render(<VkrwBalance amount={456800} walletBalance="456800" />);
+    expect(screen.queryByText(/지갑 vKRW 잔고/)).toBeNull();
+  });
+});
+
 describe("KYC", () => {
   it("코드 → 상태(모르는 값은 none)", () => {
     expect(toKycStatus("verified")).toBe("verified");
@@ -100,6 +120,17 @@ describe("KYC", () => {
     expect(toKycStatus("n/a")).toBe("none");
     expect(toKycStatus(undefined)).toBe("none");
   });
+  it("반려와 철회는 글이 다르다 — 반려는 다시 신청, 철회만 보유 제한", () => {
+    expect(toKycStatus("revoked")).toBe("revoked");
+    expect(toKycStatus("revoked", { previous: "pending" })).toBe("rejected");
+    const { unmount } = render(<KycStatus status="rejected" />);
+    expect(screen.getByText(/신청이 반려되었습니다. 다시 신청할 수 있습니다/)).toBeTruthy();
+    expect(screen.queryByText(/보내거나 받을 수 없습니다/)).toBeNull();
+    unmount();
+    render(<KycStatus status="revoked" />);
+    expect(screen.getByText(/보내거나 받을 수 없습니다/)).toBeTruthy();
+  });
+
   it("데모 KYC 표시와 지금 단계", () => {
     render(<KycStatus status="pending" />);
     expect(screen.getByText("데모 KYC · 실제 신원 확인 아님")).toBeTruthy();

@@ -149,8 +149,8 @@ export interface CodeLabel<C extends string = string> {
 }
 
 export type Role = "operator" | "issuer" | "broker" | "trustee" | "investor";
-/** §3 — revoked(철회됨 · 반려, 다시 신청 가능)는 2026-12-06 더함 */
-export type KycCode = "verified" | "pending" | "revoked" | "none";
+/** §3 — rejected(반려됨 — 승인 전 거절) · revoked(철회됨 — 승인 뒤 취소)는 2026-12-06 더함. 둘 다 다시 신청 가능 */
+export type KycCode = "verified" | "pending" | "rejected" | "revoked" | "none";
 
 /** §3 user + 2026-12-06 더한 칸(authProvider · email · kycStatus pending) */
 export interface User {

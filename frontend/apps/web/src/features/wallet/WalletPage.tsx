@@ -108,26 +108,16 @@ function Distributions({ data }: { data: MyWallet }) {
   const list = data.distributions;
   const latest = list[0];
   const readAt = formatDateTime(data.balances.asOf);
-  // 큰 숫자는 체인의 vKRW 잔고다. devnet 은 리셋해도 되돌리지 않아 지난 회차 몫이 섞일 수 있다 —
-  // 이번 분배 금액(서버 값)을 따로 적고, 잔고가 받은 분배 합보다 크면 그 까닭을 적는다
-  const balance = Number(data.balances.vkrw.amount);
-  const received = list.reduce((sum, d) => sum + d.amount, 0);
-  const carried = Number.isFinite(balance) && balance > received;
-  const carryText =
-    "지난 데모 회차에 받은 vKRW 도 devnet 에 남아 있습니다(리셋해도 체인은 되돌리지 않습니다).";
-  const source = latest ? (
-    <>
-      {`${latest.event.code} 정산 분배 ${formatVkrw(latest.amount)} — 1주당 ${formatVkrw(latest.perUnitPayout)} × ${formatShares(latest.units)}`}
-      {carried && <span className="mt-1 block">{carryText}</span>}
-    </>
-  ) : carried ? (
-    carryText
-  ) : undefined;
+  // 큰 숫자 = 그 종목의 이번 분배(서버 distributions[].amount — 1주당 × 주수와 맞는 값).
+  // 지갑 vKRW 잔고는 리셋해도 체인이 되돌아가지 않아 지난 회차 몫이 쌓인다 → walletBalance 줄(컴포넌트 기본 글)
+  const source = latest
+    ? `${latest.event.code} 정산 분배 · 1주당 ${formatVkrw(latest.perUnitPayout)} × ${formatShares(latest.units)}`
+    : undefined;
   return (
     <Card>
       <VkrwBalance
-        title="받은 분배 · vKRW 잔고"
-        amount={data.balances.vkrw.amount}
+        amount={latest ? latest.amount : 0}
+        walletBalance={data.balances.vkrw.amount}
         {...(source ? { source } : {})}
         evidence={
           latest?.signature

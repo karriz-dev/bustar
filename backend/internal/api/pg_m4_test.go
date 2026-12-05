@@ -144,13 +144,28 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 	st, m, _ = a.do("GET", "/api/v1/admin/kyc", "", br)
 	items, _ := m["items"].([]any)
-	if st != 200 || len(items) != 1 || mapOf(mapOf(items[0])["user"])["displayName"] != "김***" ||
+	if _, mx, _ := a.do("GET", "/api/v1/admin/kyc?status=none", "", br); !kycLocked(mx, "investor-x") {
+		t.Errorf("X locked = %v", mx)
+	}
+	if st != 200 || len(items) != 1 || mapOf(items[0])["locked"] != false || mapOf(mapOf(items[0])["user"])["displayName"] != "김***" ||
 		mapOf(mapOf(items[0])["user"])["email"] != "te***@example.com" {
 		t.Errorf("KYC 대기 목록 = %d %v", st, m)
 	}
 	if st, _, _ := a.do("GET", "/api/v1/admin/kyc", "", tr); st != 403 {
 		t.Errorf("신탁 KYC 목록 = %d", st)
 	}
+	// 승인 전 거절 = 반려(rejected, 체인 작업 없음) → 다시 신청 가능.
+	st, m, _ = a.do("POST", "/api/v1/auth/google", fmt.Sprintf(`{"idToken":%q}`, fg.token(t, "rej-1", "rej@example.com", "반려 대상", true, testGoogleClient)), "")
+	rt, rid := m["accessToken"].(string), mapOf(m["user"])["id"].(string)
+	a.do("POST", "/api/v1/me/kyc", "", rt)
+	if st, m, _ := a.do("POST", "/api/v1/admin/kyc/"+rid+"/revoke", "", op); st != 200 || mapOf(m["kycStatus"])["code"] != "rejected" ||
+		mapOf(m["kycStatus"])["label"] != "반려됨" || len(m["chain"].([]any)) != 0 {
+		t.Errorf("반려 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/me/kyc", "", rt); st != 200 || mapOf(mapOf(m["kyc"])["status"])["code"] != "pending" {
+		t.Errorf("반려 뒤 다시 신청 = %d %v", st, m)
+	}
+	a.do("POST", "/api/v1/admin/kyc/"+rid+"/revoke", "", op)
 	st, m, _ = a.do("POST", "/api/v1/admin/kyc/"+uid+"/approve", `{"limitWon":5000000}`, op)
 	if st != 200 || mapOf(m["kycStatus"])["code"] != "verified" || len(m["chain"].([]any)) != 0 {
 		t.Fatalf("KYC 승인 = %d %v", st, m)
@@ -208,8 +223,16 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 
 	// 발행 → 배정분 전송(줄마다 KYC + 전송) → 다시 부르면 already.
-	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 || statusOf(m) != "issued" {
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 || statusOf(m) != "issued" ||
+		mapOf(mapOf(m["prepare"])["status"])["code"] != "done" || mapOf(m["prepare"])["wallet"] != "investor-x" {
 		t.Fatalf("발행 = %d %v", st, m)
+	}
+	// 시연 준비는 STAR Launch 단계 기록(token-account.open · investor-x)으로 남고, 다시 해도 한 번만.
+	if n := g.count("/v1/token-accounts "); n != 1 {
+		t.Errorf("시연 준비 호출 %d", n)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 409 {
+		t.Errorf("두 번째 발행 = %d %v", st, m)
 	}
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/allocation/deliver", "", op)
 	if sm := mapOf(m["summary"]); st != 200 || sm["delivered"] != float64(2) || sm["lines"] != float64(2) || sm["pending"] != float64(0) {
@@ -319,6 +342,14 @@ func TestPGInvestorM4(t *testing.T) {
 	if len(m["holdings"].([]any)) != 0 || mapOf(mapOf(m["kyc"])["status"])["code"] != "verified" || mapOf(mapOf(m["wallet"])["status"])["code"] != "ready" {
 		t.Errorf("리셋 뒤 내 지갑 = %v", m)
 	}
+	// 승인 뒤 철회 = revoked(철회됨) → 다시 신청 가능.
+	if st, m, _ := a.do("POST", "/api/v1/admin/kyc/"+uid+"/revoke", "", op); st != 200 || mapOf(m["kycStatus"])["code"] != "revoked" ||
+		mapOf(m["kycStatus"])["label"] != "철회됨" {
+		t.Errorf("철회 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/me/kyc", "", gt); st != 200 || mapOf(mapOf(m["kyc"])["status"])["code"] != "pending" {
+		t.Errorf("철회 뒤 다시 신청 = %d %v", st, m)
+	}
 	var subs, links int64
 	db.Raw(`SELECT count(*) FROM subscriptions`).Scan(&subs)
 	db.Raw(`SELECT count(*) FROM share_links`).Scan(&links)
@@ -401,4 +432,14 @@ func TestPGChainBudget(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/chain/transfers", `{"from":"issuer","to":"investor-a","amount":40}`, op); st != 200 || mapOf(m["chain"])["ok"] != true {
 		t.Errorf("다시 = %d %v", st, m)
 	}
+}
+
+func kycLocked(m map[string]any, username string) bool {
+	items, _ := m["items"].([]any)
+	for _, it := range items {
+		if mapOf(mapOf(it)["user"])["username"] == username {
+			return mapOf(it)["locked"] == true && mapOf(it)["lockedReason"] == "비인가 시연 계정"
+		}
+	}
+	return false
 }

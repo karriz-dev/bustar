@@ -61,12 +61,27 @@ import { SwitchAccountButton } from "../shell/SwitchAccount";
  * 역할에 따라 단추를 그리는 것은 편의이고 막는 것은 서버다.
  */
 
-/** 배정 수량 글 — 실제 투자자 몫(체인으로 보냄)과 가상 청약 몫(체인 밖)을 나눠 적는다 */
-function allocText(r: NonNullable<SubscriptionBook["request"]>): string {
-  const real = `실제 투자자 배정 ${formatShares(r.allocatedUnits)}`;
-  return r.virtualAllocatedUnits !== undefined
-    ? `${real} + 가상 청약 몫 ${formatShares(r.virtualAllocatedUnits)}`
-    : real;
+/**
+ * 배정 글 — 실제 투자자 몫(체인으로 보냄, 사람별)과 가상 청약 몫(체인 밖)을 나눠 적는다. 수량은 모두 서버 값.
+ * 예: 실제 투자자 63주(데모 투자자 A 40주 · 데모 투자자 B 23주) · 가상 청약 39,937주(체인 밖) · 합계 40,000주
+ */
+function allocText(book: SubscriptionBook, items: BookItem[]): string {
+  const r = book.request;
+  if (!r) return "";
+  const people = items.filter((it) => it.allocation && it.allocation.units > 0);
+  const named = people
+    .slice(0, 3)
+    .map((it) => `${it.investor.displayName} ${formatShares(it.allocation?.units ?? 0)}`);
+  const more = people.length > 3 ? ` 외 ${people.length - 3}명` : "";
+  const parts = [
+    `실제 투자자 ${formatShares(r.allocatedUnits)}${named.length ? `(${named.join(" · ")}${more})` : ""}`,
+  ];
+  if (r.virtualAllocatedUnits !== undefined)
+    parts.push(`가상 청약 ${formatShares(r.virtualAllocatedUnits)}(체인 밖)`);
+  if (r.unallocatedUnits > 0) parts.push(`미배정 ${formatShares(r.unallocatedUnits)}`);
+  // 미배정이 없으면 모집 수량이 곧 배정 합계(서버 값을 그대로 적는다)
+  parts.push(`${r.unallocatedUnits > 0 ? "모집" : "합계"} ${formatShares(book.offering.units)}`);
+  return parts.join(" · ");
 }
 
 const roleCan: Record<"open" | "request" | "approve" | "deliver", Role[]> = {
@@ -243,7 +258,7 @@ function ApprovalCard({
   const checkerFor =
     book.request?.requestedBy.role === "operator" ? "trustee" : ("operator" as const);
   const detail = book.request
-    ? `청약 ${formatShares(book.total.units)} → ${allocText(book.request)} · 환급 ${formatWon(book.custody.refund)}(모의)`
+    ? `${allocText(book, data.items)} / 환급 ${formatWon(book.custody.refund)}(모의)`
     : `청약 ${formatShares(book.total.units)} · 청약금 ${formatWon(book.custody.deposited)} 신탁 보관(모의)`;
 
   let actions: ReactNode;
@@ -534,7 +549,7 @@ function SubscriptionBody({ event }: { event: Event }) {
         title="배정을 확정할까요?"
         description={
           data.book.request
-            ? `청약 ${formatShares(data.book.total.units)} → ${allocText(data.book.request)} · 환급 ${formatWon(data.book.custody.refund)}(모의). 확정하면 발행할 수 있습니다.`
+            ? `${allocText(data.book, data.items)} / 환급 ${formatWon(data.book.custody.refund)}(모의). 확정하면 발행할 수 있습니다.`
             : "확정하면 발행할 수 있습니다."
         }
         confirmLabel="배정 확정"

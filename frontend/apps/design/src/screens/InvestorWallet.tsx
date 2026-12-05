@@ -244,6 +244,7 @@ export function InvestorWallet({
           evidence={
             verified ? { signature: investor.sigDist, explorerUrl: investor.explorer } : null
           }
+          walletBalance={verified ? investor.walletVkrw : undefined}
           basis="chain"
           readAt={investor.readAt}
         />

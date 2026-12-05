@@ -200,6 +200,8 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Sscan(fmt.Sprint(body["supply"]), &sup)
 		g.balances["issuer"] = sup
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"security.create","signature":"SigMint1","explorerUrl":"https://explorer.solana.com/tx/SigMint1?cluster=devnet","commitment":"confirmed","slot":10,"error":null,"security":{"mint":"FakeMint1111","supply":%q,"complete":true},"transactions":[{"step":"mint-create","ok":true,"signature":"SigMint1"}],%s}`, body["supply"], idem)
+	case "/v1/token-accounts":
+		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"token-account.open","signature":"SigTa1","explorerUrl":"x","commitment":"confirmed","slot":14,"error":null,"tokenAccount":{"wallet":%q,"thawed":true},%s}`, body["wallet"], idem)
 	case "/v1/kyc/approve":
 		g.whitelist[fmt.Sprint(body["wallet"])] = true
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"kyc.approve","signature":"SigKyc1","explorerUrl":"https://explorer.solana.com/tx/SigKyc1?cluster=devnet","commitment":"confirmed","slot":11,"error":null,"kyc":{"wallet":%q,"maxBalance":"%v"},%s}`, body["wallet"], body["maxBalance"], idem)
@@ -542,7 +544,7 @@ func TestPGChainFlow(t *testing.T) {
 	}
 	// 기록: 최근 것부터, mint 가 실린다.
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/chain?pageSize=10", "", a.login("trustee"))
-	if st != 200 || m["total"] != float64(5) || m["mint"].(map[string]any)["address"] != "FakeMint1111" {
+	if st != 200 || m["total"] != float64(6) || m["mint"].(map[string]any)["address"] != "FakeMint1111" { // 발행 + 시연 준비(investor-x) + KYC + 전송 3
 		t.Errorf("체인 기록 = %d %v", st, m)
 	}
 	first := m["items"].([]any)[0].(map[string]any)
@@ -561,7 +563,7 @@ func TestPGChainFlow(t *testing.T) {
 	var kept, linked int64
 	db.Raw(`SELECT count(*) FROM chain_ops`).Scan(&kept)
 	db.Raw(`SELECT count(*) FROM chain_ops WHERE event_id IS NOT NULL`).Scan(&linked)
-	if kept != 5 || linked != 0 {
+	if kept != 6 || linked != 0 {
 		t.Errorf("리셋 뒤 기록 %d · 연결 %d", kept, linked)
 	}
 	time.Sleep(1100 * time.Millisecond) // 멱등 키의 회차(리셋 시각, 초 단위)가 달라지게

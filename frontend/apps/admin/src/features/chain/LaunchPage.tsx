@@ -13,6 +13,7 @@ import {
   formatShares,
   formatWon,
   NetworkTag,
+  SignatureLine,
   Skeleton,
   Table,
   TBody,
@@ -24,7 +25,13 @@ import {
 import { CheckCircle2, Lock, RefreshCw, XCircle } from "lucide-react";
 import { useChainHistory, useChainWrite } from "../../api/queries/chain";
 import { useSubscriptionBook } from "../../api/queries/investors";
-import type { ChainOp, ChainWriteResponse, Event, SubscriptionBook } from "../../api/types";
+import type {
+  ChainOp,
+  ChainWriteResponse,
+  Event,
+  IssuePrepare,
+  SubscriptionBook,
+} from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { canDo, statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
@@ -145,12 +152,15 @@ function StepRow({
             retrying={write.isPending}
           />
         ) : fresh ? (
-          <ChainTxCard
-            title={step.title}
-            result={fresh.chain}
-            transfer={transfer}
-            time={new Date(write.submittedAt).toISOString()}
-          />
+          <>
+            <ChainTxCard
+              title={step.title}
+              result={fresh.chain}
+              transfer={transfer}
+              time={new Date(write.submittedAt).toISOString()}
+            />
+            {fresh.prepare && <PrepareLine prepare={fresh.prepare} />}
+          </>
         ) : op ? (
           <ChainTxCard
             title={step.title}
@@ -166,6 +176,40 @@ function StepRow({
         )}
       </div>
     </li>
+  );
+}
+
+/**
+ * 발행 응답의 prepare(§5.4) — 같은 요청에서 investor-x 계정을 열고 동결만 풀었다(허가 목록에는 넣지 않음).
+ * 그래서 "보내기 → investor-x" 가 첫 시도부터 Transfer Hook 에서 거부된다. 기록은 아래 "시연 준비" 단계에 남는다.
+ */
+function PrepareLine({ prepare: p }: { prepare: IssuePrepare }) {
+  const failed = p.status.code === "failed" || p.chain?.ok === false;
+  return (
+    <div className="flex flex-col gap-1 rounded-md bg-surface-2 px-3.5 py-2.5 text-xs">
+      <p className="m-0 flex flex-wrap items-center gap-2 text-fg">
+        {failed ? (
+          <XCircle aria-hidden className="size-4 shrink-0 text-danger" />
+        ) : (
+          <CheckCircle2 aria-hidden className="size-4 shrink-0 text-success" />
+        )}
+        <span className="font-semibold">{p.wallet} 계정 잠김 풀기(시연 준비)</span>
+        <span className="text-fg-body">— {p.status.label}</span>
+      </p>
+      {p.chain?.signature && (
+        <SignatureLine
+          label="서명"
+          signature={p.chain.signature}
+          explorerUrl={p.chain.explorerUrl ?? undefined}
+          source={p.chain.source}
+        />
+      )}
+      {failed ? (
+        <p className="m-0 text-fg-body">아래 "시연 준비" 단계에서 다시 합니다.</p>
+      ) : (
+        p.note && <p className="m-0 text-fg-muted">{p.note}</p>
+      )}
+    </div>
   );
 }
 

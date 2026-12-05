@@ -21,8 +21,8 @@ export function KycSection({ kyc, level = 2 }: { kyc: KycInfo; level?: 2 | 3 }) 
       {...(kyc.appliedAt ? { requestedAt: formatDateTime(kyc.appliedAt) } : {})}
       {...(kyc.decidedAt ? { decidedAt: formatDateTime(kyc.decidedAt) } : {})}
       action={
-        // 미신청 · 철회(반려 포함)는 다시 신청할 수 있다(§5.3.3)
-        status === "none" || status === "revoked" ? (
+        // 미신청 · 반려 · 철회는 다시 신청할 수 있다(§5.3.3). 상태는 응답 코드 그대로(추정하지 않는다)
+        status === "none" || status === "rejected" || status === "revoked" ? (
           <>
             <Checkbox
               checked={ack}

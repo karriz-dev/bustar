@@ -62,7 +62,7 @@ func (s Signer) String() string { return "Signer{" + s.PublicKey + ", secret:red
 type KYCEvent struct {
 	ID         string    `gorm:"column:id;type:uuid;primaryKey"`
 	UserID     string    `gorm:"column:user_id;type:uuid"`
-	Action     string    `gorm:"column:action"` // apply · approve · revoke
+	Action     string    `gorm:"column:action"` // apply · approve · reject · revoke
 	FromStatus string    `gorm:"column:from_status"`
 	ToStatus   string    `gorm:"column:to_status"`
 	LimitWon   int64     `gorm:"column:limit_won"`
@@ -312,7 +312,7 @@ func (s *Store) KYCTimesOf(ctx context.Context, userIDs []string) (map[string]KY
 			d.created_at AS decided_at, d.actor_id AS decided_by, COALESCE(d.limit_won, 0) AS limit_won
 		FROM users u
 		LEFT JOIN LATERAL (SELECT created_at, actor_id, limit_won FROM kyc_events k
-			WHERE k.user_id = u.id AND k.action IN ('approve', 'revoke') ORDER BY created_at DESC, id DESC LIMIT 1) d ON true
+			WHERE k.user_id = u.id AND k.action IN ('approve', 'reject', 'revoke') ORDER BY created_at DESC, id DESC LIMIT 1) d ON true
 		WHERE u.id IN ?`, userIDs).Scan(&rows).Error
 	if err != nil {
 		return nil, err

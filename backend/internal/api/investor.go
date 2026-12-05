@@ -339,7 +339,9 @@ func (s *server) applyKYC(c fiber.Ctx) error {
 		return errKYCLocked
 	}
 	u, _, err := s.Store.KYCChange(c.Context(), p.UserID, "apply", domain.KYCPending,
-		func(from domain.KYCStatus) bool { return from == domain.KYCNone || from == domain.KYCRevoked }, p.UserID, 0)
+		func(from domain.KYCStatus) bool {
+			return from == domain.KYCNone || from == domain.KYCRevoked || from == domain.KYCRejected
+		}, p.UserID, 0)
 	if err != nil {
 		return err
 	}
@@ -408,11 +410,11 @@ func toInvestorRef(u store.User, w *walletView, withKYC bool) investorRef {
 func (s *server) adminKYCList(c fiber.Ctx) error {
 	status := fiber.Query[string](c, "status", "pending")
 	switch status {
-	case "pending", "verified", "revoked", "none":
+	case "pending", "verified", "rejected", "revoked", "none":
 	case "all":
 		status = ""
 	default:
-		return badRequest("status 는 pending · verified · revoked · none · all 중 하나로 적어 주세요.")
+		return badRequest("status 는 pending · verified · rejected · revoked · none · all 중 하나로 적어 주세요.")
 	}
 	page := fiber.Query[int](c, "page", 1)
 	size := fiber.Query[int](c, "pageSize", 20)
@@ -442,8 +444,12 @@ func (s *server) adminKYCList(c fiber.Ctx) error {
 		wallet := ref.Wallet
 		ref.Wallet = nil
 		t := times[u.ID]
-		items = append(items, fiber.Map{"user": ref, "kycStatus": labeledKYC(u.KYCStatus), "appliedAt": t.AppliedAt,
-			"decidedAt": t.DecidedAt, "wallet": wallet})
+		item := fiber.Map{"user": ref, "kycStatus": labeledKYC(u.KYCStatus), "appliedAt": t.AppliedAt,
+			"decidedAt": t.DecidedAt, "wallet": wallet, "locked": false, "lockedReason": nil}
+		if u.ID == seed.UserInvestorX { // 승인 · 철회하면 422 — 화면이 단추를 숨긴다
+			item["locked"], item["lockedReason"] = true, "비인가 시연 계정"
+		}
+		items = append(items, item)
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(fiber.Map{"items": items, "page": page, "pageSize": size, "total": total})
@@ -461,8 +467,9 @@ type eventChainDTO struct {
 
 // adminKYCDecide 는 POST /api/v1/admin/kyc/:userId/approve · revoke — 운영자 · 증권사. DB 상태를 바꾸고, 지금 mint 가
 // 있는 종목마다 게이트웨이 KYC(화이트리스트 + 동결 해제 / 제거 + 선택 동결)를 부른다.
-func (s *server) adminKYCDecide(action string) fiber.Handler {
+func (s *server) adminKYCDecide(route string) fiber.Handler {
 	return func(c fiber.Ctx) error {
+		action := route // 요청마다 따로 — revoke 는 지금 상태에 따라 reject 로 바뀐다
 		var req kycDecisionRequest
 		if len(strings.TrimSpace(string(c.Body()))) > 0 {
 			if err := decodeJSON(c, &req); err != nil {
@@ -504,16 +511,24 @@ func (s *server) adminKYCDecide(action string) fiber.Handler {
 		if action == "approve" {
 			u, _, err = s.Store.KYCChange(c.Context(), userID, "approve", domain.KYCVerified,
 				func(domain.KYCStatus) bool { return true }, actor, limitWon)
-		} else {
+		} else if domain.KYCStatus(target.KYCStatus) == domain.KYCVerified {
+			// 승인 뒤 → 철회(revoked) + 체인 화이트리스트 제거.
 			u, _, err = s.Store.KYCChange(c.Context(), userID, "revoke", domain.KYCRevoked,
-				func(domain.KYCStatus) bool { return true }, actor, 0)
+				func(from domain.KYCStatus) bool { return from == domain.KYCVerified }, actor, 0)
+		} else {
+			// 승인 전(확인 대기 · 미신청) → 반려(rejected). 허가 목록에 들어간 적이 없어 체인 작업은 없다.
+			action = "reject"
+			u, _, err = s.Store.KYCChange(c.Context(), userID, "reject", domain.KYCRejected,
+				func(from domain.KYCStatus) bool { return from == domain.KYCPending || from == domain.KYCNone }, actor, 0)
 		}
 		if err != nil {
 			return err
 		}
-		results, note, err := s.applyKYCOnChain(c, u, action, limitWon, req.Freeze)
-		if err != nil {
-			return err
+		results, note := []eventChainDTO{}, "승인 전 반려 — 허가 목록에 들어간 적이 없어 체인 작업은 없습니다."
+		if action != "reject" {
+			if results, note, err = s.applyKYCOnChain(c, u, action, limitWon, req.Freeze); err != nil {
+				return err
+			}
 		}
 		w, err := s.walletOf(c.Context(), u.ID)
 		if err != nil {

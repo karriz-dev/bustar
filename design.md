@@ -496,11 +496,12 @@ D-30 · D-31 의 투자자 흐름(Google 로그인 → 수탁형 지갑 → 데�
 - 값: 게이트웨이 `/holders`(chain-api §3.5)의 `accountState`(frozen → `frozen`) · `whitelisted` · `restricted` · `maxBalance`, 또는 백엔드 `/me/wallet` `holdings[]`. 모르는 값은 주지 않으면 그 줄을 그리지 않는다.
 - 하지 않는 것: 평가손익 · 수익률을 보유 줄에(투자자 앱 원칙 ①), 계정 상태를 색 점만으로.
 
-**VkrwBalance** — 받은 분배(가상 원화). 제목 "받은 분배" + 금액 22px `formatVkrw`("456,800 vKRW") + 출처 한 줄(`source` — "WAVE-27 정산 분배 · 1주당 11,420 vKRW") + 분배 서명(`SignatureLine`) + 읽은 시각 + **`VirtualCurrencyNotice`(늘, 지울 수 없음)**. 0 이고 서명이 없으면 `emptyText`("아직 받은 분배가 없습니다. 행사가 끝나고 정산 · 분배가 되면 여기에 들어옵니다.") — 고지는 그대로. 하지 않는 것: "원" · "수익금" · "배당"이라 쓰기.
+**VkrwBalance** — 받은 분배(가상 원화). 제목 "받은 분배" + 금액 22px `formatVkrw`(**`amount` = 이 종목의 이번 분배 금액** — 바로 아래 출처 "1주당 11,420 vKRW × 40주"와 곱이 맞는 값, "456,800 vKRW") + 출처 한 줄(`source`) + (주면) **지갑 잔고 한 줄**(`walletBalance` — `surface-2` 12px: "지갑 vKRW 잔고(체인) — 지난 시연 회차 포함 · 913,600 vKRW", `balanceNote` 로 덧붙임을 바꾼다, `amount` 와 같으면 그리지 않는다) + 분배 서명(`SignatureLine`) + 읽은 시각 + **`VirtualCurrencyNotice`(늘, 지울 수 없음)**. vKRW 는 소각되지 않아 지갑 체인 잔고에 지난 시연 회차 몫이 쌓인다 — 잔고를 큰 숫자로 두면 "1주당 × 주수"와 맞지 않아 보인다. 0 이고 서명이 없으면 `emptyText`("아직 받은 분배가 없습니다. 행사가 끝나고 정산 · 분배가 되면 여기에 들어옵니다.") — 고지는 그대로. 하지 않는 것: "원" · "수익금" · "배당"이라 쓰기.
 
 **SignatureLine** — 근거 서명 한 줄(라벨 "근거 서명" · 줄인 서명 6…6 · 복사 · 탐색기 · replay 면 `FlagBadge pre-executed` · 시각). 결과 칸이 아니라 "이 숫자의 증거"를 붙일 때(보유 · 분배 · 배정). 결과(성공 · 실패)를 말해야 하면 `TxSignature`.
 
-**KycBadge · KycStatus** — 데모 KYC. 배지 `status`: none "KYC 전"(neutral · UserRound) · pending "확인 대기"(warning · Clock) · verified "KYC 완료"(success · ShieldCheck) · rejected "반려"(danger · XCircle) · revoked "철회"(danger · ShieldOff). `toKycStatus(code)` — api `verified` · `pending` · `none` · `n/a`(→ none)에 `requested`/`applied` · `rejected` · `revoked` 도 받고 모르는 값은 none. 지금 백엔드는 반려 · 철회를 모두 `none` 으로 돌린다(api.md §5.3.3) — rejected · revoked 는 백엔드가 나눠 줄 때를 위한 자리.
+**KycBadge · KycStatus** — 데모 KYC. 배지 `status`: none "KYC 전"(neutral · UserRound) · pending "확인 대기"(warning · Clock) · verified "KYC 완료"(success · ShieldCheck) · rejected "반려"(danger · XCircle) · revoked "철회"(danger · ShieldOff). `toKycStatus(code, { previous })` — api `verified` · `pending` · `revoked` · `none` · `n/a`(→ none)에 `requested`/`applied` · `rejected` 도 받고 모르는 값은 none. 백엔드는 신청 반려도 `revoked` 로 준다(api.md §5.3.3) — 반려(승인 전에 막힘)인지 알면 `previous: "pending"` 을 넘겨 rejected 로 읽는다.
+- 반려와 철회는 글이 다르다: rejected "KYC 신청이 반려되었습니다. 다시 신청할 수 있습니다. 승인된 적이 없어 지갑 · 보유에는 바뀐 것이 없습니다."(② 운영자 확인 실패 · ③ 아직) / revoked "승인되었던 KYC 가 철회되어 내 지갑이 허가 목록에서 빠졌습니다. 다시 승인될 때까지 종목 토큰을 보내거나 받을 수 없습니다. 다시 신청할 수 있습니다."(③ 실패 "허가 목록에서 빠지고 계정이 다시 잠겼습니다"). 둘 다 "다시 신청하기"는 쓰는 쪽 `action`.
 - 배지 글은 **라이브러리 기본 글을 쓴다**(백엔드 `label` 을 넘기지 않는다): 백엔드 pending 라벨은 "심사 중"이지만 BUSTAR 에서 "심사"는 증권신고서 · 광고 심사에 쓰는 말이라 KYC 에는 "확인 대기"(8.2).
 - KycStatus(칸): 제목 "투자자 확인(KYC)" + **`FlagBadge mock "데모 KYC · 실제 신원 확인 아님"`(늘)** + 상태 배지 → 상태별 설명(8.4 표) → verified 면 투자한도(데모) → `StepList`(① KYC 신청 → ② 운영자 확인 "데모 KYC — 실제 신원 확인 아님" → ③ 허가 목록 등록 · 계정 잠김 풀림 "종목마다 Solana devnet 에 기록") → `children`(허가 목록 등록 서명 등) → `action`("KYC 신청하기" 등, 쓰는 쪽).
 - 하지 않는 것: 실제 신원 정보(주민번호 · 신분증 · 계좌) 칸을 만들기 — 데모 KYC 신청은 확인 체크 하나로 한다(12.9), "인증 완료"처럼 실제 본인 확인을 한 것으로 읽히는 말.
@@ -847,7 +848,8 @@ KYC(내 지갑 탭 위 칸 · 청약하기를 KYC 전에 누르면 이 칸이 �
 | KYC 전 | `KycStatus status="none"` + `Checkbox` + `Button primary` | 확인 체크 "데모 KYC 임을 확인했습니다 — 실제 신원 정보를 넣지 않습니다"(미리 체크 금지) → "KYC 신청하기". 이름 · 생년월일 · 신분증 칸을 두지 않는다 |
 | 확인 대기 | `KycStatus status="pending" requestedAt` | ② 운영자 확인 진행 중. 청약하기는 비활성 + "KYC 가 승인되면 청약할 수 있습니다." |
 | KYC 완료 | `KycStatus status="verified" limitWon decidedAt` + (있으면) `SignatureLine`(허가 목록 등록 서명) | 투자한도 500만 원(데모). ③ 허가 목록 등록 · 계정 잠김 풀림 완료 |
-| 반려 · 철회 | 지금 백엔드는 둘 다 `none` 으로 돌린다 → "KYC 전" 칸 그대로 + "KYC 신청하기" | 철회면 보유 줄의 허가 목록이 "없음"(`whitelisted: false`)으로 바뀐다. 백엔드가 사유 · 코드를 나눠 주면 `status="rejected" / "revoked" reason` |
+| 반려 | `KycStatus status="rejected"`(api `revoked` + 승인 전이었음 → `toKycStatus(code, { previous: "pending" })`, 또는 백엔드 `rejected`) + "다시 신청하기" | "신청이 반려되었습니다 · 다시 신청할 수 있습니다". 보유 제한 문장 없음 |
+| 철회 | `KycStatus status="revoked"` + "다시 신청하기" | 승인되었던 KYC 가 철회 — 보유 줄의 허가 목록이 "없음"(`whitelisted: false`)으로 바뀌고, 다시 승인될 때까지 보내거나 받을 수 없다 |
 | 신청 불가 | 409 `KYC_LOCKED`(데모 투자자 X) | 확인 체크 · 단추 대신 `Alert info` "이 데모 계정은 허가 목록 밖 시연용이라 KYC 를 신청할 수 없습니다." |
 
 청약하기(종목 페이지 하단 "청약하기" → `SubscriptionSheet`):
@@ -866,7 +868,7 @@ KYC(내 지갑 탭 위 칸 · 청약하기를 KYC 전에 누르면 이 칸이 �
 | 2 | 지갑 | `WalletCard` | 이메일(또는 데모 투자자 이름) · 공개키 줄임 + 복사 44px + 탐색기 · Solana devnet · 수탁형 고지 · "체인에서 읽은 값 · 01:20 · slot …" · 행동 `Button secondary` "보내기"(Send — **KYC 완료 + 보유가 있을 때만**, 아니면 비활성 + 이유 한 줄 "KYC 가 승인되면 보낼 수 있습니다." / "보낼 종목 토큰이 없습니다." — api §5.3.6 은 KYC 완료만 받는다. 받는 쪽이 허가 목록 밖인 것은 막지 않는다) · `custody` demo 면 데모 지갑 고지 |
 | 3 | KYC | `KycStatus`(12.9) | KYC 완료면 접어서 한 줄(`KycBadge` + 투자한도)로 둘 수 있다 — 데모 KYC 표시는 남긴다 |
 | 4 | 보유 종목 | `Card` + `HoldingRow` 목록 | WAVE-27 40주 · 40만 원 · 토큰 계정 풀림 · 허가 목록 등록 · 근거 서명. 없으면 `EmptyState` "아직 보유한 종목 토큰이 없습니다. 청약이 배정되면 여기에 들어옵니다." |
-| 5 | 받은 분배 | `Card` + `VkrwBalance` | 456,800 vKRW · 분배 서명 · 가상 원화 고지(늘) |
+| 5 | 받은 분배 | `Card` + `VkrwBalance` | 큰 숫자 = 이 종목 이번 분배 456,800 vKRW(1주당 11,420 × 40주) · 아래 작게 지갑 vKRW 잔고(체인, 지난 시연 회차 포함) · 분배 서명 · 가상 원화 고지(늘) |
 | 6 | 정본 한 줄 | 글 | "권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다." |
 | 7 | 바닥글 | `DataNotice` + `BottomNav` | |
 
@@ -875,7 +877,7 @@ KYC(내 지갑 탭 위 칸 · 청약하기를 KYC 전에 누르면 이 칸이 �
 - 결과 셋을 같은 모양으로 남긴다: ① 성공 — `TxSignature success` + 받는 지갑 잔고 전 → 후(있으면 `children`) ② **Hook 거부** — `TxSignature failed rejection={{ layer: "hook", code: "RECIPIENT_NOT_WHITELISTED", log }}` "허가 목록 거부"(① 통과 · ② 거부) ③ 동결 거부 — `layer: "token-2022"` "KYC 전 — 계정 잠김"(① 거부 · ② 가지 않음). 거부도 서명 · 탐색기 링크가 있다.
 - 거부 뒤 보유 줄은 그대로(잔고 변화 없음)임을 다시 읽어 보인다. 결과 행동 "다시 보내기" · 닫기.
 - 상태: 지갑 불러오는 중(`WalletCard` 자리 Skeleton), 체인 읽기 실패(api `balances.source: "ledger"` — `Alert warning` "체인에서 잔고를 읽지 못했습니다. BUSTAR 원장 기준 값을 보여 줍니다." + `basis="ledger"`, `readAt` = `balances.asOf`), 보내는 중(시트 단추 `loading` + 기다림 글), 게이트웨이 503(`rejection layer="rpc"` — "서명 없음"), 429 `TRANSFER_LIMIT_REACHED`(양식 아래 `Alert warning` "오늘 보낼 수 있는 횟수를 넘었습니다. 내일 다시 보낼 수 있습니다."), 409 `WALLET_PENDING`(12.8 다시 만들기로).
-- 값 짝(api.md §5.3.2): `holdings[].units` · `amount` · `whitelisted` · `lastTransfer`(→ `evidence`, `at` → `time`) · `source`(→ `basis`), 토큰 계정 잠김은 api 에 칸이 없으면 `frozen` 을 넘기지 않는다(그 줄을 그리지 않는다). 받은 분배 = `balances.vkrw.amount` + `distributions[]` 의 서명.
+- 값 짝(api.md §5.3.2): `holdings[].units` · `amount` · `whitelisted` · `lastTransfer`(→ `evidence`, `at` → `time`) · `source`(→ `basis`), 토큰 계정 잠김은 api 에 칸이 없으면 `frozen` 을 넘기지 않는다(그 줄을 그리지 않는다). 받은 분배: `amount` = `distributions[]` 의 이 종목 `amount`(= `perUnitPayout` × `units`) · 서명, `walletBalance` = `balances.vkrw.amount`(지난 회차 포함 체인 잔고). 분배가 여러 종목이면 종목마다 한 칸.
 
 ### 12.11 화면 명세 — 투자자 앱 내 투자(모바일, 하단 탭 "내 투자")
 
@@ -1161,3 +1163,4 @@ function RouterLink({ href, ref, ...rest }: LinkComponentProps) {
 | 2026-12-06 | `AdReviewItem` 배치: 넓은 폭에서도 배지 줄은 첫 줄(접수번호 옆), 문구 · 이유 · 투자 위험 고지는 둘째 줄 전체 폭(들여쓰기 92px). 속성 그대로 | 첫 관통(S4) 결함 — 배지 셋(AI 초안 · 캐시 응답 · 분류)이 폭을 차지해 PRM-033 의 투자 위험 고지 상자가 약 230px 로 눌림(규제 고지가 장식에 지면 안 된다 — 9장) | 콘솔 ④ 광고 심사, STAR Stage 홍보 센터 |
 | 2026-12-06 | api.md §5.3 구현판에 맞춤(**더하기만**): `WalletCard custody`("demo" → `DEMO_WALLET_TEXT`) · `toWalletState`(ready · pending + 오류 코드), `checkTransfer allowed`(데모 지갑 이름 받기 — TransferForm · TransferSheet 가 `suggestions` 주소를 넘김), `ShareLinkCard tickets`(예매 "건" · 표 "장"). 화면 명세 12.8 Google 오류 코드 표 · 지갑 만들기 흐름, 12.9 KYC 반려 · 철회 = none · `KYC_LOCKED` · 청약 오류 코드, 12.10 보내기는 KYC 완료만 · 값 짝, 12.13 집계, 12.14 이름 가림 · 가상 청약 줄 · 장부 상태 · 배정분 보내기. KYC 배지 글은 "확인 대기" 그대로(백엔드 "심사 중"을 넘기지 않음) | 백엔드가 §5.3 을 구현판으로 고침 — 응답 꼴 · 오류 코드를 화면 글과 짝지으려고. "심사"는 증권신고서 · 광고 심사의 말이라 KYC 와 섞지 않는다(8.2) | 투자자 앱 로그인 · 첫 지갑 · 내 지갑 · 보내기 · 청약 시트 · 공유 링크, 콘솔 KYC · 청약 · 배정 |
 | 2026-12-06 | 결함 고침(속성 그대로): `Input` 이 flex 줄에서 줄어들지 않던 것(`min-w-0` — 청약 · 예매 수량 칸이 360px 에서 + 단추를 밀어냄), `ApprovalItem` 내용 칸 `min-w-48`(좁은 4단에서 글이 한 글자 폭으로 세로로 서던 것 — 배지 줄이 다음 줄로 내려감), `ConfirmDialog` 처음 초점을 "취소"로(`showModal` 이 닫기 X 로 옮기던 것 — 7.x "초점은 처음에 취소") | 갤러리 M4 스크린샷 확인 중 발견 | 모든 수량 입력, 콘솔 결재 칸, 모든 확인 창 |
+| 2026-12-06 | **더하기만**: `VkrwBalance walletBalance · balanceNote`(큰 숫자 = 이번 분배, 지갑 vKRW 잔고는 아래 작게 "지난 시연 회차 포함"), `toKycStatus(code, { previous })`(api `revoked` + 승인 전 → rejected). KycStatus 반려 · 철회 글을 나눔(반려 = 다시 신청 · 보유 제한 문장 없음) | 실제 devnet 한 바퀴(m4 r74) — vKRW 는 소각되지 않아 체인 잔고 1,346,560 이 "1주당 11,420 × 28주"(319,760) 바로 위에 크게 나와 숫자가 안 맞아 보임, 신청 반려가 철회 글("보내거나 받을 수 없습니다")로 나옴 | 투자자 앱 내 지갑 받은 분배 · KYC 칸 |

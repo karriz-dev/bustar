@@ -48,7 +48,8 @@ type KYCStatus string
 const (
 	KYCVerified KYCStatus = "verified" // KYC 완료(화이트리스트 대상)
 	KYCPending  KYCStatus = "pending"  // KYC 신청 — 확인 대기(데모 KYC, 2026-12-06)
-	KYCRevoked  KYCStatus = "revoked"  // KYC 철회(반려 포함) — 다시 신청할 수 있다
+	KYCRejected KYCStatus = "rejected" // 승인 전 거절(반려) — 다시 신청할 수 있다. 체인 작업 없음
+	KYCRevoked  KYCStatus = "revoked"  // 승인 뒤 철회 — 다시 신청할 수 있다
 	KYCNone     KYCStatus = "none"     // 비인가 · 미신청
 	KYCNA       KYCStatus = "n/a"      // 투자자가 아님
 )
@@ -60,6 +61,8 @@ func (k KYCStatus) Label() string {
 		return "KYC 완료"
 	case KYCPending:
 		return "확인 대기" // '심사'는 신고서 · 광고 심사 말이라 섞지 않는다(design.md 12.x)
+	case KYCRejected:
+		return "반려됨"
 	case KYCRevoked:
 		return "철회됨"
 	case KYCNone:

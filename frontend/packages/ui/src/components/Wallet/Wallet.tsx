@@ -495,8 +495,15 @@ export function HoldingRow({
 /* ---------- 받은 분배(vKRW) ---------- */
 
 export interface VkrwBalanceProps {
-  /** 받은 분배 합계(vKRW — 체인 값 정수 문자열 그대로 가능) */
+  /**
+   * 큰 숫자 — 이 종목의 이번 분배 금액(vKRW, 1주당 × 주수와 맞는 값 · 정수 문자열 가능).
+   * 지갑 vKRW 잔고는 소각되지 않아 지난 시연 회차 몫이 쌓이므로 여기에 넣지 않는다 → `walletBalance`.
+   */
   amount: number | string;
+  /** 지갑의 vKRW 잔고(체인 · api `balances.vkrw.amount`) — 주면 큰 숫자 아래 작게 한 줄. amount 와 같으면 그리지 않는다 */
+  walletBalance?: number | string | null | undefined;
+  /** 잔고 줄 덧붙임(기본 "지난 시연 회차 포함") */
+  balanceNote?: ReactNode;
   title?: ReactNode;
   /** 어디서 받았나(예: WAVE-27 정산 분배 · 1주당 11,420 vKRW) */
   source?: ReactNode;
@@ -528,9 +535,14 @@ export function VkrwBalance({
   basis,
   readAt,
   emptyText = "아직 받은 분배가 없습니다. 행사가 끝나고 정산 · 분배가 되면 여기에 들어옵니다.",
+  walletBalance,
+  balanceNote = "지난 시연 회차 포함",
   className,
 }: VkrwBalanceProps) {
   const empty = String(amount).trim() === "0" && !evidence;
+  const balance =
+    walletBalance !== undefined && walletBalance !== null ? String(walletBalance).trim() : null;
+  const showBalance = balance !== null && balance !== "" && balance !== String(amount).trim();
   return (
     <div className={cx("flex flex-col gap-3", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -548,6 +560,15 @@ export function VkrwBalance({
         <p className="m-0 text-sm text-fg-body">{emptyText}</p>
       ) : (
         source && <p className="m-0 text-xs text-fg-body">{source}</p>
+      )}
+      {showBalance && (
+        <p className="m-0 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-md bg-surface-2 px-3 py-2 text-xs">
+          <span className="text-fg-body">
+            지갑 vKRW 잔고({basis === "ledger" ? "BUSTAR 원장" : "체인"})
+            {balanceNote && <span className="text-fg-muted"> — {balanceNote}</span>}
+          </span>
+          <span className="font-semibold tabular-nums text-fg">{formatVkrw(balance)}</span>
+        </p>
       )}
       {evidence && (
         <SignatureLine

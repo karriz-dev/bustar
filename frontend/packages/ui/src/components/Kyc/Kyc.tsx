@@ -17,10 +17,16 @@ export const kycStatus: Record<KycState, { label: string; tone: BadgeTone; Icon:
 };
 
 /**
- * 백엔드 kycStatus 코드 → 화면 상태. api.md §1.4 · §5.3(`verified` · `none`)에 더해
- * 신청 대기(`pending` · `requested` · `applied`) · `rejected` · `revoked` 를 받는다. 모르는 값은 none.
+ * 백엔드 kycStatus 코드 → 화면 상태. api.md §1.4 · §5.3(`verified` · `pending` · `revoked` · `none` · `n/a`)에 더해
+ * `requested` · `applied`(→ pending) · `rejected` 를 받는다. 모르는 값은 none.
+ * 백엔드는 신청 반려도 `revoked` 로 준다 — 반려인지 알면 `previous: "pending"`(승인 전에 막힘)을 넘겨 rejected 로 읽는다.
  */
-export function toKycStatus(code?: string | null): KycState {
+export function toKycStatus(
+  code?: string | null,
+  opts: { previous?: string | null | undefined } = {},
+): KycState {
+  if (code === "revoked" && (opts.previous === "pending" || opts.previous === "none"))
+    return "rejected";
   switch (code) {
     case "verified":
     case "approved":
@@ -61,9 +67,10 @@ const kycText: Record<KycState, string> = {
   pending:
     "운영자가 확인하고 있습니다. 승인되면 내 지갑이 종목의 허가 목록(KYC 화이트리스트)에 오르고 토큰 계정 잠김이 풀립니다.",
   verified: "청약할 수 있습니다. 내 지갑이 허가 목록에 올라 배정된 종목 토큰을 받을 수 있습니다.",
-  rejected: "신청이 반려되었습니다. 사유를 확인하고 다시 신청할 수 있습니다.",
+  rejected:
+    "KYC 신청이 반려되었습니다. 다시 신청할 수 있습니다. 승인된 적이 없어 지갑 · 보유에는 바뀐 것이 없습니다.",
   revoked:
-    "KYC 가 철회되어 내 지갑이 허가 목록에서 빠졌습니다. 보유한 종목 토큰을 보내거나 받을 수 없습니다.",
+    "승인되었던 KYC 가 철회되어 내 지갑이 허가 목록에서 빠졌습니다. 다시 승인될 때까지 종목 토큰을 보내거나 받을 수 없습니다. 다시 신청할 수 있습니다.",
 };
 
 function kycSteps(
@@ -85,7 +92,9 @@ function kycSteps(
       id: "review",
       label: "운영자 확인",
       description:
-        status === "rejected" ? (reason ?? "반려되었습니다.") : "데모 KYC — 실제 신원 확인 아님",
+        status === "rejected"
+          ? (reason ?? "반려되었습니다 — 다시 신청할 수 있습니다.")
+          : "데모 KYC — 실제 신원 확인 아님",
       state:
         status === "pending"
           ? "current"
@@ -102,7 +111,9 @@ function kycSteps(
       description:
         status === "revoked"
           ? "허가 목록에서 빠지고 계정이 다시 잠겼습니다."
-          : "종목마다 Solana devnet 에 기록됩니다.",
+          : status === "rejected"
+            ? "승인되면 종목마다 Solana devnet 에 기록됩니다."
+            : "종목마다 Solana devnet 에 기록됩니다.",
       state: status === "verified" ? "done" : status === "revoked" ? "failed" : "todo",
     },
   ];

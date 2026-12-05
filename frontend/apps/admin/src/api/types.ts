@@ -767,7 +767,17 @@ export interface ChainResult {
 export interface ChainWriteResponse {
   event: EventRef;
   chain: ChainResult;
+  /** 발행 응답에만(§5.4, 2026-12-06 더함) — investor-x 계정 열기 · 동결 해제(시연 준비). replay 발행이면 null */
+  prepare?: IssuePrepare | null;
   disclosure: Disclosure;
+}
+
+/** done · already(이미 열림) · failed(그 단계를 수동으로 다시) · skipped(시간 예산 부족) */
+export interface IssuePrepare {
+  wallet: string;
+  status: { code: "done" | "already" | "failed" | "skipped"; label: string };
+  note?: string;
+  chain: ChainResult | null;
 }
 
 /** POST /events/{id}/issue 본문(선택) */
@@ -1064,8 +1074,8 @@ export interface CodeLabel<C extends string = string> {
   label: string;
 }
 
-/** §3 — revoked(철회됨 · 반려, 다시 신청 가능)는 2026-12-06 더함 */
-export type KycCode = "verified" | "pending" | "revoked" | "none";
+/** §3 — rejected(반려됨 — 승인 전 거절) · revoked(철회됨 — 승인 뒤 취소)는 2026-12-06 더함. 둘 다 다시 신청 가능 */
+export type KycCode = "verified" | "pending" | "rejected" | "revoked" | "none";
 
 /** 콘솔이 보는 투자자 — Google 계정의 이름 · 이메일은 서버가 가려서 준다(홍** · gi***@gmail.com) */
 export interface InvestorRef {
@@ -1090,6 +1100,9 @@ export interface KycItem {
   appliedAt: string | null;
   decidedAt: string | null;
   wallet: WalletBrief;
+  /** 승인 · 철회가 막힌 계정(investor-x — "비인가 시연 계정"). 옛 응답에는 없다 */
+  locked?: boolean;
+  lockedReason?: string | null;
 }
 
 export interface KycListResponse {

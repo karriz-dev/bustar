@@ -1,6 +1,7 @@
 import {
   Alert,
   AppHeader,
+  Badge,
   Button,
   Card,
   CardHeader,
@@ -20,7 +21,7 @@ import {
   TR,
   toKycStatus,
 } from "@bustar/ui";
-import { ServerCog, UserCheck } from "lucide-react";
+import { Lock, ServerCog, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "../../api/client";
 import {
@@ -50,7 +51,8 @@ type Filter = KycCode | "all";
 const filters: { value: Filter; label: string }[] = [
   { value: "pending", label: "대기" },
   { value: "verified", label: "KYC 완료" },
-  { value: "revoked", label: "철회 · 반려" },
+  { value: "rejected", label: "반려" },
+  { value: "revoked", label: "철회" },
   { value: "none", label: "미신청" },
   { value: "all", label: "전체" },
 ];
@@ -83,7 +85,8 @@ function confirmText(p: Pending): { title: string; description: string; label: s
     };
   return {
     title: `${name} 의 KYC 신청을 반려할까요?`,
-    description: "반려하면 철회됨으로 기록됩니다. 투자자는 다시 신청할 수 있습니다.",
+    description:
+      "반려하면 반려됨으로 기록됩니다(체인에 쓰지 않음). 투자자는 다시 신청할 수 있습니다.",
     label: "반려",
   };
 }
@@ -131,7 +134,7 @@ function KycRow({
         <KycBadge status={toKycStatus(code)} />
       </TD>
       <TD>
-        {canAct && code !== "verified" ? (
+        {canAct && code !== "verified" && !item.locked ? (
           <div className="w-32">
             <Input
               size="sm"
@@ -148,7 +151,12 @@ function KycRow({
         )}
       </TD>
       <TD>
-        {canAct ? (
+        {item.locked ? (
+          // 승인 · 철회가 막힌 계정(서버가 422) — 단추 대신 사유
+          <Badge tone="neutral" icon={<Lock />}>
+            {item.lockedReason ?? "잠긴 계정"}
+          </Badge>
+        ) : canAct ? (
           <span className="flex flex-nowrap gap-2">
             {code !== "verified" && (
               <Button
@@ -202,15 +210,16 @@ function DecisionResult({ title, res }: { title: string; res: KycDecisionRespons
         {res.user.displayName} — {res.kycStatus.label}
       </p>
       {res.note && <p className="m-0 text-xs text-fg-body">{res.note}</p>}
-      {res.chain.length === 0 ? (
-        <p className="m-0 text-xs text-fg-muted">
-          체인에 쓴 것이 없습니다(발행된 종목이 없거나 지갑이 대기).
-        </p>
-      ) : (
-        res.chain.map((c) => (
-          <ChainTxCard key={c.event.id} title={`${title} — ${c.event.code}`} result={c.chain} />
-        ))
-      )}
+      {res.chain.length === 0
+        ? // 반려(승인 전 거절)는 원래 체인 작업이 없다 — 서버 note 로 충분
+          res.kycStatus.code !== "rejected" && (
+            <p className="m-0 text-xs text-fg-muted">
+              체인에 쓴 것이 없습니다(발행된 종목이 없거나 지갑이 대기).
+            </p>
+          )
+        : res.chain.map((c) => (
+            <ChainTxCard key={c.event.id} title={`${title} — ${c.event.code}`} result={c.chain} />
+          ))}
     </div>
   );
 }
