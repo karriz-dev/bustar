@@ -125,12 +125,22 @@ export const menu: MenuGroup[] = [
     label: "OPERATE",
     items: [
       {
+        id: "kyc",
+        label: "KYC · 허가 목록",
+        path: "/operate/kyc",
+        plan: "투자자의 데모 KYC 신청을 승인(체인 허가 목록 + 계정 잠김 풀기)하거나 철회합니다.",
+        task: "D-30 · 12-06",
+        ready: true,
+      },
+      {
         id: "subscription",
         label: "청약 · 배정",
         path: "/operate/subscription",
-        plan: "청약 현황과 배정 확정(Maker / Checker)을 봅니다.",
-        task: "여유 시 ⑥",
+        plan: "청약 열기 → 청약 장부 → 배정 요청(Maker) · 승인(Checker) → 발행 → 배정분 전송(devnet).",
+        task: "D-30 · 12-06",
+        ready: true,
         opensAt: "approved",
+        doneAt: "issued",
         lockedReason: "⑤ 승인 뒤에 열립니다",
       },
       {

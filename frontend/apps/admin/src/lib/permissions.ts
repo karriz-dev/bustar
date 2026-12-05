@@ -13,6 +13,7 @@ const actionRoles: Partial<Record<EventAction, readonly Role[]>> = {
   draft_filing: ["issuer", "operator"],
   submit_ads: ["issuer", "operator"],
   approve: ["broker", "operator"],
+  open_subscribe: ["operator", "broker"],
   issue: ["operator"],
 };
 

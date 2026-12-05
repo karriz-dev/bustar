@@ -21,18 +21,18 @@ import {
   StatTile,
 } from "@bustar/ui";
 import { Gift, Megaphone, SearchX, Share2, ShieldAlert } from "lucide-react";
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { ApiError, errorMessage } from "../../api/client";
 import { useEventDetail } from "../../api/queries/events";
+import { useMySubscriptions } from "../../api/queries/me";
 import { splitUnit } from "../../lib/format";
-import { shareLink } from "../../lib/share";
-import { useToasts } from "../../stores/toast";
+import { isShareCode, useAttribution } from "../../stores/attribution";
+import { hasLiveSession, loginHref, useSession } from "../../stores/session";
 import { NoticeFooter } from "../shell/NoticeFooter";
+import { HoldingBlock, ShareBlock, SubscribeFlow, useShareEvent } from "./InvestorBlocks";
 import type { EventView } from "./model";
-import { SubscribeSheet } from "./SubscribeSheet";
-
-const shareRule = "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다.";
+import { SettlementReport } from "./SettlementReport";
 
 function useBack() {
   const navigate = useNavigate();
@@ -44,16 +44,14 @@ function useBack() {
   };
 }
 
-function useShare(event: Pick<EventView, "code" | "title"> | undefined) {
-  const show = useToasts((s) => s.show);
-  return async () => {
-    if (!event) return;
-    // 지금은 종목 페이지 주소를 그대로 공유한다. 예매 전환을 세는 공유 링크는 서버가 발급한다(T15).
-    const url = `${window.location.origin}/events/${event.code}`;
-    const result = await shareLink({ title: event.title, text: `${event.title} · BUSTAR`, url });
-    if (result === "copied") show("링크를 복사했습니다", "success");
-    if (result === "failed") show(`링크를 복사하지 못했습니다. 주소: ${url}`, "danger");
-  };
+/** 공유 링크(?s=)로 들어왔으면 그 코드를 적어 둔다 — 예매할 때 함께 보낸다(예매 · 방문 집계만, 보상 · 추천인 표시 없음) */
+function useRememberShareCode(code: string) {
+  const [params] = useSearchParams();
+  const remember = useAttribution((s) => s.remember);
+  const s = params.get("s");
+  useEffect(() => {
+    if (code && isShareCode(s)) remember(code, s);
+  }, [code, s, remember]);
 }
 
 /**
@@ -203,10 +201,15 @@ function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
       <section className="px-4">
         <Card>
           <CardHeader title="공시" level={2} />
+          {e.settlement && <SettlementReport s={e.settlement} />}
           {!e.notices || e.notices.length === 0 ? (
-            <p className="m-0 text-sm text-fg-body">
-              아직 공시가 없습니다. 판매율 · 수시공시가 올라오면 여기에 쌓입니다.
-            </p>
+            !e.settlement && (
+              <p className="m-0 text-sm text-fg-body">
+                {e.sales
+                  ? "판매율은 위 실시간 판매율에 공시합니다. 수시공시 · 정산 보고가 올라오면 여기에 쌓입니다."
+                  : "아직 공시가 없습니다. 판매율 · 수시공시가 올라오면 여기에 쌓입니다."}
+              </p>
+            )
           ) : (
             <ul className="m-0 list-none p-0">
               {e.notices.map((d) => (
@@ -244,18 +247,14 @@ function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
         </Card>
       </section>
 
-      {/* 8. 공연 알리기 */}
+      {/* 8. 공연 알리기 — 내 공유 링크(로그인 뒤) */}
       <section className="px-4">
-        <Card>
-          <CardHeader title="공연 알리기" level={2} />
-          <Button variant="secondary" block iconStart={<Share2 />} onClick={onShare}>
-            친구에게 공연 알리기
-          </Button>
-          <p className="m-0 mt-2 text-xs text-fg-body">{shareRule}</p>
-        </Card>
+        <ShareBlock e={e} onShare={onShare} />
       </section>
 
-      {/* 9. 내 보유 — 로그인 뒤(지금은 목업에서만) */}
+      {/* 9. 내 보유 — 로그인 · 보유가 있을 때만(서버 /me/wallet) */}
+      <HoldingBlock e={e} />
+      {/* 목업 응답(공개 주소가 없을 때)에서만 — 실제 응답에는 없다 */}
       {e.holding && (
         <section className="px-4">
           <Card>
@@ -320,6 +319,10 @@ function ActionBar({
   failed: boolean;
   onSubscribe: () => void;
 }) {
+  const subs = useMySubscriptions();
+  const mine = e
+    ? subs.data?.items.find((x) => x.event.code.toUpperCase() === e.code.toUpperCase())
+    : undefined;
   const disclosed = e?.risk.disclosed === true;
   // 위험 숫자가 공시되기 전(D-24)에는 청약을 열지 않는다 — 판단은 서버(metrics), 화면은 받은 값으로 막기만
   const open = e?.phase === "open" && disclosed;
@@ -355,14 +358,21 @@ function ActionBar({
         >
           예매하기
         </ButtonLink>
-        <Button
-          size="lg"
-          onClick={onSubscribe}
-          disabled={!open}
-          {...(blockedReason ? { "aria-describedby": "subscribe-reason" } : {})}
-        >
-          청약하기
-        </Button>
+        {mine ? (
+          // 이미 청약한 종목 — 종목당 한 건(서버 409 DUPLICATE). 결과는 내 투자에서
+          <ButtonLink href="/portfolio?tab=subscriptions" size="lg">
+            내 청약 보기
+          </ButtonLink>
+        ) : (
+          <Button
+            size="lg"
+            onClick={onSubscribe}
+            disabled={!open}
+            {...(blockedReason ? { "aria-describedby": "subscribe-reason" } : {})}
+          >
+            청약하기
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -374,8 +384,14 @@ export function EventPage() {
   const detail = useEventDetail(code);
   const back = useBack();
   const e = detail.data?.event;
-  const share = useShare(e);
+  const share = useShareEvent(e);
   const [sheet, setSheet] = useState(false);
+  const live = useSession(hasLiveSession);
+  const navigate = useNavigate();
+  useRememberShareCode(e?.code ?? "");
+  // 로그인 전 청약하기 → 로그인(돌아오면 이 종목)
+  const onSubscribe = () =>
+    live ? setSheet(true) : navigate(loginHref(`/events/${e?.code ?? code}`));
   const notFound = detail.error instanceof ApiError && detail.error.kind === "not-found";
 
   return (
@@ -432,8 +448,8 @@ export function EventPage() {
         <NoticeFooter />
       </main>
 
-      {!notFound && <ActionBar e={e} failed={detail.isError} onSubscribe={() => setSheet(true)} />}
-      {e && <SubscribeSheet event={e} open={sheet} onClose={() => setSheet(false)} />}
+      {!notFound && <ActionBar e={e} failed={detail.isError} onSubscribe={onSubscribe} />}
+      {e && live && <SubscribeFlow e={e} open={sheet} onClose={() => setSheet(false)} />}
     </div>
   );
 }

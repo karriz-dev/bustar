@@ -193,6 +193,7 @@ function SettledBody({ event, data }: { event: Event; data: SettlementResponse }
   const distribute = useDistribute(event.id);
   const close = useCloseEvent(event.id);
   const [confirmBurn, setConfirmBurn] = useState(false);
+  const [confirmDistribute, setConfirmDistribute] = useState(false);
   const distSecs = useElapsed(distribute.isPending);
   const burnSecs = useElapsed(close.isPending);
   const s = data.settlement;
@@ -209,7 +210,7 @@ function SettledBody({ event, data }: { event: Event; data: SettlementResponse }
       size="sm"
       iconStart={<Coins />}
       loading={distribute.isPending}
-      onClick={() => distribute.mutate(false)}
+      onClick={() => setConfirmDistribute(true)}
     >
       분배 실행
     </Button>
@@ -370,6 +371,19 @@ function SettledBody({ event, data }: { event: Event; data: SettlementResponse }
           </Alert>
         )}
       </div>
+      {/* design.md 12.7 — 분배 · 소각은 devnet 에 남아 되돌릴 수 없으니 둘 다 확인 창을 거친다 */}
+      <ConfirmDialog
+        open={confirmDistribute}
+        onClose={() => setConfirmDistribute(false)}
+        tone="danger"
+        title="분배를 실행할까요?"
+        description="먼저 발행인 지갑에 남은 배정분을 소각하고, 체인 위 보유자에게 1주당 배분액을 가상 원화(vKRW)로 지급합니다. Solana devnet 에 기록되어 되돌릴 수 없습니다."
+        confirmLabel="분배 실행"
+        onConfirm={() => {
+          setConfirmDistribute(false);
+          distribute.mutate(false);
+        }}
+      />
       <ConfirmDialog
         open={confirmBurn}
         onClose={() => setConfirmBurn(false)}

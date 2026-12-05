@@ -101,21 +101,26 @@ function PublicSettlementCard({
         level={2}
         meta={s ? formatDateTime(s.createdAt) : undefined}
       />
+      {/* 정산 금액은 정확한 금액(design.md 4.5) — 4.6억처럼 줄이면 4억 5,680만이 흐려진다 */}
       {!s ? (
         <p className="m-0 text-sm text-fg-muted">정산 뒤에 정산 보고가 공시됩니다.</p>
       ) : (
         <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
           <dt className="text-fg-muted">매출 합계</dt>
-          <dd className="m-0 tabular-nums text-fg">{formatWon(s.revenue.total)}</dd>
+          <dd className="m-0 tabular-nums text-fg">
+            {formatWon(s.revenue.total, { style: "exact" })}
+          </dd>
           <dt className="text-fg-muted">사업비</dt>
-          <dd className="m-0 tabular-nums text-fg">{formatWon(s.projectCost)}</dd>
+          <dd className="m-0 tabular-nums text-fg">
+            {formatWon(s.projectCost, { style: "exact" })}
+          </dd>
           <dt className="text-fg-muted">영업이익</dt>
           <dd className="m-0 tabular-nums text-fg">
-            {formatWon(s.operatingProfit, { signed: true })}
+            {formatWon(s.operatingProfit, { style: "exact", signed: true })}
           </dd>
           <dt className="text-fg-muted">투자자 배분</dt>
           <dd className="m-0 tabular-nums text-fg">
-            {formatWon(s.investor.payout)} · 수익률{" "}
+            {formatWon(s.investor.payout, { style: "exact" })} · 수익률{" "}
             {formatPercent(s.investor.return.pct, { signed: true })} · 1주당{" "}
             {formatWon(s.investor.perUnitPayout, { style: "exact" })}
           </dd>

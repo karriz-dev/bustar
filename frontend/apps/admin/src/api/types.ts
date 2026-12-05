@@ -30,8 +30,12 @@ export interface User {
   displayName: string;
   role: Role;
   roleLabel: string;
-  kycStatus: "verified" | "none" | "n/a";
+  /** pending(확인 대기) · revoked(철회됨)는 2026-12-06 더함 */
+  kycStatus: KycCode | "n/a";
   walletLabel: string;
+  /** 2026-12-06 더함(§1.4) — 옛 응답에는 없을 수 있다 */
+  authProvider?: "password" | "google";
+  email?: string;
 }
 
 /* ---------- 인증 (§3) ---------- */
@@ -68,8 +72,9 @@ export const STATUS_ORDER = [
   "filing_draft",
   "ad_review",
   "approved",
-  "issued",
+  // 2026-12-06 바뀜(api.md §1.7): 승인 → 청약 · 배정 → 발행 → 운영("배정 후 발행", concept.md D-60)
   "subscription",
+  "issued",
   "operating",
   "settled",
   "distributed",
@@ -383,8 +388,11 @@ export interface SimulationResponse {
 
 /* ---------- 데모 리셋 (§7) ---------- */
 
-/** §7 preset — default: WAVE-27 등록 · scored: 녹화용 72점 상태 · approved: WAVE-27 승인(78 판) */
-export type DemoPreset = "default" | "scored" | "approved";
+/**
+ * §7 preset — default: WAVE-27 등록 · scored: 녹화용 72점 상태 · approved: WAVE-27 승인(78 판)
+ * · subscription: 승인 + 청약 열림 + 시드 청약(투자자 A 52주), 배정 요청 전(2026-12-06 더함)
+ */
+export type DemoPreset = "default" | "scored" | "approved" | "subscription";
 
 export interface DemoResetResponse {
   ok: boolean;
@@ -1045,5 +1053,177 @@ export interface CloseResponse {
   event: EventRef;
   chain: ChainResult;
   supply: Supply;
+  disclosure: Disclosure;
+}
+
+/* ---------- 투자자 M4 — KYC · 청약 · 배정(§5.3, 2026-12-06 구현판) ---------- */
+
+/** `{ code, label }` 꼴 상태(§1.7 와 같은 모양) */
+export interface CodeLabel<C extends string = string> {
+  code: C;
+  label: string;
+}
+
+/** §3 — revoked(철회됨 · 반려, 다시 신청 가능)는 2026-12-06 더함 */
+export type KycCode = "verified" | "pending" | "revoked" | "none";
+
+/** 콘솔이 보는 투자자 — Google 계정의 이름 · 이메일은 서버가 가려서 준다(홍** · gi***@gmail.com) */
+export interface InvestorRef {
+  id: string;
+  displayName: string;
+  username: string;
+  email: string;
+  authProvider: "password" | "google";
+  isDemo: boolean;
+}
+
+export interface WalletBrief {
+  status: CodeLabel<"ready" | "pending">;
+  publicKey: string | null;
+  explorerUrl?: string | null;
+}
+
+/** GET /admin/kyc 한 줄 */
+export interface KycItem {
+  user: InvestorRef;
+  kycStatus: CodeLabel<KycCode>;
+  appliedAt: string | null;
+  decidedAt: string | null;
+  wallet: WalletBrief;
+}
+
+export interface KycListResponse {
+  items: KycItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+/** POST /admin/kyc/{userId}/approve · revoke 응답 — chain 은 지금 mint 가 있는 종목마다(비어 있을 수 있다) */
+export interface KycDecisionResponse {
+  user: InvestorRef;
+  kycStatus: CodeLabel<KycCode>;
+  chain: { event: { id: string; code: string }; chain: ChainResult }[];
+  note: string;
+}
+
+export type BookStatusCode = "not_open" | "open" | "requested" | "confirmed";
+
+export interface PersonRef {
+  id: string;
+  displayName: string;
+  role: Role;
+}
+
+export interface Tally {
+  subscribers: number;
+  units: number;
+  amount: number;
+}
+
+/** 청약 장부 머리(§5.3.5 book) — 수치는 모두 서버 값 */
+export interface SubscriptionBook {
+  status: CodeLabel<BookStatusCode>;
+  offering: Offering;
+  applied: Tally;
+  /** 시드 종목의 가상 청약(다른 채널 · 모의) — 아니면 null */
+  virtual: (Tally & { note: string }) | null;
+  total: Tally;
+  /** 경쟁률(청약 합계 ÷ 모집 주수) */
+  demand: Rate;
+  custody: { label: string; deposited: number; refund: number; mock: boolean };
+  request: {
+    id: string;
+    version: number;
+    requestedBy: PersonRef;
+    requestedAt: string;
+    ratio: Rate;
+    method: string;
+    /** 실제 청약 줄에 배정된 수량(체인으로 보낸다) */
+    allocatedUnits: number;
+    /** 가상 청약 몫(체인 밖) — 옛 응답에는 없을 수 있다 */
+    virtualAllocatedUnits?: number;
+    unallocatedUnits: number;
+  } | null;
+  approval: { approvedBy: PersonRef; approvedAt: string; requestId: string } | null;
+  delivery: { lines: number; delivered: number; failed: number; pending: number };
+}
+
+export type SubscriptionCode = "applied" | "allocated" | "refunded";
+
+/** §5.3.4 Subscription */
+export interface Subscription {
+  id: string;
+  event: { id: string; code: string; name: string; status: EventStatus };
+  units: number;
+  amount: number;
+  status: CodeLabel<SubscriptionCode>;
+  custody: {
+    label: string;
+    deposited: number;
+    refund: number;
+    refundStatus: CodeLabel;
+    mock: boolean;
+  };
+  allocation: {
+    units: number;
+    amount: number;
+    refund: number;
+    ratio: Rate;
+    method: string;
+    confirmedAt: string;
+  } | null;
+  token: {
+    mint: string;
+    units: number;
+    signature: string | null;
+    explorerUrl: string | null;
+    source: ChainSource;
+    at: string;
+  } | null;
+  isSeed: boolean;
+  createdAt: string;
+}
+
+/** 청약 장부 한 줄 = Subscription + 투자자(가림) */
+export interface BookItem extends Subscription {
+  investor: InvestorRef & {
+    /** 계약 예시에 꼴이 없다 — 문자열(§1.4) 또는 { code, label } 모두 읽는다 */
+    kycStatus: KycCode | CodeLabel<KycCode>;
+    wallet: WalletBrief;
+  };
+}
+
+/** GET /events/{id}/subscriptions — 청약 열기 · 배정 요청 · 승인도 같은 꼴 */
+export interface SubscriptionBookResponse {
+  event: EventRef;
+  book: SubscriptionBook;
+  items: BookItem[];
+  page: number;
+  pageSize: number;
+  total: number;
+  disclosure: Disclosure;
+}
+
+/** pending = 이번 요청의 체인 시간 예산이 모자라 시작하지 않은 줄(다시 누르면 보낸다, §5.3.5) */
+export type DeliverCode = "delivered" | "already" | "failed" | "skipped" | "pending";
+
+export interface DeliverLine {
+  subscriptionId: string;
+  investor: { id: string; displayName: string; isDemo: boolean };
+  units: number;
+  result: CodeLabel<DeliverCode>;
+  /** skipped 일 때 까닭 */
+  reason?: string;
+  /** 그 mint 에 KYC 승인(이미 승인이면 null) */
+  kyc: ChainResult | null;
+  transfer: ChainResult | null;
+}
+
+/** POST /events/{id}/allocation/deliver */
+export interface DeliverResponse {
+  event: EventRef;
+  lines: DeliverLine[];
+  summary: { lines: number; delivered: number; failed: number; skipped: number; pending: number };
   disclosure: Disclosure;
 }

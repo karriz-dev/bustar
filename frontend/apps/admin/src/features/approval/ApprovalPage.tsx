@@ -7,6 +7,7 @@ import {
   ButtonLink,
   Card,
   CardHeader,
+  ConfirmDialog,
   EmptyState,
   FlagBadge,
   formatShares,
@@ -14,7 +15,9 @@ import {
   Skeleton,
 } from "@bustar/ui";
 import { ArrowRight, Lock, Stamp } from "lucide-react";
+import { useState } from "react";
 import { ApiError, errorMessage } from "../../api/client";
+import { useFiling } from "../../api/queries/agent";
 import { useApprove } from "../../api/queries/approval";
 import type { Event } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
@@ -77,6 +80,9 @@ function ApprovalBody({ event }: { event: Event }) {
   const status: ApprovalStatus = approved ? "approved" : "waiting";
   const canApprove = canDo(event, role, "approve");
   const result = approve.data;
+  // design.md 12.5 — 승인은 확인 창을 거친다(제목에 결재 대상 신고서 판)
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const filingVersion = useFiling(event).data?.data?.filing.version;
   const makerChecker = approve.error instanceof ApiError && approve.error.code === "MAKER_CHECKER";
 
   return (
@@ -113,7 +119,7 @@ function ApprovalBody({ event }: { event: Event }) {
                       size="sm"
                       iconStart={<Stamp />}
                       loading={approve.isPending}
-                      onClick={() => approve.mutate()}
+                      onClick={() => setConfirmOpen(true)}
                     >
                       승인
                     </Button>
@@ -178,6 +184,19 @@ function ApprovalBody({ event }: { event: Event }) {
         </Card>
         <FilingStatusCard event={event} />
       </div>
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => {
+          if (!approve.isPending) setConfirmOpen(false);
+        }}
+        title={
+          filingVersion ? `증권신고서 v${filingVersion} 를 승인할까요?` : "증권신고서를 승인할까요?"
+        }
+        description="승인하면 공개 종목 페이지에 손익분기 · 원금 손실 시작 판매율이 공시되고 발행할 수 있습니다."
+        confirmLabel="승인"
+        loading={approve.isPending}
+        onConfirm={() => approve.mutate(undefined, { onSettled: () => setConfirmOpen(false) })}
+      />
       <div className="col-span-5">
         <DisclosedMetrics event={event} />
       </div>

@@ -77,6 +77,24 @@ export interface PublicSales {
   sponsor: { confirmed: number; target: number };
 }
 
+/** §5.1 정산 보고서 공시(S9, 2026-12-06) — 정산 뒤에만. 금액은 원 정수, 수치는 서버 값 그대로 */
+export interface PublicSettlement {
+  createdAt: string;
+  /** 서버 고지(가상 매출 원장 · 모의 연동 · 원금 비보장) — 숫자 옆에 그대로 */
+  notice: string;
+  revenue: { ticket: number; sponsor: number; fnbMd: number; total: number };
+  projectCost: number;
+  operatingProfit: number;
+  investor: {
+    principal: number;
+    profit: number;
+    payout: number;
+    return: Rate;
+    perUnitPayout: number;
+  };
+  zone: "profit" | "absorbed" | "loss";
+}
+
 /** §5.1 PublicEvent */
 export interface PublicEvent {
   id: string;
@@ -94,6 +112,10 @@ export interface PublicEvent {
   metrics?: PublicMetrics;
   /** §5.1 판매율 공시(2026-12-06) — 승인 뒤 · 매출 원장이 있을 때만. 없으면 null */
   sales?: PublicSales | null;
+  /** §5.1 정산 보고(2026-12-06) — 정산 뒤에만. 없으면 null */
+  settlement?: PublicSettlement | null;
+  /** §5.3.7 가상 예매처(늘 싣는다 — 옛 응답에는 없을 수 있다) */
+  booking?: PublicBooking;
   /** §1.6 — 늘 싣는다 */
   disclosure: Disclosure;
   createdAt: string;
@@ -105,4 +127,325 @@ export interface PublicEventList {
   page: number;
   pageSize: number;
   total: number;
+}
+
+/** §5.3.7 PublicEvent.booking — 가상 예매처(모의). open false 면 예매를 잠근다 */
+export interface PublicBooking {
+  mock: boolean;
+  provider: string;
+  label: string;
+  ticketPrice: number;
+  maxQuantity: number;
+  open: boolean;
+  notice: string;
+}
+
+/* ---------- 인증 · 계정(§3 · §5.3.1) ---------- */
+
+/** `{ code, label }` 꼴 상태 */
+export interface CodeLabel<C extends string = string> {
+  code: C;
+  label: string;
+}
+
+export type Role = "operator" | "issuer" | "broker" | "trustee" | "investor";
+/** §3 — revoked(철회됨 · 반려, 다시 신청 가능)는 2026-12-06 더함 */
+export type KycCode = "verified" | "pending" | "revoked" | "none";
+
+/** §3 user + 2026-12-06 더한 칸(authProvider · email · kycStatus pending) */
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  role: Role;
+  roleLabel: string;
+  kycStatus: KycCode | "n/a";
+  walletLabel: string;
+  authProvider?: "password" | "google";
+  email?: string;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: "Bearer";
+  expiresAt: string;
+  user: User;
+}
+
+/** POST /auth/google — 로그인 응답 + 첫 로그인 여부 · 지갑 */
+export interface GoogleLoginResponse extends LoginResponse {
+  created: boolean;
+  wallet: Wallet;
+}
+
+export interface DemoAccountsResponse {
+  demo: boolean;
+  accounts: User[];
+}
+
+/** GET /public/config — google.enabled false 면 clientId 칸이 없다 */
+export interface PublicConfig {
+  demo: boolean;
+  google: { enabled: boolean; clientId?: string };
+}
+
+/* ---------- 내 지갑(§5.3.2) ---------- */
+
+export interface Wallet {
+  /** ready(사용 가능) · pending(생성 대기 — publicKey · explorerUrl null, retryPath 있음) */
+  status: CodeLabel<"ready" | "pending">;
+  /** custodial(Google 투자자의 수탁형) · demo(데모 투자자 — 게이트웨이 이름 지갑) */
+  custody: "custodial" | "demo";
+  custodyNote: string;
+  /** 데모 지갑 이름. 사용자(수탁형) 지갑은 "" 또는 null(chain-api §3.12) — 이름 대신 줄인 공개키 · "내 지갑" */
+  label: string | null;
+  publicKey: string | null;
+  cluster: string;
+  explorerUrl: string | null;
+  createdAt: string | null;
+  retryPath: string | null;
+}
+
+export interface KycInfo {
+  status: CodeLabel<KycCode>;
+  appliedAt: string | null;
+  decidedAt: string | null;
+  notice: string;
+}
+
+export interface EventBrief {
+  id: string;
+  code: string;
+  name: string;
+  status: { code: StatusCode; label: string };
+}
+
+export type ChainSource = "live" | "replay";
+
+/** 근거 서명(배정분 전송 등) */
+export interface TxRef {
+  signature: string;
+  explorerUrl: string | null;
+  source: ChainSource;
+  at: string;
+}
+
+export interface Holding {
+  event: EventBrief;
+  /** 화면에 쓸 값(source 가 chain 이면 체인 잔고, 아니면 원장) */
+  units: number;
+  amount: number;
+  source: "chain" | "ledger";
+  /** 체인에서 못 읽으면 null */
+  chainUnits: number | null;
+  ledgerUnits: number;
+  mint: string | null;
+  mintExplorerUrl: string | null;
+  whitelisted: boolean | null;
+  /**
+   * Token-2022 토큰 계정 잠김(KYC 전 동결) — 2026-12-06 실제 응답에 있고 api.md 글에는 아직 없다.
+   * 원장 대체(source ledger)일 때 null → 줄을 그리지 않는다. 없으면(옛 응답) 그리지 않는다
+   */
+  frozen?: boolean | null;
+  lastTransfer: TxRef | null;
+  metrics?: PublicMetrics;
+}
+
+export interface PayoutToken {
+  symbol: string;
+  virtual: boolean;
+  note: string;
+}
+
+export interface ReceivedDistribution {
+  event: EventBrief;
+  units: number;
+  perUnitPayout: number;
+  amount: number;
+  signature: string | null;
+  explorerUrl: string | null;
+  source: ChainSource;
+  at: string;
+  payoutToken: PayoutToken;
+}
+
+/** GET /me/wallet — 지갑 대기 · 체인 실패여도 200(status · source 로 가른다) */
+export interface MyWallet {
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email: string;
+    authProvider: "password" | "google";
+    kycStatus: CodeLabel<KycCode>;
+  };
+  kyc: KycInfo;
+  wallet: Wallet;
+  balances: {
+    source: "chain" | "ledger";
+    asOf: string | null;
+    /**
+     * true 면 게이트웨이 캐시의 "잠시 전 값"(chain-api §3.12 cache.stale). 2026-12-06 실제 응답에 있고
+     * api.md §5.3.2 글에는 아직 없다 — 칸이 바뀌면 이 한 곳만 맞춘다
+     */
+    stale?: boolean;
+    error: { code: string; message: string } | null;
+    vkrw: {
+      amount: number | string;
+      source: string;
+      symbol: string;
+      virtual: boolean;
+      note: string;
+    };
+  };
+  holdings: Holding[];
+  distributions: ReceivedDistribution[];
+  disclosure: Disclosure;
+}
+
+/* ---------- 청약(§5.3.4) ---------- */
+
+export type SubscriptionCode = "applied" | "allocated" | "refunded";
+
+export interface Subscription {
+  id: string;
+  event: EventBrief;
+  units: number;
+  amount: number;
+  status: CodeLabel<SubscriptionCode>;
+  custody: {
+    label: string;
+    deposited: number;
+    refund: number;
+    refundStatus: CodeLabel;
+    mock: boolean;
+  };
+  allocation: {
+    units: number;
+    amount: number;
+    refund: number;
+    ratio: Rate;
+    method: string;
+    confirmedAt: string;
+  } | null;
+  token: {
+    mint: string;
+    units: number;
+    signature: string | null;
+    explorerUrl: string | null;
+    source: ChainSource;
+    at: string;
+  } | null;
+  isSeed: boolean;
+  createdAt: string;
+}
+
+export interface SubscriptionList {
+  items: Subscription[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface SubscribeResponse {
+  subscription: Subscription;
+  disclosure: Disclosure;
+}
+
+/* ---------- 체인 결과(§5.4 chain 꼴) · 보내기(§5.3.6) ---------- */
+
+export type ChainErrorLayer =
+  | "token-2022"
+  | "hook"
+  | "distribution"
+  | "associated-token"
+  | "system"
+  | "runtime"
+  | "gateway"
+  | "rpc";
+
+export interface ChainError {
+  layer: ChainErrorLayer;
+  code: string;
+  message?: string;
+  reason?: string;
+  customCode?: number;
+  hookLog?: string | null;
+  preflight?: boolean;
+  frozen?: { sender: boolean; recipient: boolean };
+}
+
+/** ok:false 여도 HTTP 200 — 체인이 거부한 것도 결과(서명 · 사유가 남는다) */
+export interface ChainResult {
+  operation: string;
+  ok: boolean;
+  source: ChainSource;
+  signature: string | null;
+  explorerUrl: string | null;
+  commitment: string | null;
+  slot?: number;
+  mint?: string;
+  error: ChainError | null;
+  repeated: boolean;
+  requestKey: string;
+  notice?: string;
+  recordedAt?: string;
+}
+
+export interface TransferRequest {
+  eventCode: string;
+  /** 데모 지갑 이름(investor-a · investor-b · investor-x) 또는 devnet 공개키 */
+  to: string;
+  units: number;
+}
+
+export interface TransferResponse {
+  event: EventBrief;
+  chain: ChainResult;
+  disclosure: Disclosure;
+}
+
+/* ---------- 예매 · 공유 링크(§5.3.7) ---------- */
+
+export interface ShareReward {
+  scope: string;
+  note: string;
+}
+
+export interface ShareLink {
+  code: string;
+  url: string;
+  event: { id: string; code: string; name: string };
+  /** 이 링크로 들어온 가상 예매 수 · 장 수 */
+  stats: { bookings: number; tickets: number };
+  createdAt: string;
+}
+
+export interface ShareLinkResponse {
+  shareLink: ShareLink;
+  reward: ShareReward;
+}
+
+export interface ShareLinkList {
+  items: ShareLink[];
+  reward: ShareReward;
+}
+
+export interface BookingRequest {
+  eventCode: string;
+  quantity: number;
+  shareCode?: string;
+}
+
+export interface BookingResponse {
+  booking: {
+    id: string;
+    eventCode: string;
+    quantity: number;
+    amount: number;
+    viaShare: boolean;
+    createdAt: string;
+  };
+  notice: string;
+  reward: ShareReward;
 }

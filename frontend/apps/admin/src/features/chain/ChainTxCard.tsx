@@ -107,7 +107,8 @@ export function ChainPendingCard({ title, seconds }: { title: string; seconds: n
       <TxSignature
         label={title}
         status="pending"
-        reason={`체인 응답을 기다리는 중입니다 · ${seconds}초 — devnet 착지 확인까지 수십 초 걸릴 수 있습니다. 화면을 떠나도 서버가 끝까지 처리합니다.`}
+        // 라이브러리가 "체인 응답을 기다리는 중입니다." 를 이미 적는다 — 여기서는 지난 시간 · 안내만(같은 말 두 번 X)
+        reason={`${seconds}초 지남 — devnet 착지 확인까지 수십 초 걸릴 수 있습니다. 화면을 떠나도 서버가 끝까지 처리합니다.`}
       />
     </article>
   );

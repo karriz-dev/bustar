@@ -32,6 +32,7 @@ import { useSession } from "../../stores/session";
 import { LoadError, StatusBadge, thresholdText } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
+import { SwitchAccountButton } from "../shell/SwitchAccount";
 
 /*
  * 매출 연동 · 판매율 공시(S8) — docs/api.md §5.6. 예매처 · PG 연동은 모의: 운영자가 "가상 판매 배치"를 돌리면
@@ -105,6 +106,11 @@ function SalesBody({ event }: { event: Event }) {
           {s.complete ? " · 모두 끝남" : ""}).
           {!canRun && !s.complete && " 배치는 운영자가 돌립니다."}
         </p>
+        {role !== "operator" && !s.complete && (
+          <div className="mt-3">
+            <SwitchAccountButton username="operator" label="운영자로 바꿔 이어 하기" />
+          </div>
+        )}
         {batch.isError && (
           <div className="mt-3">
             <Alert variant="danger" title="배치를 돌리지 못했습니다" live>
@@ -167,12 +173,25 @@ function SalesBody({ event }: { event: Event }) {
             label="손익분기 판매율"
             value={splitUnit(thresholdText(s.breakEven)).value}
             unit={splitUnit(thresholdText(s.breakEven)).unit}
-            sub={`승인된 신고서의 값 · 원금 손실 시작 ${thresholdText(s.lossStart, " 미만")}`}
+            sub="승인된 신고서의 값 · 이 아래면 이익 분배 없음"
+          />
+          {/* design.md 12.6 — 위험 칸 둘(손익분기 · 원금 손실 시작)을 같은 크기로 나란히 */}
+          <StatTile
+            tone="risk"
+            label="원금 손실 시작"
+            {...(s.lossStart.exists
+              ? { ...splitUnit(thresholdText(s.lossStart)), unit: "% 미만" }
+              : { value: "—" })}
+            sub={
+              s.lossStart.exists
+                ? "승인된 신고서의 값 · 후순위 소진 뒤 원금 손실"
+                : s.lossStart.note
+            }
           />
           <StatTile
             label="매출 합계(원장)"
-            value={splitUnit(formatWon(s.revenue.total)).value}
-            unit={splitUnit(formatWon(s.revenue.total)).unit}
+            value={splitUnit(formatWon(s.revenue.total, { style: "exact" })).value}
+            unit={splitUnit(formatWon(s.revenue.total, { style: "exact" })).unit}
             sub={`티켓 ${formatWon(s.revenue.ticket)} · 협찬 ${formatWon(s.revenue.sponsor)} · F&B · MD ${formatWon(s.revenue.fnbMd)}`}
           />
         </div>

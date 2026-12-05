@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ChainOp } from "../../api/types";
-import { latestOp, launchSteps } from "./steps";
+import { hideAfterSuccess, latestOp, launchSteps } from "./steps";
 
 function op(p: Partial<ChainOp> & Pick<ChainOp, "operation" | "wallet" | "createdAt">): ChainOp {
   return {
@@ -52,5 +52,21 @@ describe("latestOp", () => {
 
   it("다른 단계는 가장 최근 기록", () => {
     expect(latestOp(items, step("transfer-a"))?.wallet).toBe("investor-a");
+  });
+});
+
+describe("hideAfterSuccess — 성공한 쓰기는 다시 단추를 숨기고, 거부 시연 단계는 남긴다", () => {
+  it("발행 · KYC · 인가 전송 · 계정 열기는 성공 뒤 숨김", () => {
+    for (const id of ["kyc-a", "transfer-a", "prep-x"]) {
+      expect(hideAfterSuccess(step(id), true)).toBe(true);
+      expect(hideAfterSuccess(step(id), false)).toBe(false);
+      expect(hideAfterSuccess(step(id), undefined)).toBe(false);
+    }
+  });
+  it("Hook 거부 · 동결 거부는 결과와 무관하게 다시 단추를 남긴다", () => {
+    for (const id of ["transfer-x", "transfer-b"]) {
+      expect(hideAfterSuccess(step(id), false)).toBe(false);
+      expect(hideAfterSuccess(step(id), true)).toBe(false);
+    }
   });
 });

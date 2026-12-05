@@ -21,6 +21,8 @@ import { RouterLink } from "./lib/RouterLink";
  *   /issue/ad-review       ④ 광고 심사(홍보 문구 3분류 T10 · 광고 심사로 보내기 — Maker)
  *   /issue/approval        ⑤ 승인 · 제출(Checker 승인 · 공시 확인)
  *   /issue/launch          STAR Launch(S7) — 발행 · KYC · 전송 · 거부 두 겹(api.md §5.4)
+ *   /operate/kyc           KYC · 허가 목록 — 데모 KYC 승인(체인 허가 목록 + 잠김 풀기) · 반려 · 철회(§5.3.3)
+ *   /operate/subscription  청약 · 배정 — 청약 열기 → 배정 요청(Maker) · 승인(Checker) → 배정분 전송(§5.3.5)
  *   /operate/sales         매출 연동(S8) — 가상 판매 배치 · 판매율 · 65.3% 선
  *   /operate/settlement    정산 · 분배(S9) — 정산 요약 → 분배(vKRW) → 소각(공급량 0)
  *   /operate/disclosure    공시 — 투자자 앱에 실린 판매율 · 정산 보고
@@ -136,6 +138,18 @@ export const routes: RouteObject[] = [
             path: "operate/disclosure",
             lazy: async () => ({
               Component: (await import("./features/operate/DisclosurePage")).DisclosurePage,
+            }),
+          },
+          {
+            path: "operate/kyc",
+            lazy: async () => ({
+              Component: (await import("./features/investors/KycPage")).KycPage,
+            }),
+          },
+          {
+            path: "operate/subscription",
+            lazy: async () => ({
+              Component: (await import("./features/investors/SubscriptionPage")).SubscriptionPage,
             }),
           },
           {

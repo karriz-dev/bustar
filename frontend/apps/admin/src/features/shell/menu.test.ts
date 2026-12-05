@@ -47,4 +47,13 @@ describe("메뉴 잠김 · 끝남(docs/api.md §1.7 전이 표)", () => {
     expect(menuStatus(item("settlement"), ev("operating"))).toEqual({});
     expect(menuStatus(item("settlement"), ev("closed")).status).toBe("done");
   });
+
+  it("청약 · 배정(2026-12-06 순서 — 승인 → 청약 · 배정 → 발행): 승인 뒤 열림 · 발행에 닿으면 끝남", () => {
+    expect(menuStatus(item("subscription"), ev("approved"))).toEqual({});
+    expect(menuStatus(item("subscription"), ev("subscription"))).toEqual({});
+    expect(menuStatus(item("subscription"), ev("issued")).status).toBe("done");
+    expect(menuStatus(item("launch"), ev("subscription"))).toEqual({});
+    expect(menuStatus(item("sales"), ev("subscription")).status).toBe("locked");
+    expect(menuStatus(item("kyc"), ev("registered"))).toEqual({});
+  });
 });

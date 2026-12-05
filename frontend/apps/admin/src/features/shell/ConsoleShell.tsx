@@ -95,8 +95,16 @@ const presets: { id: DemoPreset; label: string; description: string; to: string 
   {
     id: "approved",
     label: "승인 상태(S7 STAR Launch 부터)",
-    description: "WAVE-27 을 72 → 78 구조 설계 · 승인 상태로 둡니다. 다음 발행은 새 mint 입니다.",
+    description:
+      "WAVE-27 을 72 → 78 구조 설계 · 승인 상태로 둡니다. 청약 열기 또는 청약 없이 바로 발행(이전 흐름) — 발행은 새 mint 입니다.",
     to: "/issue/launch",
+  },
+  {
+    id: "subscription",
+    label: "청약 중(새 투자자 청약 · 배정부터)",
+    description:
+      "승인 + 청약 열림 + 시드 청약(데모 투자자 A 52주). 새 투자자 청약 → 배정 요청 · 승인 → 발행 → 배정분 전송을 바로 합니다.",
+    to: "/operate/subscription",
   },
 ];
 
@@ -119,7 +127,7 @@ function DemoResetDialog({ open, onClose }: { open: boolean; onClose: () => void
       onClose={close}
       tone="danger"
       title="데모 상태를 되돌릴까요?"
-      description="모든 종목과 채점 · 신고서 · 홍보 문구 심사 · 매출 원장 · 정산 기록을 지우고 시드로 되돌립니다. 계정과 로그인은 그대로이고, 체인(devnet)은 되돌리지 않습니다 — 다음 발행은 새 mint 를 만듭니다."
+      description="모든 종목과 채점 · 신고서 · 홍보 문구 심사 · 매출 원장 · 정산 기록을 지우고 시드로 되돌립니다. 청약 · 배정 · 공유 링크 · 가상 예매도 종목과 함께 지워집니다. 로그인은 그대로, 데모 계정은 시드 값(A · B KYC 완료, X 비인가), Google 투자자의 계정 · 지갑 · KYC 는 남습니다. 체인(devnet)은 되돌리지 않습니다 — 다음 발행은 새 mint 를 만듭니다."
       confirmLabel="데모 리셋"
       loading={reset.isPending}
       onConfirm={() =>

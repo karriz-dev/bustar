@@ -16,6 +16,7 @@ import { CalendarX } from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "../../api/client";
 import { useEventList } from "../../api/queries/events";
+import { AccountButton } from "../account/AccountButton";
 import type { EventView } from "../event/model";
 
 type SceneFilter = "all" | Scene;
@@ -64,6 +65,7 @@ export function HomePage() {
           <>
             {list.data?.source === "mock" && <FlagBadge kind="mock" label="목업 응답" />}
             <FlagBadge kind="virtual" />
+            <AccountButton />
           </>
         }
       />

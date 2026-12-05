@@ -23,16 +23,19 @@ import {
 } from "@bustar/ui";
 import { CheckCircle2, Lock, RefreshCw, XCircle } from "lucide-react";
 import { useChainHistory, useChainWrite } from "../../api/queries/chain";
-import type { ChainOp, ChainWriteResponse, Event } from "../../api/types";
+import { useSubscriptionBook } from "../../api/queries/investors";
+import type { ChainOp, ChainWriteResponse, Event, SubscriptionBook } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { canDo, statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
 import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
+import { SwitchAccountButton } from "../shell/SwitchAccount";
 import { ChainPendingCard, ChainTxCard } from "./ChainTxCard";
 import { ChainWriteError, useElapsed } from "./chainUi";
 import {
+  hideAfterSuccess,
   issueStep,
   type LaunchStep,
   latestOp,
@@ -108,7 +111,12 @@ function StepRow({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          {canRun ? (
+          {canRun && hideAfterSuccess(step, done) ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+              <CheckCircle2 aria-hidden className="size-4 text-success" />
+              끝났습니다 — 다시 하려면 데모 리셋
+            </span>
+          ) : canRun ? (
             <Button
               variant={step.id === "transfer-x" ? "primary" : "secondary"}
               size="sm"
@@ -121,7 +129,7 @@ function StepRow({
           ) : (
             <span className="text-xs text-fg-muted">체인 쓰기는 운영자가 합니다.</span>
           )}
-          {canRun && !enabled && lockedReason && (
+          {canRun && !enabled && lockedReason && !hideAfterSuccess(step, done) && (
             <span className="text-xs text-fg-muted">{lockedReason}</span>
           )}
         </div>
@@ -156,6 +164,49 @@ function StepRow({
             아직 실행하지 않았습니다.
           </div>
         )}
+      </div>
+    </li>
+  );
+}
+
+/**
+ * 청약 · 배정을 거친 종목(2026-12-06 순서 — 승인 → 청약 · 배정 → 발행): 투자자 A 의 KYC 승인 · 40주 전송은
+ * 배정분 전송(POST /allocation/deliver)이 줄마다 한다. 이 화면에서는 그 자리를 청약 · 배정 화면으로 잇는다.
+ */
+function DeliverRow({ no, book }: { no: number; book: SubscriptionBook }) {
+  const d = book.delivery;
+  return (
+    <li className="grid grid-cols-12 gap-5 border-b border-line py-4 last:border-b-0">
+      <div className="col-span-5 flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden
+            className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-surface-3 font-mono text-xs font-bold text-fg"
+          >
+            {no}
+          </span>
+          <h3 className="m-0 text-base font-bold text-fg">
+            <span className="sr-only">{no}단계 </span>배정분 전송 — 청약자 지갑으로
+          </h3>
+        </div>
+        <p className="m-0 text-sm text-fg-body">
+          배정이 확정된 투자자마다 이 종목 허가 목록에 넣고(KYC 승인 · 잠김 풀기) 배정 수량을
+          보냅니다. 청약 · 배정 화면의 "배정분 전송"에서 합니다.
+        </p>
+        <div className="pt-1">
+          <ButtonLink href="/operate/subscription" size="sm">
+            청약 · 배정으로
+          </ButtonLink>
+        </div>
+      </div>
+      <div className="col-span-7 flex flex-col justify-center gap-1 rounded-md border border-line bg-surface-2 p-3.5 text-sm">
+        <span className="font-semibold text-fg">
+          배정분 전송 {d.delivered}/{d.lines}줄
+          {d.failed > 0 && <span className="text-danger"> · 거부 {d.failed}</span>}
+        </span>
+        <span className="text-xs text-fg-muted">
+          장부 {book.status.label} · 서명은 청약 · 배정 화면과 아래 호출 기록에 남습니다
+        </span>
       </div>
     </li>
   );
@@ -330,6 +381,19 @@ function LaunchBody({ event }: { event: Event }) {
   const issued = statusRank(event.status.code) >= statusRank("issued");
   const hasMint = Boolean(history.data?.mint);
   const items = history.data?.items;
+  // 청약 장부가 열린 종목이면 A 의 KYC · 전송은 배정분 전송이 한다(주소가 없거나 못 읽으면 이전 흐름 그대로)
+  const bookQuery = useSubscriptionBook(event.id);
+  const book = bookQuery.data?.book;
+  const viaSubscription = Boolean(book && book.status.code !== "not_open");
+  const waitingAllocation = viaSubscription && book?.status.code !== "confirmed" && !issued;
+  // 청약 · 배정을 거친 회차: A 의 KYC · 전송은 배정분 전송이 대신한다. B 도 청약했으면 배정분 전송 때
+  // 허가 목록에 오르므로 "KYC 승인 전 지갑" 거부 시연이 성립하지 않는다 — 그 단계는 빼고 내 지갑의 보내기로 본다
+  const bInBook = (bookQuery.data?.items ?? []).some((it) => it.investor.username === "investor-b");
+  const steps = viaSubscription
+    ? launchSteps.filter(
+        (st) => st.id !== "kyc-a" && st.id !== "transfer-a" && !(bInBook && st.id === "transfer-b"),
+      )
+    : launchSteps;
 
   return (
     <div className="flex flex-col gap-5">
@@ -342,6 +406,15 @@ function LaunchBody({ event }: { event: Event }) {
           막습니다(허가 목록 거부).
         </p>
       </Alert>
+      {!isOperator && (
+        // ⑤ 승인(증권사)에서 바로 넘어온 경우 — 체인 쓰기는 운영자만(막는 것은 서버). 계정을 바꿔 이어 하게
+        <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface-2 p-3">
+          <p className="m-0 flex-1 text-sm text-fg-body">
+            발행 · KYC 승인 · 전송(체인 쓰기)은 운영자가 합니다. 지금 계정은 결과만 볼 수 있습니다.
+          </p>
+          <SwitchAccountButton username="operator" label="운영자로 바꿔 이어 하기" />
+        </div>
+      )}
       {history.isPending ? (
         <Skeleton className="h-48" />
       ) : (
@@ -360,14 +433,21 @@ function LaunchBody({ event }: { event: Event }) {
             step={issueStep}
             event={event}
             op={latestOp(items, issueStep)}
-            enabled={canDo(event, "operator", "issue")}
-            lockedReason={issued ? "이미 발행했습니다(리셋하면 새 mint)" : undefined}
+            enabled={canDo(event, "operator", "issue") && !waitingAllocation}
+            lockedReason={
+              issued
+                ? "이미 발행했습니다(리셋하면 새 mint)"
+                : waitingAllocation
+                  ? "배정 확정 뒤에 발행합니다(청약 · 배정)"
+                  : undefined
+            }
             canRun={isOperator}
           />
-          {launchSteps.map((step, i) => (
+          {viaSubscription && book && <DeliverRow no={2} book={book} />}
+          {steps.map((step, i) => (
             <StepRow
               key={step.id}
-              no={i + 2}
+              no={i + (viaSubscription ? 3 : 2)}
               step={step}
               event={event}
               op={latestOp(items, step)}

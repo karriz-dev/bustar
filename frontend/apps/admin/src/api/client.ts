@@ -100,9 +100,17 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * 504 CHAIN_TIMEOUT(§1.5) — 체인 대기 예산을 넘겨 결과를 못 받음. 실패가 아니라 "모름"이다.
+ * 쓰기 훅은 끝나면 관련 조회를 다시 읽는다. 같은 요청 키라 다시 눌러도 두 번 실행되지 않는다.
+ */
+export const CHAIN_TIMEOUT_TEXT =
+  "체인 응답을 받지 못했습니다 — 상태를 다시 읽었습니다. 결과가 보이지 않으면 다시 눌러 주세요(두 번 실행되지 않습니다).";
+
 /** 화면에 보일 오류 문장 */
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
+  if (error instanceof ApiError)
+    return error.code === "CHAIN_TIMEOUT" ? CHAIN_TIMEOUT_TEXT : error.message;
   return messages.unknown;
 }
 

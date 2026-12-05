@@ -29,6 +29,16 @@ export interface LaunchStep {
    * KYC 뒤에 같은 지갑으로 다시 보낸 전송은 이 단계가 아니라 호출 기록 표에만 남는다.
    */
   beforeKyc?: boolean;
+  /**
+   * 거부를 보이는 것이 목적인 단계(Hook 거부 · 동결 거부) — 끝난 뒤에도 "다시" 단추를 남긴다(심사위원이 거부를 다시 볼 수 있게).
+   * 그 밖의 쓰기 단계는 성공하면 단추를 숨긴다(다시 하려면 데모 리셋 — 메인 세션 결정 2026-12-06).
+   */
+  rejectionDemo?: boolean;
+}
+
+/** 성공한 뒤 "다시" 단추를 숨길 단계인가 */
+export function hideAfterSuccess(step: Pick<LaunchStep, "rejectionDemo">, ok: boolean | undefined) {
+  return ok === true && !step.rejectionDemo;
 }
 
 /** 원화 투자한도(시연 값) — 서버가 토큰 수량으로 바꾼다(api.md §5.4) */
@@ -93,6 +103,7 @@ export const launchSteps: LaunchStep[] = [
     wallet: "investor-x",
     transfer: { from: "issuer", to: "investor-x", amount: 10 },
     replayScene: "transfer-unauthorized",
+    rejectionDemo: true,
   },
   {
     id: "transfer-b",
@@ -106,6 +117,7 @@ export const launchSteps: LaunchStep[] = [
     transfer: { from: "issuer", to: "investor-b", amount: 10 },
     replayScene: "transfer-frozen",
     beforeKyc: true,
+    rejectionDemo: true,
   },
 ];
 

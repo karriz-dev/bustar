@@ -2,8 +2,10 @@ import type { RecruitPhase, Scene } from "@bustar/ui";
 import type { MockExtras } from "../../api/mock/events";
 import type {
   EventScene,
+  PublicBooking,
   PublicEvent,
   PublicMetrics,
+  PublicSettlement,
   StatusCode,
   Threshold,
 } from "../../api/types";
@@ -73,9 +75,13 @@ export interface EventView {
     sponsor: { confirmed: number; target: number };
     notice?: string;
   } | null;
+  /** 정산 보고(§5.1 settlement) — 정산 뒤 서버 값 그대로. 없으면 null */
+  settlement: PublicSettlement | null;
   notices: { date: string; title: string }[] | null;
   perks: string | null;
   holding: { shares: number; value: number } | null;
+  /** 가상 예매처(§5.3.7). 옛 응답이면 null */
+  booking: PublicBooking | null;
 }
 
 export type DataSource = "api" | "mock";
@@ -86,8 +92,11 @@ const sceneOf: Record<EventScene, Scene> = {
   POP_UP: "popup",
 };
 
-/** 상태(§1.7)를 모집 배지로: 청약 · 배정 = 모집중, 운영 뒤 = 마감, 그 전 = 오픈 예정. 표시만 바꾼다 */
-const closedStatuses: StatusCode[] = ["operating", "settled", "distributed", "closed"];
+/**
+ * 상태(§1.7)를 모집 배지로: 청약 · 배정 = 모집중, 발행 뒤 = 마감, 그 전 = 오픈 예정. 표시만 바꾼다.
+ * 2026-12-06 순서(승인 → 청약 · 배정 → 발행): 발행은 배정이 끝난 뒤라 마감 쪽이다.
+ */
+const closedStatuses: StatusCode[] = ["issued", "operating", "settled", "distributed", "closed"];
 export function phaseOf(code: StatusCode): RecruitPhase {
   if (code === "subscription") return "open";
   if (closedStatuses.includes(code)) return "closed";
@@ -143,8 +152,10 @@ export function toEventView(e: PublicEvent, extras: MockExtras | null): EventVie
           notice: e.sales.notice,
         }
       : (extras?.sales ?? null),
+    settlement: e.settlement ?? null,
     notices: extras?.notices ?? null,
     perks: extras?.perks ?? null,
     holding: extras?.holding ?? null,
+    booking: e.booking ?? null,
   };
 }
