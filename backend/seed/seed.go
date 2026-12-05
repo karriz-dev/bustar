@@ -19,6 +19,7 @@ type User struct {
 	Role        domain.Role
 	KYC         domain.KYCStatus
 	WalletLabel string // docs/chain-api.md 의 지갑 이름(issuer · investor-a …)
+	PublicKey   string // 그 지갑의 devnet 공개키(chain-api.md §1.1 — 공개 정보). 지갑이 없으면 ""
 }
 
 // Event 는 시드 종목이다.
@@ -36,6 +37,40 @@ type Event struct {
 	Input         score.Input // 지금 입력(InputVersion 판)
 	InputVersion  int         // 0 이면 1
 	Runs          []Run       // 시드할 때 함께 남기는 채점 기록(오래된 것부터)
+	// SeedSubscriptions 는 Status 가 청약 · 배정일 때 함께 넣는 시드 청약이다(프리셋 subscription).
+	SeedSubscriptions []SubscriptionSeed
+}
+
+// SubscriptionSeed 는 시드 청약 한 건이다(가상).
+type SubscriptionSeed struct {
+	UserID string
+	Units  int64
+}
+
+// Subscriptions 는 시드 종목의 청약을 열 때 넣는 시드 청약이다(WAVE-27 만): 투자자 A 52주 — 1.3배 안분으로 40주 ·
+// 40만 원(덱 04② "보유 40주 · 40만 원", 데모 반드시 경로 R4.10).
+func Subscriptions(eventID string) []SubscriptionSeed {
+	if eventID != EventWave27 {
+		return nil
+	}
+	return []SubscriptionSeed{{UserID: UserInvestorA, Units: 52}}
+}
+
+// VirtualDemandBp 는 시드 종목의 목표 경쟁률이다(bp, 0 = 가상 청약 없음). WAVE-27 은 덱 04② "초과청약 1.3배" —
+// 배정 요청 때 가상 청약(다른 채널 · 모의)이 청약 합계를 모집 주수 × 1.3 으로 맞춘다.
+func VirtualDemandBp(eventID string) int64 {
+	if eventID == EventWave27 {
+		return 13000
+	}
+	return 0
+}
+
+// VirtualSubscribers 는 가상 청약자 수(표시용, 덱 04② "청약자 3,420명")다.
+func VirtualSubscribers(eventID string) int {
+	if eventID == EventWave27 {
+		return 3420
+	}
+	return 0
 }
 
 // Run 은 시드 채점 기록이다. 점수는 시드가 정하지 않는다 — 넣을 때 룰 엔진(score.Score)이 채점한다.
@@ -60,10 +95,13 @@ const (
 	// PresetScored 는 WAVE-27 을 채점(72 · 조건부추진) 상태로 둔다 — 기본 채점 기록 하나(입력 판 1), 보강 전.
 	// 쓰임: 녹화(영상이 S2 의 72 → 78 을 앞으로 찍는다).
 	PresetScored Preset = "scored"
+	// PresetSubscription 은 WAVE-27 을 청약 · 배정(청약 받는 중) 상태로 둔다: approved 와 같은 기록 + 청약 열기 +
+	// 시드 청약(투자자 A 52주). 배정 요청 전. 쓰임: 새 투자자 청약 → 배정 Maker/Checker → 발행 → 배정분 전송.
+	PresetSubscription Preset = "subscription"
 )
 
 // Presets 는 고를 수 있는 시작 상태다.
-var Presets = []Preset{PresetDefault, PresetScored, PresetApproved}
+var Presets = []Preset{PresetDefault, PresetScored, PresetApproved, PresetSubscription}
 
 // Promo 는 시드 홍보 문구다(가상, 덱 04②). 분류는 시드가 정하지 않는다 — 광고 심사(T10)가 한다.
 type Promo struct {
@@ -114,16 +152,35 @@ const (
 	EventYeongdo = "e0000000-0000-4000-8000-0000000000d0"
 )
 
+// IsSeedUser 는 데모 계정(고정 ID)인가.
+func IsSeedUser(id string) bool {
+	for _, u := range Users() {
+		if u.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+// SeedUserIDs 는 데모 계정 ID 들이다.
+func SeedUserIDs() []string {
+	out := []string{}
+	for _, u := range Users() {
+		out = append(out, u.ID)
+	}
+	return out
+}
+
 // Users 는 데모 계정이다(가상).
 func Users() []User {
 	return []User{
-		{UserOperator, "operator", "데모 운영자", domain.RoleOperator, domain.KYCNA, ""},
-		{UserIssuer, "issuer", "데모 발행사(기획사)", domain.RoleIssuer, domain.KYCNA, "issuer"},
-		{UserBroker, "broker", "데모 증권사", domain.RoleBroker, domain.KYCNA, ""},
-		{UserTrustee, "trustee", "데모 신탁", domain.RoleTrustee, domain.KYCNA, ""},
-		{UserInvestorA, "investor-a", "데모 투자자 A", domain.RoleInvestor, domain.KYCVerified, "investor-a"},
-		{UserInvestorB, "investor-b", "데모 투자자 B", domain.RoleInvestor, domain.KYCVerified, "investor-b"},
-		{UserInvestorX, "investor-x", "데모 투자자 X(비인가)", domain.RoleInvestor, domain.KYCNone, "investor-x"},
+		{UserOperator, "operator", "데모 운영자", domain.RoleOperator, domain.KYCNA, "", ""},
+		{UserIssuer, "issuer", "데모 발행사(기획사)", domain.RoleIssuer, domain.KYCNA, "issuer", "Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9"},
+		{UserBroker, "broker", "데모 증권사", domain.RoleBroker, domain.KYCNA, "", ""},
+		{UserTrustee, "trustee", "데모 신탁", domain.RoleTrustee, domain.KYCNA, "", ""},
+		{UserInvestorA, "investor-a", "데모 투자자 A", domain.RoleInvestor, domain.KYCVerified, "investor-a", "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN"},
+		{UserInvestorB, "investor-b", "데모 투자자 B", domain.RoleInvestor, domain.KYCVerified, "investor-b", "6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g"},
+		{UserInvestorX, "investor-x", "데모 투자자 X(비인가)", domain.RoleInvestor, domain.KYCNone, "investor-x", "ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9"},
 	}
 }
 
@@ -244,7 +301,7 @@ func EventsFor(p Preset) ([]Event, bool) {
 		w.Status = domain.StatusScored
 		w.Runs = []Run{{Kind: "base", InputVersion: 1, Input: Wave27Input()}}
 		return evs, true
-	case PresetApproved:
+	case PresetApproved, PresetSubscription:
 		base := Wave27Input()
 		r := score.DefaultReinforcement()
 		structured := r.Apply(base)
@@ -253,6 +310,9 @@ func EventsFor(p Preset) ([]Event, bool) {
 		w.Runs = []Run{
 			{Kind: "base", InputVersion: 1, Input: base},
 			{Kind: "structured", InputVersion: 2, Input: structured, Reinforcement: &r},
+		}
+		if p == PresetSubscription {
+			w.Status, w.SeedSubscriptions = domain.StatusSubscription, Subscriptions(EventWave27)
 		}
 		return evs, true
 	}

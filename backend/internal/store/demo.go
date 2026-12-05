@@ -56,17 +56,22 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 	inserted := 0
 	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, u := range seed.Users() {
-			if err := tx.Exec(`INSERT INTO users (id, username, display_name, role, kyc_status, wallet_label, password_hash)
-				VALUES (?, ?, ?, ?, ?, ?, ?)
+			if err := tx.Exec(`INSERT INTO users (id, username, display_name, role, kyc_status, wallet_label, password_hash, auth_provider, email)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 'password', '')
 				ON CONFLICT (id) DO UPDATE SET username = EXCLUDED.username, display_name = EXCLUDED.display_name,
 					role = EXCLUDED.role, kyc_status = EXCLUDED.kyc_status, wallet_label = EXCLUDED.wallet_label,
-					password_hash = EXCLUDED.password_hash`,
+					password_hash = EXCLUDED.password_hash, auth_provider = 'password', email = ''`,
 				u.ID, u.Username, u.DisplayName, string(u.Role), string(u.KYC), u.WalletLabel, passwordHash).Error; err != nil {
 				return err
 			}
 		}
 		if reset {
+			// 종목과 그에 딸린 것(청약 · 배정 · 공유 링크 · 가상 예매 …)은 연쇄로 지운다. Google 계정 · 수탁 지갑 · 그 KYC 는
+			// 남긴다(api.md §7). 데모 계정의 KYC 기록만 지워 시드 값(A · B 완료, X 비인가)과 맞춘다.
 			if err := tx.Exec(`DELETE FROM events`).Error; err != nil {
+				return err
+			}
+			if err := tx.Exec(`DELETE FROM kyc_events WHERE user_id IN ?`, seed.SeedUserIDs()).Error; err != nil {
 				return err
 			}
 		}
@@ -108,6 +113,11 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 					return err
 				}
 			}
+			if len(e.SeedSubscriptions) > 0 {
+				if err := InsertSeedSubscriptions(tx, ev.ID, seedSubs(e.SeedSubscriptions, e.Input.UnitPrice)); err != nil {
+					return err
+				}
+			}
 			for j, r := range e.Runs {
 				run, err := NewScoreRun(ev.ID, r.Kind, r.InputVersion, r.Input, r.Reinforcement, score.Score(r.Input), &operator)
 				if err != nil {
@@ -122,6 +132,20 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 		return nil
 	})
 	return inserted, err
+}
+
+// seedSubs 는 시드 청약을 표 줄로 바꾼다.
+func seedSubs(in []seed.SubscriptionSeed, unitPrice int64) []Subscription {
+	out := make([]Subscription, 0, len(in))
+	for _, s := range in {
+		out = append(out, Subscription{UserID: s.UserID, Units: s.Units, Amount: s.Units * unitPrice})
+	}
+	return out
+}
+
+// SeedSubscriptionsFor 는 시드 종목의 청약을 열 때 넣을 시드 청약이다(없으면 nil).
+func SeedSubscriptionsFor(eventID string, unitPrice int64) []Subscription {
+	return seedSubs(seed.Subscriptions(eventID), unitPrice)
 }
 
 // ErrUnknownPreset 은 모르는 시작 상태 이름이다.

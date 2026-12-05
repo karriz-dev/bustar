@@ -29,14 +29,16 @@ type Claims struct {
 
 // Principal 은 인증된 요청의 주인이다.
 type Principal struct {
-	UserID      string
-	SessionID   string
-	Username    string
-	DisplayName string
-	Role        domain.Role
-	KYCStatus   string
-	WalletLabel string
-	ExpiresAt   time.Time
+	UserID       string
+	SessionID    string
+	Username     string
+	DisplayName  string
+	Role         domain.Role
+	KYCStatus    string
+	WalletLabel  string
+	AuthProvider string // password · google
+	Email        string
+	ExpiresAt    time.Time
 }
 
 type principalKey struct{}
@@ -97,6 +99,7 @@ func (s *server) authenticate() fiber.Handler {
 			fiber.StoreInContext(c, principalKey{}, &Principal{
 				UserID: u.ID, SessionID: sess.ID, Username: u.Username, DisplayName: u.DisplayName,
 				Role: domain.Role(u.Role), KYCStatus: u.KYCStatus, WalletLabel: u.WalletLabel, ExpiresAt: sess.ExpiresAt,
+				AuthProvider: providerOf(u.AuthProvider), Email: u.Email,
 			})
 			return c.Next()
 		},
@@ -123,18 +126,33 @@ type loginRequest struct {
 }
 
 type userDTO struct {
-	ID          string `json:"id"`
-	Username    string `json:"username"`
-	DisplayName string `json:"displayName"`
-	Role        string `json:"role"`
-	RoleLabel   string `json:"roleLabel"`
-	KYCStatus   string `json:"kycStatus"`
-	WalletLabel string `json:"walletLabel"`
+	ID           string `json:"id"`
+	Username     string `json:"username"`
+	DisplayName  string `json:"displayName"`
+	Role         string `json:"role"`
+	RoleLabel    string `json:"roleLabel"`
+	KYCStatus    string `json:"kycStatus"`
+	WalletLabel  string `json:"walletLabel"`
+	AuthProvider string `json:"authProvider"` // password · google (2026-12-06)
+	Email        string `json:"email"`        // Google 계정만, 데모 계정은 ""
+}
+
+func providerOf(p string) string {
+	if p == "" {
+		return "password"
+	}
+	return p
 }
 
 func toUserDTO(id, username, display, role, kyc, wallet string) userDTO {
 	return userDTO{ID: id, Username: username, DisplayName: display, Role: role, RoleLabel: domain.Role(role).Label(),
-		KYCStatus: kyc, WalletLabel: wallet}
+		KYCStatus: kyc, WalletLabel: wallet, AuthProvider: "password"}
+}
+
+func userDTOOf(u *store.User) userDTO {
+	d := toUserDTO(u.ID, u.Username, u.DisplayName, u.Role, u.KYCStatus, u.WalletLabel)
+	d.AuthProvider, d.Email = providerOf(u.AuthProvider), u.Email
+	return d
 }
 
 type loginResponse struct {
@@ -162,12 +180,23 @@ func (s *server) login(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)) != nil {
-		return errBadCredentials
+	if u.PasswordHash == "" || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(req.Password)) != nil {
+		return errBadCredentials // Google 계정(비밀번호 없음)은 비밀번호로 들어올 수 없다
 	}
-	sess, err := s.Store.CreateSession(c.Context(), u.ID, s.Config.TokenTTL)
+	out, err := s.issueSession(c, u)
 	if err != nil {
 		return err
+	}
+	s.Log.Info("login", "user", u.Username, "role", u.Role)
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.JSON(out)
+}
+
+// issueSession 은 세션을 만들고 JWT 를 낸다(비밀번호 · Google 로그인 공통).
+func (s *server) issueSession(c fiber.Ctx, u *store.User) (loginResponse, error) {
+	sess, err := s.Store.CreateSession(c.Context(), u.ID, s.Config.TokenTTL)
+	if err != nil {
+		return loginResponse{}, err
 	}
 	claims := Claims{
 		SessionID: sess.ID, Role: u.Role,
@@ -178,14 +207,9 @@ func (s *server) login(c fiber.Ctx) error {
 	}
 	signed, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.Config.JWTSecret)
 	if err != nil {
-		return err
+		return loginResponse{}, err
 	}
-	s.Log.Info("login", "user", u.Username, "role", u.Role)
-	c.Set(fiber.HeaderCacheControl, "no-store")
-	return c.JSON(loginResponse{
-		AccessToken: signed, TokenType: "Bearer", ExpiresAt: sess.ExpiresAt,
-		User: toUserDTO(u.ID, u.Username, u.DisplayName, u.Role, u.KYCStatus, u.WalletLabel),
-	})
+	return loginResponse{AccessToken: signed, TokenType: "Bearer", ExpiresAt: sess.ExpiresAt, User: userDTOOf(u)}, nil
 }
 
 // logout 은 POST /api/v1/auth/logout.
@@ -200,10 +224,9 @@ func (s *server) logout(c fiber.Ctx) error {
 // me 는 GET /api/v1/auth/me.
 func (s *server) me(c fiber.Ctx) error {
 	p := PrincipalFrom(c)
-	return c.JSON(fiber.Map{
-		"user":      toUserDTO(p.UserID, p.Username, p.DisplayName, string(p.Role), p.KYCStatus, p.WalletLabel),
-		"expiresAt": p.ExpiresAt,
-	})
+	d := toUserDTO(p.UserID, p.Username, p.DisplayName, string(p.Role), p.KYCStatus, p.WalletLabel)
+	d.AuthProvider, d.Email = p.AuthProvider, p.Email
+	return c.JSON(fiber.Map{"user": d, "expiresAt": p.ExpiresAt})
 }
 
 // demoAccounts 는 GET /api/v1/auth/demo-accounts — 데모 모드에서만, 로그인 화면의 계정 고르기용.

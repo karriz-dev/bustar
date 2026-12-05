@@ -8,6 +8,7 @@ import { type MintInfo, type TokenAccountView, readMint, readTokenAccounts } fro
 import type { Wallets } from './config.ts';
 import { type Commitment, GatewayError, type Runner } from './runner.ts';
 import type { OpRecord, Store, TxResult } from './store.ts';
+import * as vault from './vault.ts';
 
 export type Ctx = {
   conn: Connection;
@@ -78,8 +79,21 @@ export function resolveWallet(w: Wallets, v: unknown, field: string): WalletRef 
   return { label: w.labelOf(pk), pubkey: pk };
 }
 
+/**
+ * 보내는 지갑 — 게이트웨이가 키를 가진 이름 지갑, 또는 (2026-12-06) 사용자 지갑 공개키 + signer(암호문, §3.12).
+ * signer 는 메모리에서만 풀고, 돌려준 wipe() 로 버퍼를 지운다.
+ */
+export function resolveSender(w: Wallets, body: Body, field = 'from'): { from: WalletRef & { kp: Keypair }; wipe: () => void } {
+  if (body.signer === undefined || body.signer === null) return { from: resolveSigner(w, body[field], field), wipe: () => {} };
+  const ref = resolveWallet(w, body[field], field);
+  if (ref.label) bad('signer', `${field} 이 게이트웨이 지갑(${ref.label})이면 signer 를 넣지 않는다`);
+  const spec = vault.parseSigner(body.signer);
+  const { kp, wipe } = vault.openSigner(spec, ref.pubkey);
+  return { from: { ...ref, kp }, wipe };
+}
+
 /** 서명이 필요한 지갑 — 게이트웨이가 키를 가진 지갑만. */
-function resolveSigner(w: Wallets, v: unknown, field: string): WalletRef & { kp: Keypair } {
+export function resolveSigner(w: Wallets, v: unknown, field: string): WalletRef & { kp: Keypair } {
   const ref = resolveWallet(w, v, field);
   const label = ref.label;
   const kp = label ? w.byLabel.get(label) : undefined;
@@ -137,7 +151,7 @@ export const walletOut = (mint: PublicKey, w: WalletRef) => ({
   label: w.label, wallet: w.pubkey.toBase58(), tokenAccount: sec.ata(mint, w.pubkey).toBase58(),
 });
 
-async function readEntryPair(ctx: Ctx, mint: PublicKey, wallets: PublicKey[]) {
+export async function readEntryPair(ctx: Ctx, mint: PublicKey, wallets: PublicKey[]) {
   const infos = await ctx.conn.getMultipleAccountsInfo(wallets.map((w) => entryPda(mint, w)), 'confirmed');
   return infos.map((acc) => {
     if (!acc || !acc.owner.equals(ctx.hook.program.programId)) return null;
@@ -146,7 +160,7 @@ async function readEntryPair(ctx: Ctx, mint: PublicKey, wallets: PublicKey[]) {
   });
 }
 
-async function holdingView(ctx: Ctx, mint: PublicKey, owner: PublicKey) {
+export async function holdingView(ctx: Ctx, mint: PublicKey, owner: PublicKey) {
   const [{ views: [acc] }, [entry]] = await Promise.all([
     readTokenAccounts(ctx.conn, [sec.ata(mint, owner)]),
     readEntryPair(ctx, mint, [owner]),
@@ -344,7 +358,15 @@ export async function openTokenAccount(ctx: Ctx, body: Body): Promise<OpResult> 
  */
 export async function transfer(ctx: Ctx, body: Body): Promise<OpResult> {
   const { mint, decimals } = await requireMint(ctx.conn, body.mint);
-  const from = resolveSigner(ctx.wallets, body.from, 'from');
+  const { from, wipe } = resolveSender(ctx.wallets, body);
+  try {
+    return await transferWith(ctx, body, mint, decimals, from);
+  } finally {
+    wipe();
+  }
+}
+
+async function transferWith(ctx: Ctx, body: Body, mint: PublicKey, decimals: number, from: WalletRef & { kp: Keypair }): Promise<OpResult> {
   const to = resolveWallet(ctx.wallets, body.to, 'to');
   const amount = u64(body, 'amount')!;
   const createRecipient = bool(body, 'createRecipientAccount', true);
@@ -390,7 +412,7 @@ export async function transfer(ctx: Ctx, body: Body): Promise<OpResult> {
   return res;
 }
 
-function viewOf(acc: TokenAccountView, entry: { maxBalance: string; restricted: boolean } | null) {
+export function viewOf(acc: TokenAccountView, entry: { maxBalance: string; restricted: boolean } | null) {
   return {
     tokenAccountExists: acc.exists,
     accountState: acc.state,

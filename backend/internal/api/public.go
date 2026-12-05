@@ -32,6 +32,7 @@ type publicEventDTO struct {
 	Metrics       publicMetricsDTO     `json:"metrics"`
 	Sales         *publicSalesDTO      `json:"sales"`      // 승인 뒤 · 매출 원장이 있을 때만(S8, 가상)
 	Settlement    *publicSettlementDTO `json:"settlement"` // 정산 뒤에만(S9)
+	Booking       bookingDTO           `json:"booking"`    // 가상 예매(모의, 승인 여부 무관 — §5.3.7)
 	Disclosure    Disclosure           `json:"disclosure"`
 	CreatedAt     time.Time            `json:"createdAt"`
 	UpdatedAt     time.Time            `json:"updatedAt"`
@@ -138,6 +139,7 @@ func toPublicEventDTO(ev *store.Event, x publicExtras) (publicEventDTO, error) {
 		Summary: ev.Summary, Status: statusLabeled(ev.Status),
 		Offering:   offeringDTO{UnitPrice: in.UnitPrice, Units: in.Units, Amount: in.Offering()},
 		Metrics:    publicMetrics(ev, in, run),
+		Booking:    bookingOf(ev, in),
 		Disclosure: disclosure, CreatedAt: ev.CreatedAt, UpdatedAt: ev.UpdatedAt,
 	}, nil
 }

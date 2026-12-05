@@ -5,6 +5,7 @@ import { ComponentsBasic } from "./ComponentsBasic";
 import { ComponentsDisplay } from "./ComponentsDisplay";
 import { ComponentsEngine } from "./ComponentsEngine";
 import { ComponentsFrame } from "./ComponentsFrame";
+import { ComponentsInvestor } from "./ComponentsInvestor";
 import { Principles, Tokens } from "./Foundations";
 import { Screens } from "./Screens";
 
@@ -73,12 +74,30 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     ],
   },
   {
+    id: "c-investor",
+    label: "투자자 계정 · 지갑 · 청약",
+    sub: [
+      { id: "c-auth", label: "로그인 (Google · 데모)" },
+      { id: "c-wallet", label: "WalletCard · 고지" },
+      { id: "c-holding", label: "HoldingRow · vKRW" },
+      { id: "c-kyc", label: "KYC · StepList" },
+      { id: "c-subscription", label: "청약 · 배정" },
+      { id: "c-transfer", label: "보내기" },
+      { id: "c-share", label: "ShareLinkCard" },
+    ],
+  },
+  {
     id: "screens",
     label: "화면 조합 예",
     sub: [
       { id: "screen-investor", label: "투자자 앱 종목" },
       { id: "screen-console", label: "콘솔 STAR Score" },
       { id: "screen-settle", label: "콘솔 S8 · S9" },
+      { id: "screen-login", label: "투자자 로그인 · 지갑" },
+      { id: "screen-subscribe", label: "투자자 KYC · 청약" },
+      { id: "screen-wallet", label: "투자자 내 지갑 · 보내기" },
+      { id: "screen-booking", label: "투자자 예매 · 공유" },
+      { id: "screen-console-kyc", label: "콘솔 KYC · 배정" },
     ],
   },
 ];
@@ -90,6 +109,7 @@ const groups: Record<string, () => JSX.Element> = {
   "c-display": ComponentsDisplay,
   "c-engine": ComponentsEngine,
   "c-frame": ComponentsFrame,
+  "c-investor": ComponentsInvestor,
   screens: Screens,
 };
 
@@ -128,7 +148,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-06
+            @bustar/ui 0.1.0 · design.md 2026-12-06 (2차)
           </span>
           <button
             type="button"
@@ -215,6 +235,7 @@ export function Gallery() {
                 <ComponentsDisplay />
                 <ComponentsEngine />
                 <ComponentsFrame />
+                <ComponentsInvestor />
                 <Screens />
               </>
             )}

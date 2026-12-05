@@ -33,6 +33,16 @@ export {
   approvalStatus,
 } from "./components/Approval/Approval";
 export {
+  AuthDivider,
+  type DemoAccount,
+  DemoAccountList,
+  type DemoAccountListProps,
+  GOOGLE_BUTTON_OPTIONS,
+  GOOGLE_SIGNIN_NOTE,
+  GoogleSignInSlot,
+  type GoogleSignInSlotProps,
+} from "./components/Auth/Auth";
+export {
   Badge,
   type BadgeProps,
   type BadgeTone,
@@ -139,6 +149,15 @@ export {
   type IndicatorGroupProps,
 } from "./components/IndicatorBar/IndicatorBar";
 export {
+  KycBadge,
+  type KycBadgeProps,
+  type KycState,
+  KycStatus,
+  type KycStatusProps,
+  kycStatus,
+  toKycStatus,
+} from "./components/Kyc/Kyc";
+export {
   AppLink,
   type AppLinkProps,
   isPlainHref,
@@ -175,6 +194,11 @@ export {
   type VirtualCurrencyNoticeProps,
 } from "./components/Settlement/Settlement";
 export {
+  SHARE_REWARD_TEXT,
+  ShareLinkCard,
+  type ShareLinkCardProps,
+} from "./components/Share/ShareLinkCard";
+export {
   Sidebar,
   type SidebarGroup,
   type SidebarItem,
@@ -182,6 +206,27 @@ export {
 } from "./components/Sidebar/Sidebar";
 export { Slider, type SliderProps } from "./components/Slider/Slider";
 export { StatTile, type StatTileProps, WITHHELD_TEXT } from "./components/StatTile/StatTile";
+export {
+  type StepItem,
+  StepList,
+  type StepListProps,
+  type StepState,
+  stepState,
+} from "./components/StepList/StepList";
+export {
+  allocationMethodLabel,
+  checkSubscriptionUnits,
+  SubscriptionCard,
+  type SubscriptionCardProps,
+  SubscriptionForm,
+  type SubscriptionFormProps,
+  SubscriptionSheet,
+  type SubscriptionSheetProps,
+  type SubscriptionState,
+  type SubscriptionUnitsCheck,
+  subscriptionStatus,
+  toSubscriptionStatus,
+} from "./components/Subscription/Subscription";
 export {
   Table,
   type TableProps,
@@ -205,6 +250,17 @@ export {
 } from "./components/Tabs/Tabs";
 export { Toggle, type ToggleProps } from "./components/Toggle/Toggle";
 export {
+  checkTransfer,
+  isSolanaAddress,
+  type TransferAsset,
+  type TransferCheck,
+  TransferForm,
+  type TransferFormProps,
+  type TransferRecipientSuggestion,
+  TransferSheet,
+  type TransferSheetProps,
+} from "./components/Transfer/TransferSheet";
+export {
   ChainAddress,
   type ChainAddressProps,
   CopyButton,
@@ -219,6 +275,23 @@ export {
   type TxStatus,
   txStatus,
 } from "./components/TxSignature/TxSignature";
+export {
+  CUSTODIAL_WALLET_TEXT,
+  CustodialWalletNotice,
+  type CustodialWalletNoticeProps,
+  DEMO_WALLET_TEXT,
+  type HoldingBasis,
+  HoldingRow,
+  type HoldingRowProps,
+  SignatureLine,
+  type SignatureLineProps,
+  toWalletState,
+  VkrwBalance,
+  type VkrwBalanceProps,
+  WalletCard,
+  type WalletCardProps,
+  type WalletState,
+} from "./components/Wallet/Wallet";
 export { cx } from "./utils/cx";
 export {
   formatCount,

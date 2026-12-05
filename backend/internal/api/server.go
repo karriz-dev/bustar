@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"log/slog"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/config"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/googleid"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
 
@@ -22,8 +24,9 @@ import (
 type Deps struct {
 	Config config.Config
 	Store  *store.Store
-	Agent  *agent.Service // STAR Agent(LLM). nil 이면 키 없는 서비스로 만든다
-	Chain  *chain.Client  // 체인 게이트웨이. nil 이면 설정값으로 만든다(토큰이 없으면 체인 주소는 503)
+	Agent  *agent.Service     // STAR Agent(LLM). nil 이면 키 없는 서비스로 만든다
+	Chain  *chain.Client      // 체인 게이트웨이. nil 이면 설정값으로 만든다(토큰이 없으면 체인 주소는 503)
+	Google *googleid.Verifier // Google ID 토큰 검증. nil 이면 설정값으로 만든다(클라이언트 ID 가 없으면 꺼짐)
 	Log    *slog.Logger
 	// DemoPasswordHash 는 데모 계정 공통 비밀번호의 해시다(리셋 때 다시 넣는다).
 	DemoPasswordHash string
@@ -32,6 +35,7 @@ type Deps struct {
 
 type server struct {
 	Deps
+	google    *googleid.Verifier
 	dummyHash []byte // 없는 계정에도 비밀번호 비교 시간을 같게
 }
 
@@ -45,7 +49,10 @@ func New(d Deps) *fiber.App {
 	if d.Chain == nil {
 		d.Chain = chain.New(d.Config.ChainURL, d.Config.ChainToken, d.Config.ChainTimeout)
 	}
-	s := &server{Deps: d, dummyHash: mustHash("bustar-timing-equalizer")}
+	if d.Google == nil {
+		d.Google = googleid.New(d.Config.Investor.GoogleClientID, d.Config.Investor.GoogleJWKSURL, nil)
+	}
+	s := &server{Deps: d, google: d.Google, dummyHash: mustHash("bustar-timing-equalizer")}
 	eh := errorHandler(d.Log)
 	app := fiber.New(fiber.Config{
 		AppName:      "bustar-api",
@@ -89,17 +96,37 @@ func New(d Deps) *fiber.App {
 	loginLimit := perIP("login", d.Config.LoginPerMinute)
 	publicLimit := perIP("public", d.Config.PublicPerMinute)
 	aiLimit := perIP("ai", max(d.Config.AI.IPPerMinute, 1))
+	googleLimit := perIP("google", max(d.Config.Investor.SignupPerMinute, 1))
+	bookingLimit := perIP("booking", max(d.Config.Investor.BookingPerMinute, 1))
+	walletLimit := perIP("wallet", 10)    // 지갑 만들기 다시 시도(하루 상한과 별개)
+	sendLimit := perIP("me-transfer", 10) // 내 지갑 보내기(하루 상한과 별개)
+	investor := requireRoles(domain.RoleInvestor)
 	authn := s.authenticate()
 	all := []domain.Role{domain.RoleOperator, domain.RoleIssuer, domain.RoleBroker, domain.RoleTrustee, domain.RoleInvestor}
 	console := []domain.Role{domain.RoleOperator, domain.RoleIssuer, domain.RoleBroker, domain.RoleTrustee}
 
 	v1 := app.Group("/api/v1")
+	v1.Use(s.chainBudget) // 한 요청 안의 체인 대기 총합(재시도 포함) 상한의 시작 시각
 	v1.Get("/health", s.health)
 
 	v1.Post("/auth/login", loginLimit, s.login)
 	v1.Get("/auth/demo-accounts", s.demoAccounts)
 	v1.Post("/auth/logout", authn, s.logout)
 	v1.Get("/auth/me", authn, s.me)
+	// 투자자 M4(§5.3) — Google 로그인 · 수탁 지갑 · 데모 KYC · 청약 · 보내기 · 공유 링크.
+	v1.Get("/public/config", publicLimit, s.publicConfig)
+	v1.Post("/auth/google", googleLimit, s.googleLogin)
+	v1.Get("/me/wallet", authn, investor, s.getMyWallet)
+	v1.Post("/me/wallet", walletLimit, authn, investor, s.createMyWallet)
+	v1.Post("/me/kyc", authn, investor, s.applyKYC)
+	v1.Post("/me/subscriptions", authn, investor, s.subscribe)
+	v1.Get("/me/subscriptions", authn, investor, s.mySubscriptions)
+	v1.Post("/me/transfers", sendLimit, authn, investor, s.myTransfer)
+	v1.Post("/me/share-links", authn, investor, s.createShareLink)
+	v1.Get("/me/share-links", authn, investor, s.myShareLinks)
+	v1.Get("/admin/kyc", authn, requireRoles(domain.RoleOperator, domain.RoleBroker), s.adminKYCList)
+	v1.Post("/admin/kyc/:userId/approve", authn, requireRoles(domain.RoleOperator, domain.RoleBroker), s.adminKYCDecide("approve"))
+	v1.Post("/admin/kyc/:userId/revoke", authn, requireRoles(domain.RoleOperator, domain.RoleBroker), s.adminKYCDecide("revoke"))
 
 	// 투자자 역할은 콘솔 주소(점수 · 채점 입력이 실린 Event)를 받지 않는다 — 투자자 앱은 /public/events(D-24 · D-25, K23).
 	v1.Get("/score/catalog", authn, requireRoles(console...), s.scoreCatalog)
@@ -137,6 +164,13 @@ func New(d Deps) *fiber.App {
 	v1.Post("/events/:id/chain/token-accounts", authn, requireRoles(domain.RoleOperator), s.chainTokenAccount)
 	v1.Post("/events/:id/chain/transfers", authn, requireRoles(domain.RoleOperator), s.chainTransfer)
 	v1.Get("/events/:id/chain", authn, requireRoles(console...), s.eventChain)
+	// 청약 · 배정(§5.3.5) — 배정은 Maker(증권사 · 운영자) / Checker(운영자 · 신탁), 배정분 전송은 운영자.
+	v1.Post("/events/:id/subscription/open", authn, requireRoles(domain.RolesFor(domain.ActionOpenSubscribe)...), s.openSubscription)
+	v1.Get("/events/:id/subscriptions", authn, requireRoles(console...), s.getBook)
+	v1.Post("/events/:id/allocation/request", authn, requireRoles(domain.RoleBroker, domain.RoleOperator), s.requestAllocation)
+	v1.Post("/events/:id/allocation/approve", authn, requireRoles(domain.RoleOperator, domain.RoleTrustee), s.approveAllocation)
+	v1.Post("/events/:id/allocation/deliver", authn, requireRoles(domain.RoleOperator), s.deliverAllocations)
+	v1.Get("/events/:id/promotion", authn, requireRoles(console...), s.eventPromotion)
 	v1.Get("/admin/chain/status", authn, requireRoles(domain.RoleOperator), s.chainStatus)
 	// S8 매출 연동(§5.6, 가상) · S9 정산 · 분배 · 소각(§5.7)
 	v1.Post("/events/:id/sales/batch", authn, requireRoles(domain.RoleOperator), s.salesBatch)
@@ -151,6 +185,7 @@ func New(d Deps) *fiber.App {
 	// 공개 읽기(로그인 없음) — 투자자 웹뷰 · 공유 링크. 내부 칸을 뺀 꼴(public.go).
 	v1.Get("/public/events", publicLimit, s.publicListEvents)
 	v1.Get("/public/events/:code", publicLimit, s.publicGetEvent)
+	v1.Post("/public/bookings", bookingLimit, s.publicBooking)
 
 	// STAR Agent(LLM) — 로그인 · 역할 · 횟수 제한 뒤에만. LLM 을 부를 수 있는 주소는 발행사 · 운영자만(K16, D-20).
 	v1.Post("/admin/ai/probe", aiLimit, authn, requireRoles(domain.RoleOperator), s.aiProbe)
@@ -174,3 +209,32 @@ func accessLog(log *slog.Logger, eh fiber.ErrorHandler) fiber.Handler {
 		return nil
 	}
 }
+
+// chainDeadlineKey 는 요청의 체인 대기 마감 시각을 Locals 에 두는 열쇠다.
+type chainDeadlineKey struct{}
+
+// chainBudget 은 요청이 들어온 시각 + 예산(기본 100초)을 체인 대기 마감으로 둔다 — Cloudflare 엣지(125초) 전에
+// 504 CHAIN_TIMEOUT 으로 끝낸다(api.md §1.5). 멱등 키가 같으니 다시 불러도 두 번 실행되지 않는다.
+func (s *server) chainBudget(c fiber.Ctx) error {
+	b := s.Config.ChainBudget
+	if b <= 0 {
+		b = 100 * time.Second
+	}
+	c.Locals(chainDeadlineKey{}, time.Now().Add(b))
+	return c.Next()
+}
+
+func (s *server) chainDeadline(c fiber.Ctx) time.Time {
+	if d, ok := c.Locals(chainDeadlineKey{}).(time.Time); ok {
+		return d
+	}
+	return time.Now().Add(100 * time.Second)
+}
+
+// chainCtx 는 체인 호출용 문맥이다 — 화면이 끊겨도 취소되지 않고(WithoutCancel), 요청 예산의 마감에서 끝난다.
+func (s *server) chainCtx(c fiber.Ctx) (context.Context, context.CancelFunc) {
+	return context.WithDeadline(context.WithoutCancel(c.Context()), s.chainDeadline(c))
+}
+
+// chainRemaining 은 요청 예산의 남은 시간이다.
+func (s *server) chainRemaining(c fiber.Ctx) time.Duration { return time.Until(s.chainDeadline(c)) }

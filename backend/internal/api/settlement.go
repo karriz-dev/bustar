@@ -233,10 +233,15 @@ func (s *server) readHolders(c fiber.Ctx, mint string) (*chain.Holders, error) {
 	if !s.Chain.Configured() {
 		return nil, errChainDown
 	}
-	ctx, cancel := context.WithTimeout(c.Context(), 30*time.Second)
+	bctx, bcancel := s.chainCtx(c)
+	defer bcancel()
+	ctx, cancel := context.WithTimeout(bctx, 30*time.Second)
 	defer cancel()
 	status, raw, err := s.Chain.Get(ctx, "/v1/securities/"+url.PathEscape(mint)+"/holders")
 	if err != nil {
+		if errors.Is(bctx.Err(), context.DeadlineExceeded) {
+			return nil, errChainTimeout
+		}
 		return nil, errChainDown
 	}
 	var h chain.Holders
@@ -305,6 +310,12 @@ func (s *server) distributeEvent(c fiber.Ctx) error {
 	case herr != nil && (req.ReplayScene == "" || !s.Config.Demo):
 		return herr
 	case herr != nil: // 게이트웨이가 막힘 — 대체 기록만(라이브 쓰기를 하지 않는다)
+		pres, pop, perr := s.runChain(c, chainCall{ev: ev, operation: "burn", path: chain.PathBurns, key: "bustar.preburn.replay." + mint,
+			mint: mint, wallet: issuerWallet, body: chain.BurnRequest{Mint: mint}, replayScene: preBurnScene, replayOnly: true})
+		if perr == nil {
+			r := chainResult(pres, pop)
+			preBurn = &r
+		}
 		call.replayOnly, call.key = true, "bustar.dist.replay."+mint
 		call.body = chain.DistributionRequest{Mint: mint, TotalAmount: "0", Funding: "mint", PayBatchSize: 1}
 	default:
@@ -327,7 +338,8 @@ func (s *server) distributeEvent(c fiber.Ctx) error {
 				return err
 			}
 			res, op, err := s.runChain(c, chainCall{ev: ev, operation: "burn", path: chain.PathBurns, key: key, mint: mint,
-				wallet: issuerWallet, body: chain.BurnRequest{Mint: mint, Burns: []chain.BurnItem{{Wallet: issuerWallet, Amount: issuerBal}}}})
+				wallet: issuerWallet, body: chain.BurnRequest{Mint: mint, Burns: []chain.BurnItem{{Wallet: issuerWallet, Amount: issuerBal}}},
+				replayScene: replayIf(req.ReplayScene != "", preBurnScene)})
 			if err != nil {
 				return err
 			}
@@ -427,9 +439,11 @@ func (s *server) closeEvent(c fiber.Ctx) error {
 	}
 	sup := supplyFromBurn(res.Burn, mint, op.Source)
 	if op.OK && op.Source == "live" {
-		ctx, cancel := context.WithTimeout(c.Context(), 30*time.Second)
+		bctx, bcancel := s.chainCtx(c)
+		ctx, cancel := context.WithTimeout(bctx, 30*time.Second)
 		status, raw, gerr := s.Chain.Get(ctx, "/v1/securities/"+url.PathEscape(mint)+"/supply")
 		cancel()
+		bcancel()
 		var g chain.Supply
 		if gerr == nil && status == http.StatusOK && json.Unmarshal(raw, &g) == nil && g.OK {
 			sup = supplyDTO{Mint: mint, Supply: g.Supply, ExplorerURL: mintExplorer(mint), Source: "live"}
@@ -536,4 +550,12 @@ func toPublicSettlement(st *store.Settlement) *publicSettlementDTO {
 		OperatingProfit: d.OperatingProfit, Zone: d.Zone,
 		Investor: publicInvestorDTO{Principal: d.Investor.Principal, Profit: d.Investor.Profit, Payout: d.Investor.Payout,
 			Return: d.Investor.Return, PerUnitPayout: d.Investor.PerUnitPayout}}
+}
+
+// replayIf 는 cond 일 때만 장면 이름을 준다.
+func replayIf(cond bool, scene string) string {
+	if cond {
+		return scene
+	}
+	return ""
 }

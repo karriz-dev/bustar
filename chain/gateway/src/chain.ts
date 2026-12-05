@@ -147,9 +147,16 @@ export type TokenAccountView = {
 /** 토큰 계정 여러 개를 한 번에(getMultipleParsedAccounts). */
 export async function readTokenAccounts(conn: Connection, accounts: PublicKey[]): Promise<{ slot: number; views: TokenAccountView[] }> {
   if (accounts.length === 0) return { slot: 0, views: [] };
-  const res = await conn.getMultipleParsedAccounts(accounts, { commitment: 'confirmed' });
+  // getMultipleAccounts 는 한 번에 100개까지 — 나눠 읽는다(사용자 지갑이 늘면 화이트리스트가 100 을 넘을 수 있다).
+  const values: Awaited<ReturnType<Connection['getMultipleParsedAccounts']>>['value'] = [];
+  let slot = 0;
+  for (let i = 0; i < accounts.length; i += 100) {
+    const res = await conn.getMultipleParsedAccounts(accounts.slice(i, i + 100), { commitment: 'confirmed' });
+    values.push(...res.value);
+    slot = Math.max(slot, res.context.slot);
+  }
   const views = accounts.map((pk, i) => {
-    const acc = res.value[i];
+    const acc = values[i];
     const data = acc?.data as ParsedAccountData | Buffer | undefined;
     if (!acc || !data || !('parsed' in data)) {
       return { tokenAccount: pk.toBase58(), exists: !!acc, owner: null, balance: null, state: null };
@@ -160,7 +167,7 @@ export async function readTokenAccounts(conn: Connection, accounts: PublicKey[])
       state: info.state === 'frozen' ? 'frozen' as const : 'initialized' as const,
     };
   });
-  return { slot: res.context.slot, views };
+  return { slot, views };
 }
 
 export const tokenAccountOf = (mint: PublicKey, owner: PublicKey) => ata(mint, owner);

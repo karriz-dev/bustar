@@ -24,6 +24,7 @@ type Config struct {
 	ChainURL       string
 	ChainToken     string        // 비밀 — 출력 금지(게이트웨이 내부 토큰, Authorization: Bearer)
 	ChainTimeout   time.Duration // 게이트웨이 HTTP 한 번의 시간 제한(chain-api.md §3.1: 120초 이상)
+	ChainBudget    time.Duration // 한 HTTP 요청 안의 체인 대기 총합(재시도 포함) — Cloudflare 엣지 125초 아래로
 	CORSOrigins    []string
 	LoginPerMinute int
 	Version        string
@@ -34,6 +35,21 @@ type Config struct {
 	PublicPerMinute int // 공개 읽기(로그인 없음) IP 당 분당 횟수
 
 	AI AIConfig
+
+	Investor InvestorConfig
+}
+
+// InvestorConfig 는 투자자 M4(D-30) 설정이다 — Google 로그인 · 수탁 지갑 · 공개 데모의 상한(SOL 이 빠지지 않게).
+type InvestorConfig struct {
+	GoogleClientID      string // 공개 값(Google OAuth 클라이언트 ID). 비면 Google 로그인 꺼짐
+	GoogleJWKSURL       string // Google 공개키(JWKS) 주소 — 시험에서 바꾼다
+	SignupPerMinute     int    // /auth/google IP 당 분당
+	SignupDailyLimit    int    // 하루(KST) 새 Google 계정 상한(0 = 없음)
+	WalletDailyLimit    int    // 하루(KST) 수탁 지갑 생성 상한(게이트웨이와 같게 0 = 만들지 않음)
+	BookingPerMinute    int    // /public/bookings IP 당 분당
+	UserTransferDaily   int    // 계정당 하루 /me/transfers 상한(0 = 없음)
+	GlobalTransferDaily int    // 전체 하루 /me/transfers 상한(0 = 없음)
+	ShareBaseURL        string // 공유 링크 앞부분(투자자 앱 주소)
 }
 
 // AIConfig 는 STAR Agent(Claude) 설정이다. 키는 Config.AnthropicKey.
@@ -71,11 +87,23 @@ func Load() (Config, error) {
 		ChainURL:        env("BUSTAR_CHAIN_URL", "http://bustar-chain:8090"),
 		ChainToken:      strings.TrimSpace(os.Getenv("BUSTAR_CHAIN_TOKEN")),
 		ChainTimeout:    durationEnv("BUSTAR_CHAIN_TIMEOUT", 150*time.Second),
+		ChainBudget:     durationEnv("BUSTAR_CHAIN_REQUEST_BUDGET", 100*time.Second),
 		CORSOrigins:     listEnv("BUSTAR_CORS_ORIGINS", []string{"http://localhost:3061", "http://localhost:3062", "https://bustar.carl-lee.dev", "https://bustar-admin.carl-lee.dev"}),
 		LoginPerMinute:  intEnv("BUSTAR_LOGIN_PER_MINUTE", 20),
 		Version:         env("BUSTAR_VERSION", "dev"),
 		TrustedProxies:  listEnv("BUSTAR_TRUSTED_PROXIES", []string{"127.0.0.0/8", "::1/128"}),
 		PublicPerMinute: intEnv("BUSTAR_PUBLIC_PER_MINUTE", 300),
+		Investor: InvestorConfig{
+			GoogleClientID:      strings.TrimSpace(os.Getenv("GOOGLE_CLIENT_ID")),
+			GoogleJWKSURL:       env("BUSTAR_GOOGLE_JWKS_URL", "https://www.googleapis.com/oauth2/v3/certs"),
+			SignupPerMinute:     intEnv("BUSTAR_SIGNUP_PER_MINUTE", 10),
+			SignupDailyLimit:    capEnv("BUSTAR_SIGNUP_DAILY_LIMIT", 200),
+			WalletDailyLimit:    capEnv("BUSTAR_WALLET_DAILY_LIMIT", 30),
+			BookingPerMinute:    intEnv("BUSTAR_BOOKING_PER_MINUTE", 20),
+			UserTransferDaily:   capEnv("BUSTAR_USER_TRANSFER_DAILY_LIMIT", 20),
+			GlobalTransferDaily: capEnv("BUSTAR_TRANSFER_DAILY_LIMIT", 300),
+			ShareBaseURL:        strings.TrimRight(env("BUSTAR_SHARE_BASE_URL", "https://bustar.carl-lee.dev"), "/"),
+		},
 		AI: AIConfig{
 			BaseURL:      env("BUSTAR_AI_BASE_URL", "https://api.anthropic.com"),
 			Effort:       env("BUSTAR_AI_EFFORT", "low"),
@@ -131,7 +159,13 @@ func (c Config) Summary() map[string]any {
 			"userDaily": c.AI.UserDaily, "globalDaily": c.AI.GlobalDaily, "cacheOnly": c.AI.CacheOnly,
 			"callTimeout": c.AI.CallTimeout.String(), "totalTimeout": c.AI.TotalTimeout.String(),
 		},
-		"chain":           map[string]any{"url": c.ChainURL, "configured": c.ChainToken != "", "timeout": c.ChainTimeout.String()},
+		"chain": map[string]any{"url": c.ChainURL, "configured": c.ChainToken != "", "timeout": c.ChainTimeout.String(),
+			"requestBudget": c.ChainBudget.String()},
+		"investor": map[string]any{
+			"google": c.Investor.GoogleClientID != "", "signupDaily": c.Investor.SignupDailyLimit,
+			"walletDaily": c.Investor.WalletDailyLimit, "userTransferDaily": c.Investor.UserTransferDaily,
+			"transferDaily": c.Investor.GlobalTransferDaily,
+		},
 		"corsOrigins":     c.CORSOrigins,
 		"loginPerMinute":  c.LoginPerMinute,
 		"publicPerMinute": c.PublicPerMinute,
@@ -175,6 +209,19 @@ func limitEnv(k string) int {
 		return 0
 	}
 	return v
+}
+
+// capEnv 는 하루 상한을 읽는다. 비었거나 숫자가 아니면 def, "0" 이면 0 = 상한 없음.
+func capEnv(k string, def int) int {
+	v := strings.TrimSpace(os.Getenv(k))
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
 }
 
 func durationEnv(k string, def time.Duration) time.Duration {

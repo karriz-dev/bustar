@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -378,4 +379,238 @@ func TruncateBytes(s string, n int) string {
 		n--
 	}
 	return s[:n]
+}
+
+// ── 수탁형 지갑(D-30, chain-api.md §3.12 · §3.5) ─────────────────────────
+//
+// 게이트웨이가 키쌍을 만들고 ed25519 시드를 AES-256-GCM 으로 싸서 준다(열쇠는 게이트웨이에만, AAD 에 walletRef ·
+// publicKey). 백엔드는 암호문을 DB 에 두기만 하고 풀 수 없다. 암호문은 기록(chain_ops) · 로그 · 응답에 싣지 않는다 —
+// 이 파일의 함수는 응답 원문을 돌려주지 않는다.
+
+// 지갑 주소.
+const (
+	PathWallets        = "/v1/wallets"
+	PathTransfersBatch = "/v1/transfers/batch"
+)
+
+// NewWallet 은 게이트웨이가 만든 지갑이다. String 은 암호문을 가린다.
+type NewWallet struct {
+	WalletRef       string
+	PublicKey       string
+	EncryptedSecret string
+	KeyVersion      string
+	Alg             string
+	Repeated        bool
+}
+
+func (w NewWallet) String() string { return "NewWallet{" + w.PublicKey + ", secret:redacted}" }
+
+// GatewayError 는 게이트웨이가 쓰기 · 읽기를 거절한 응답(4xx · 5xx)이다 — 원문 없이 상태 · 오류만.
+type GatewayError struct {
+	Status int
+	Err    Error
+}
+
+func (e *GatewayError) Error() string {
+	return fmt.Sprintf("chain: 게이트웨이 %d %s", e.Status, e.Err.Code)
+}
+
+// textOf 는 JSON 문자열 · 숫자를 문자열로 읽는다(keyVersion · 수량이 숫자일 수도 문자열일 수도 있다).
+func textOf(raw json.RawMessage) string {
+	if len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return s
+	}
+	return strings.TrimSpace(string(raw))
+}
+
+func gatewayErr(res *Result) *GatewayError {
+	e := Error{Layer: "gateway", Code: fmt.Sprintf("HTTP_%d", res.HTTPStatus)}
+	if res.Error != nil {
+		e = *res.Error
+		e.Details = nil // details 에 무엇이 들었든 들고 다니지 않는다(공개키뿐이지만)
+	}
+	return &GatewayError{Status: res.HTTPStatus, Err: e}
+}
+
+// CreateWallet 은 POST /v1/wallets { walletRef } 이다(mint 는 주지 않는다 — 토큰 계정은 첫 KYC 승인이 만든다).
+// 200 이면 wallet 전체를 돌려준다(부르는 쪽이 그대로 PG 에 저장). 게이트웨이가 거절하면 *GatewayError
+// (429 WALLET_DAILY_LIMIT · 409 WALLET_SECRET_NOT_RETAINED · WALLET_REF_EXISTS · 503 WALLET_KEY_UNAVAILABLE …),
+// 닿지 못하면 ErrUnreachable.
+func (c *Client) CreateWallet(ctx context.Context, key, walletRef string) (*NewWallet, error) {
+	res, err := c.Write(ctx, PathWallets, key, map[string]string{"walletRef": walletRef})
+	if res != nil {
+		defer func() { res.Raw = nil }() // 암호문이 든 원문은 들고 다니지 않는다
+	}
+	if err != nil {
+		return nil, err
+	}
+	if res.HTTPStatus != http.StatusOK {
+		return nil, gatewayErr(res)
+	}
+	var body struct {
+		Wallet *struct {
+			WalletRef       string          `json:"walletRef"`
+			PublicKey       string          `json:"publicKey"`
+			EncryptedSecret string          `json:"encryptedSecret"`
+			KeyVersion      json.RawMessage `json:"keyVersion"`
+			Alg             string          `json:"alg"`
+		} `json:"wallet"`
+	}
+	bad := &GatewayError{Status: res.HTTPStatus, Err: Error{Layer: "gateway", Code: "BAD_RESPONSE", Message: "지갑 응답에 빠진 칸"}}
+	if json.Unmarshal(res.Raw, &body) != nil || body.Wallet == nil {
+		return nil, bad
+	}
+	f := body.Wallet
+	w := &NewWallet{WalletRef: f.WalletRef, PublicKey: f.PublicKey, EncryptedSecret: f.EncryptedSecret,
+		KeyVersion: textOf(f.KeyVersion), Alg: f.Alg}
+	if w.WalletRef == "" {
+		w.WalletRef = walletRef
+	}
+	if res.Idempotency != nil {
+		w.Repeated = res.Idempotency.Repeated
+	}
+	if w.PublicKey == "" || w.EncryptedSecret == "" || w.KeyVersion == "" || w.WalletRef != walletRef {
+		return nil, bad
+	}
+	if w.Alg == "" {
+		w.Alg = "AES-256-GCM"
+	}
+	return w, nil
+}
+
+// SecurityBalance 는 지갑의 종목 토큰 한 줄이다(§3.5 GET /v1/wallets/{publicKey}).
+type SecurityBalance struct {
+	Mint               string
+	Symbol             string
+	Balance            int64
+	TokenAccountExists bool
+	AccountState       string // initialized · frozen · ""(계정 없음)
+	Frozen             bool
+	Whitelisted        bool
+}
+
+// WalletBalances 는 지갑 잔고 읽기 결과다(체인에서 읽음 — source 는 늘 live).
+type WalletBalances struct {
+	PublicKey  string
+	Kind       string // demo · user · external
+	Securities []SecurityBalance
+	PayoutMint string
+	Payout     int64 // vKRW(1 = 1원, 가상)
+	AsOf       string
+	Slot       int64
+	Stale      bool // 공용 RPC 가 막혀 2분 안의 마지막 값
+}
+
+// Of 는 mint 의 잔고 줄이다.
+func (b *WalletBalances) Of(mint string) (SecurityBalance, bool) {
+	if b == nil {
+		return SecurityBalance{}, false
+	}
+	for _, t := range b.Securities {
+		if t.Mint == mint {
+			return t, true
+		}
+	}
+	return SecurityBalance{}, false
+}
+
+func intOf(raw json.RawMessage) int64 {
+	n, _ := strconv.ParseInt(textOf(raw), 10, 64)
+	return n
+}
+
+// Balances 는 GET /v1/wallets/{publicKey}?mint=… — 지갑의 종목 토큰 · vKRW(체인에서 읽음, 게이트웨이 5초 캐시).
+// mints 를 주면 그 종목만(토큰 계정이 없어도 줄이 온다).
+func (c *Client) Balances(ctx context.Context, publicKey string, mints []string) (*WalletBalances, error) {
+	path := PathWallets + "/" + url.PathEscape(publicKey)
+	if len(mints) > 0 {
+		path += "?mint=" + url.QueryEscape(strings.Join(mints[:min(len(mints), 20)], ","))
+	}
+	status, raw, err := c.Get(ctx, path)
+	if err != nil {
+		return nil, err
+	}
+	var body struct {
+		OK     bool   `json:"ok"`
+		Error  *Error `json:"error"`
+		Wallet struct {
+			PublicKey string `json:"publicKey"`
+			Kind      string `json:"kind"`
+		} `json:"wallet"`
+		Securities []struct {
+			Mint               string          `json:"mint"`
+			Symbol             string          `json:"symbol"`
+			Balance            json.RawMessage `json:"balance"`
+			TokenAccountExists bool            `json:"tokenAccountExists"`
+			AccountState       *string         `json:"accountState"`
+			Frozen             bool            `json:"frozen"`
+			Whitelisted        bool            `json:"whitelisted"`
+		} `json:"securities"`
+		Payout *struct {
+			Mint    string          `json:"mint"`
+			Balance json.RawMessage `json:"balance"`
+		} `json:"payout"`
+		AsOf *struct {
+			Slot int64  `json:"slot"`
+			At   string `json:"at"`
+		} `json:"asOf"`
+		Cache *struct {
+			Stale bool `json:"stale"`
+		} `json:"cache"`
+	}
+	if jerr := json.Unmarshal(raw, &body); status != http.StatusOK || jerr != nil || !body.OK {
+		e := Error{Layer: "gateway", Code: fmt.Sprintf("HTTP_%d", status)}
+		if body.Error != nil {
+			e = *body.Error
+			e.Details = nil
+		}
+		return nil, &GatewayError{Status: status, Err: e}
+	}
+	out := &WalletBalances{PublicKey: publicKey, Kind: body.Wallet.Kind}
+	for _, r := range body.Securities {
+		sb := SecurityBalance{Mint: r.Mint, Symbol: r.Symbol, Balance: intOf(r.Balance), TokenAccountExists: r.TokenAccountExists,
+			Frozen: r.Frozen, Whitelisted: r.Whitelisted}
+		if r.AccountState != nil {
+			sb.AccountState = *r.AccountState
+		}
+		out.Securities = append(out.Securities, sb)
+	}
+	if body.Payout != nil {
+		out.PayoutMint, out.Payout = body.Payout.Mint, intOf(body.Payout.Balance)
+	}
+	if body.AsOf != nil {
+		out.AsOf, out.Slot = body.AsOf.At, body.AsOf.Slot
+	}
+	if body.Cache != nil {
+		out.Stale = body.Cache.Stale
+	}
+	return out, nil
+}
+
+// Signer 는 사용자 서명 전송에 넘기는 수탁 지갑 묶음이다(§3.5 POST /v1/transfers 의 signer — 게이트웨이만 풀 수
+// 있다). String 은 가린다.
+type Signer struct {
+	WalletRef       string `json:"walletRef"`
+	PublicKey       string `json:"publicKey"`
+	EncryptedSecret string `json:"encryptedSecret"`
+	KeyVersion      int    `json:"keyVersion"`
+}
+
+func (p Signer) String() string { return "Signer{" + p.PublicKey + ", secret:redacted}" }
+
+// SignedTransferRequest 는 수탁 지갑(사용자)이 보내는 전송 본문이다 — TransferRequest + signer.
+type SignedTransferRequest struct {
+	TransferRequest
+	Signer Signer `json:"signer"`
+}
+
+// Redacted 는 기록(chain_ops.request)용 본문이다 — 암호문을 뺀다.
+func (r SignedTransferRequest) Redacted() map[string]any {
+	return map[string]any{"mint": r.Mint, "from": r.From, "to": r.To, "amount": r.Amount,
+		"createRecipientAccount": r.CreateRecipientAccount,
+		"signer":                 map[string]any{"walletRef": r.Signer.WalletRef, "publicKey": r.Signer.PublicKey, "keyVersion": r.Signer.KeyVersion, "encryptedSecret": "redacted"}}
 }

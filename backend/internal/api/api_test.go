@@ -52,7 +52,7 @@ func (a *testApp) do(method, path, body, token string) (int, map[string]any, htt
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := a.app.Test(req)
+	resp, err := a.app.Test(req, fiber.TestConfig{Timeout: 10 * time.Second, FailOnTimeout: true})
 	if err != nil {
 		a.t.Fatalf("%s %s: %v", method, path, err)
 	}

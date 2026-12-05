@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
@@ -47,7 +48,30 @@ var (
 		Details: map[string]any{"disclosed": false, "notice": noticeBeforeApproval, "reason": "before_approval"}}
 	errFilingNotFound = newErr(http.StatusNotFound, "FILING_NOT_FOUND", "아직 신고서 초안이 없습니다.")
 	errChainDown      = newErr(http.StatusServiceUnavailable, "CHAIN_UNAVAILABLE", "체인 게이트웨이에 닿지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+	errChainTimeout   = newErr(http.StatusGatewayTimeout, "CHAIN_TIMEOUT", "체인 응답을 제한 시간 안에 받지 못했습니다. 상태를 다시 읽어 확인해 주세요(다시 눌러도 두 번 실행되지 않습니다).")
+
+	// 투자자 M4(api.md §5.3)
+	errGoogleOff        = newErr(http.StatusServiceUnavailable, "GOOGLE_NOT_CONFIGURED", "Google 로그인이 아직 설정되지 않았습니다. 데모 투자자로 둘러보세요.")
+	errGoogleDown       = newErr(http.StatusServiceUnavailable, "GOOGLE_UNAVAILABLE", "Google 공개키를 받지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
+	errGoogleInvalid    = newErr(http.StatusUnauthorized, "GOOGLE_TOKEN_INVALID", "Google 로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.")
+	errGoogleUnverified = newErr(http.StatusForbidden, "GOOGLE_EMAIL_UNVERIFIED", "Google 에서 이메일을 확인한 계정만 가입할 수 있습니다.")
+	errKYCRequired      = newErr(http.StatusForbidden, "KYC_REQUIRED", "KYC 를 마친 투자자만 할 수 있습니다(데모 KYC).")
+	errKYCLocked        = newErr(http.StatusConflict, "KYC_LOCKED", "이 데모 계정은 비인가 투자자로 고정되어 있어 KYC 를 신청할 수 없습니다.")
+	errWalletPending    = &Error{Status: http.StatusConflict, Code: "WALLET_PENDING", Message: "지갑이 아직 준비되지 않았습니다. 지갑 만들기를 다시 시도해 주세요.",
+		Details: map[string]any{"retryPath": "/api/v1/me/wallet"}}
+	errSubscriptionClosed = newErr(http.StatusConflict, "SUBSCRIPTION_CLOSED", "배정 요청 뒤라 청약을 받지 않습니다.")
+	errAllocNotConfirmed  = newErr(http.StatusConflict, "ALLOCATION_NOT_CONFIRMED", "배정이 확정(Checker 승인)된 뒤에 발행할 수 있습니다.")
+	errUserNotFound       = newErr(http.StatusNotFound, "USER_NOT_FOUND", "계정을 찾을 수 없습니다.")
 )
+
+// limitErr 는 하루 상한 429 다(머리 Retry-After 는 처리기가 단다).
+func limitErr(code, msg string, limit int, resetAt time.Time, scope string) *Error {
+	d := map[string]any{"limit": limit, "resetAt": resetAt.UTC()}
+	if scope != "" {
+		d["scope"] = scope
+	}
+	return &Error{Status: http.StatusTooManyRequests, Code: code, Message: msg, Details: d}
+}
 
 // stateConflict 는 전이 표 밖의 일(체인 작업 등)이 지금 상태에서 안 될 때의 409 다(§1.5 STATE_CONFLICT 꼴).
 func stateConflict(status domain.Status, action, msg string) *Error {

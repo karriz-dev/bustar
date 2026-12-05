@@ -192,7 +192,7 @@ type addedBatchDTO struct {
 	Entries []ledgerDTO `json:"entries"`
 }
 
-// salesBatch 는 POST /api/v1/events/:id/sales/batch — 가상 판매 배치(운영자). 발행 · 청약 상태면 청약 · 배정 → 운영
+// salesBatch 는 POST /api/v1/events/:id/sales/batch — 가상 판매 배치(운영자). 발행 상태면 발행 → 운영
 // 전이를 같은 트랜잭션에서 기록한다(배정은 시드 · 모의).
 func (s *server) salesBatch(c fiber.Ctx) error {
 	ev, err := s.loadEvent(c)
@@ -213,7 +213,7 @@ func (s *server) salesBatch(c fiber.Ctx) error {
 		return validationErr([]score.FieldError{{Field: "batches", Message: "batches 는 1~4 로 적어 주세요."}})
 	}
 	if st := domain.Status(ev.Status); !domain.SalesOpen(st) {
-		return stateConflict(st, "sales_batch", "가상 판매 배치는 발행 뒤(발행 · 청약 · 운영 상태)에만 돌립니다. 지금 상태: "+st.Label()+".")
+		return stateConflict(st, "sales_batch", "가상 판매 배치는 발행 뒤(발행 · 운영 상태)에만 돌립니다. 지금 상태: "+st.Label()+".")
 	}
 	out, added, err := s.Store.AppendSales(c.Context(), ev.ID, PrincipalFrom(c).UserID,
 		func(e *store.Event, existing []store.SalesEntry) ([]store.SalesEntry, error) {

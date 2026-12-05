@@ -1,32 +1,31 @@
 import {
-  Alert,
   AppHeader,
   Badge,
-  BottomSheet,
   Button,
   ButtonLink,
   Card,
   CardHeader,
   ChainAddress,
-  Checkbox,
   DataNotice,
   DdayBadge,
   EventCover,
-  Field,
   FlagBadge,
   formatPercent,
   formatWon,
+  HoldingRow,
   IconButton,
-  Input,
   ProgressBar,
   type RiskDisclosureState,
   RiskSummary,
   SceneBadge,
+  ShareLinkCard,
   StatTile,
+  SubscriptionCard,
+  SubscriptionSheet,
 } from "@bustar/ui";
 import { ChevronRight, Gift, Megaphone, Share2, ShieldAlert } from "lucide-react";
 import { useState } from "react";
-import { demoChain, wave27 } from "../data/wave27";
+import { investor, wave27 } from "../data/wave27";
 
 const lossMarkers = [
   {
@@ -45,15 +44,18 @@ const lossMarkers = [
 export function InvestorWave27({
   framed = false,
   riskState = "disclosed",
+  sheet: initialSheet = "none",
 }: {
   framed?: boolean;
   riskState?: RiskDisclosureState;
+  /** 청약 시트(design.md 12.9): form · applied(청약 접수 결과) */
+  sheet?: "none" | "form" | "applied";
 }) {
   const pending = riskState === "pending";
-  const [sheet, setSheet] = useState(false);
-  const [qty, setQty] = useState("10");
+  const [sheet, setSheet] = useState(initialSheet !== "none");
+  const [qty, setQty] = useState(initialSheet === "none" ? "" : "52");
   const [ack, setAck] = useState(false);
-  const n = Number(qty) || 0;
+  const applied = initialSheet === "applied";
   return (
     <div className="mx-auto min-h-dvh max-w-app bg-bg">
       <AppHeader
@@ -178,34 +180,35 @@ export function InvestorWave27({
           </Card>
         </section>
 
-        {/* 8. 공연 알리기 */}
+        {/* 8. 공연 알리기 — 공유 링크(12.13) */}
         <section className="px-4">
-          <Card>
-            <CardHeader title="공연 알리기" level={2} />
-            <Button variant="secondary" block iconStart={<Share2 />}>
-              친구에게 공연 알리기
-            </Button>
-            <p className="m-0 mt-2 text-xs text-fg-body">
-              공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다.
-            </p>
-          </Card>
+          <ShareLinkCard url={investor.shareUrl} onShare={() => {}} />
         </section>
 
         {/* 9. 내 보유 — 발행 뒤에만(승인 전에는 보유가 없다) */}
         {!pending && (
           <section className="px-4">
             <Card>
-              <CardHeader title="내 보유" level={2} />
-              <p className="m-0 text-h2 font-bold tabular-nums text-fg">
-                {wave27.holding.shares}주{" "}
-                <span className="text-sm font-semibold text-fg-body">· 40만 원</span>
-              </p>
+              <CardHeader title="내 보유" level={2} className="mb-0" />
+              <HoldingRow
+                name={wave27.code}
+                units={wave27.holding.shares}
+                amount={wave27.holding.value}
+                frozen={false}
+                whitelisted
+                evidence={{
+                  signature: investor.sigToken,
+                  explorerUrl: investor.explorer,
+                  label: "배정분 받은 서명",
+                }}
+              />
               <ChainAddress
                 className="mt-2"
                 label="내 지갑"
-                address={demoChain.wallet}
-                explorerUrl={demoChain.explorer}
+                address={investor.wallet}
+                explorerUrl={investor.explorer}
                 network="devnet"
+                copySize="md"
               />
               <p className="m-0 mt-2 text-xs text-fg-muted">
                 권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다.
@@ -251,37 +254,46 @@ export function InvestorWave27({
         )}
       </div>
 
-      <BottomSheet
+      <SubscriptionSheet
         open={sheet}
         onClose={() => setSheet(false)}
-        title="청약 수량"
-        description={`${wave27.code} · 1주 1만 원`}
-        footer={
-          <Button block size="lg" disabled={!ack || n <= 0}>
-            {n > 0 ? `${formatWon(n * wave27.unitPrice, { style: "exact" })} 청약하기` : "청약하기"}
-          </Button>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          <Field label="청약 수량" hint="1주 단위 · 배정은 모집이 끝난 뒤 정해집니다">
-            <Input
-              inputMode="numeric"
-              value={qty}
-              onChange={(e) => setQty(e.currentTarget.value)}
-              suffix="주"
+        eventName={wave27.title}
+        eventCode={wave27.code}
+        unitPrice={wave27.unitPrice}
+        units={qty}
+        onUnitsChange={setQty}
+        max={wave27.shares}
+        limitWon={investor.limitWon}
+        acknowledged={ack}
+        onAcknowledgedChange={setAck}
+        lossStartText="판매율이 37.5% 아래로 떨어지면 발행인 후순위 2억 원이 모두 쓰이고 원금 손실이 시작됩니다."
+        onSubmit={() => {}}
+        result={
+          applied ? (
+            <SubscriptionCard
+              eventName={wave27.title}
+              eventCode={wave27.code}
+              status="applied"
+              units={investor.subscription.units}
+              amount={investor.subscription.amount}
+              custody={{ label: "데모 신탁(모의 연동)", deposited: investor.subscription.amount }}
+              appliedAt={investor.subscription.appliedAt}
             />
-          </Field>
-          <Alert variant="regulatory" title="원금이 보장되지 않습니다">
-            <p>판매율이 37.5% 아래로 떨어지면 원금 손실이 시작됩니다.</p>
-          </Alert>
-          <Checkbox
-            checked={ack}
-            onCheckedChange={setAck}
-            label="투자 위험과 원금 비보장을 확인했습니다"
-            description="확인해야 청약할 수 있습니다"
-          />
-        </div>
-      </BottomSheet>
+          ) : undefined
+        }
+        resultActions={
+          applied ? (
+            <ButtonLink
+              href="?screen=investor-portfolio&step=applied"
+              variant="secondary"
+              size="lg"
+              block
+            >
+              내 투자에서 보기
+            </ButtonLink>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

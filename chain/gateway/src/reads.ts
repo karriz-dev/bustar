@@ -11,6 +11,7 @@ import { VERSION, type Wallets, rpcLabel } from './config.ts';
 import { distributionView } from './settle.ts';
 import { GatewayError } from './runner.ts';
 import type { SecurityRec, Store } from './store.ts';
+import * as vault from './vault.ts';
 
 const KNOWN_MINTS = new URL('../known-mints.json', import.meta.url).pathname;
 const REPLAYS = new URL('../replays.json', import.meta.url).pathname;
@@ -23,7 +24,7 @@ let genesisCache: string | null = null;
 /** GET /v1/status — 지갑 잔액 · 프로그램 · Config · RPC. 공용 RPC 를 아끼려고 10초 동안 같은 값을 돌려준다. */
 export async function status(conn: Connection, hook: HookClient, wallets: Wallets, store: Store, queueDepth: () => number) {
   if (statusCache && Date.now() - statusCache.at < 10_000) {
-    return { ...statusCache.body, cachedAt: new Date(statusCache.at).toISOString(), gateway: gatewayInfo(queueDepth) };
+    return { ...statusCache.body, cachedAt: new Date(statusCache.at).toISOString(), walletVault: walletVault(store), gateway: gatewayInfo(queueDepth) };
   }
   const t0 = Date.now();
   genesisCache ??= await conn.getGenesisHash();
@@ -92,7 +93,18 @@ export async function status(conn: Connection, hook: HookClient, wallets: Wallet
     checkedAt: new Date().toISOString(),
   };
   statusCache = { at: Date.now(), body };
-  return { ...body, cachedAt: null, gateway: gatewayInfo(queueDepth) };
+  return { ...body, cachedAt: null, walletVault: walletVault(store), gateway: gatewayInfo(queueDepth) };
+}
+
+/** 사용자 지갑(§3.12) — 열쇠가 있는지 · 하루 상한. 열쇠 값은 싣지 않는다(keyCheck 는 한 방향 8자). */
+function walletVault(store: Store) {
+  const v = vault.vaultInfo();
+  const issued = store.listIssuedWallets();
+  const day = vault.kstDay();
+  return {
+    configured: v.configured, alg: v.alg, keyVersion: v.keyVersion, keyCheck: v.keyCheck,
+    dailyLimit: vault.DAILY_LIMIT, issuedToday: issued.filter((w) => w.day === day).length, issuedTotal: issued.length, resetsAt: vault.resetsAt(),
+  };
 }
 
 function gatewayInfo(queueDepth: () => number) {

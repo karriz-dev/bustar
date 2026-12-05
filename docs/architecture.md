@@ -74,6 +74,8 @@
 | `ANTHROPIC_API_KEY` | `deploy/dev/ai.env`(600, git 제외 — 따로 둔 까닭: 사용자가 직접 편집) | 사용자 |
 | JWT 서명 열쇠 | `deploy/dev/.env` | bustar-backend 가 무작위 생성(출력하지 않음) |
 | 게이트웨이 전용 값(`BUSTAR_CHAIN_TOKEN` 사본 · `SOLANA_RPC_URL`) | `deploy/dev/chain.env`(600, git 제외 — bustar-chain 컨테이너는 이 파일만 받는다. 토큰을 바꾸면 `.env` 와 함께) | bustar-solanadev(2026-12-05 분리) |
+| 투자자 수탁형 지갑 비밀키(D-31) | PostgreSQL `custodial_wallets` 에 **AES-256-GCM 암호문**으로만. 암호화 열쇠 `BUSTAR_WALLET_ENCRYPTION_KEY` 는 `deploy/dev/chain.env`(게이트웨이만) — 백엔드 · DB 에 없음. 백업 NAS `wallet-backup-devnet/` | bustar-solanadev(열쇠 · 암호화) · bustar-backend(저장) |
+| `GOOGLE_CLIENT_ID`(공개 값) | `deploy/dev/.env` | 사용자(Google Cloud 콘솔에서 생성) |
 | devnet 지갑 키쌍 | `/root/.config/bustar/solana/*.json`(700/600, 저장소 밖) → bustar-chain 컨테이너에 읽기 전용으로 | bustar-solanadev 가 생성. **공개키만** 보고 |
 
 저장소에 `.env` · 키 파일을 넣지 않는다. 비밀값을 출력 · 로그 · 응답 · 보고에 적지 않는다.

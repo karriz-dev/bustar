@@ -105,7 +105,8 @@ export function AdReviewItem({
       )}
     >
       <code className="order-1 w-20 shrink-0 pt-0.5 font-mono text-xs text-fg-muted">{code}</code>
-      <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:flex-1">
+      {/* 문구 · 이유 · 고지는 둘째 줄 전체 폭(접수번호 칸만큼 들여쓰기) — 배지 줄이 고지 상자를 누르지 않게 */}
+      <div className="order-3 w-full min-w-0 sm:pl-23">
         <p className="m-0 text-sm text-fg">
           {quote ? <span>“{body}”</span> : body}
           {format && <span className="ml-1.5 text-xs text-fg-muted">{format}</span>}
@@ -122,7 +123,7 @@ export function AdReviewItem({
           </Alert>
         )}
       </div>
-      <div className="order-2 ml-auto flex shrink-0 flex-wrap items-center justify-end gap-2 sm:order-3">
+      <div className="order-2 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         {meta}
         {k ? (
           <Badge tone={k.tone} icon={<k.Icon />}>

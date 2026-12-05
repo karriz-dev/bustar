@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,8 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -30,9 +33,54 @@ const pgGatewayToken = "PG-TEST-CHAIN-TOKEN-0123456789"
 
 // fakeGateway 는 체인 게이트웨이(docs/chain-api.md §3)를 흉내 낸다 — devnet 을 부르지 않는다.
 type fakeGateway struct {
-	mu       sync.Mutex
-	calls    []string         // "path key"
-	balances map[string]int64 // 지갑 → 보유(mint 하나)
+	mu        sync.Mutex
+	calls     []string         // "path key"
+	balances  map[string]int64 // 지갑(이름 · 공개키) → 보유(mint 하나)
+	whitelist map[string]bool  // KYC 승인된 지갑
+	vkrw      map[string]int64 // 받은 분배(vKRW)
+	walletErr string           // 지갑 만들기를 이 코드로 실패시킨다(시험용)
+	delay     time.Duration    // 전송을 이만큼 늦춘다(예산 시험용)
+}
+
+// fakePub 은 walletRef 에서 만든 가짜 base58 공개키다.
+func fakePub(ref string) string {
+	const alpha = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+	h := sha256.Sum256([]byte(ref))
+	out := make([]byte, 44)
+	for i := range out {
+		out[i] = alpha[int(h[i%32]+byte(i))%len(alpha)]
+	}
+	return string(out)
+}
+
+func fakeSecret(ref string) string { return "ENC-SECRET-" + ref }
+
+// keys 는 보유 지갑을 정렬해 준다(데모 이름 먼저).
+func (g *fakeGateway) keys() []string {
+	var out []string
+	out = append(out, fakeWallets...)
+	var users []string
+	for k := range g.balances {
+		if !slices.Contains(fakeWallets, k) {
+			users = append(users, k)
+		}
+	}
+	sort.Strings(users)
+	return append(out, users...)
+}
+
+func labelJSON(k string) string {
+	if slices.Contains(fakeWallets, k) {
+		return fmt.Sprintf("%q", k)
+	}
+	return "null"
+}
+
+func walletOfKey(k string) string {
+	if slices.Contains(fakeWallets, k) {
+		return "W-" + k
+	}
+	return k
 }
 
 var fakeWallets = []string{"issuer", "investor-a", "investor-b", "investor-x"}
@@ -49,7 +97,15 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 	b, _ := io.ReadAll(r.Body)
 	g.mu.Lock()
 	g.calls = append(g.calls, r.URL.Path+" "+r.Header.Get("Idempotency-Key"))
+	delay := g.delay
 	g.mu.Unlock()
+	if delay > 0 && r.URL.Path == "/v1/transfers" {
+		select {
+		case <-time.After(delay):
+		case <-r.Context().Done():
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	if r.Header.Get("Authorization") != "Bearer "+pgGatewayToken && r.URL.Path != "/v1/health" {
 		w.WriteHeader(401)
@@ -64,11 +120,34 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 	if g.balances == nil {
 		g.balances = map[string]int64{}
 	}
+	if g.whitelist == nil {
+		g.whitelist, g.vkrw = map[string]bool{}, map[string]int64{}
+	}
+	if pk, ok := strings.CutPrefix(r.URL.Path, "/v1/wallets/"); ok && r.Method == http.MethodGet {
+		sec := "[]"
+		if _, has := g.balances[pk]; has || g.whitelist[pk] {
+			sec = fmt.Sprintf(`[{"mint":"FakeMint1111","symbol":"WAVE-27","balance":"%d","tokenAccountExists":true,"accountState":"initialized","frozen":false,"whitelisted":%t}]`,
+				g.balances[pk], g.whitelist[pk])
+		}
+		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","wallet":{"publicKey":%q,"kind":"user"},"securities":%s,"payout":{"mint":"VKRW1111","symbol":"vKRW","balance":"%d"},"asOf":{"slot":30,"at":"2026-12-06T01:00:00.000Z"},"cache":{"hit":false,"stale":false}}`,
+			pk, sec, g.vkrw[pk])
+		return
+	}
 	switch r.URL.Path {
+	case "/v1/wallets":
+		if g.walletErr != "" {
+			w.WriteHeader(429)
+			_, _ = fmt.Fprintf(w, `{"ok":false,"source":"live","error":{"layer":"gateway","code":%q,"message":"x"}}`, g.walletErr)
+			return
+		}
+		ref := body["walletRef"].(string)
+		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"wallet.create","wallet":{"walletRef":%q,"publicKey":%q,"explorerUrl":"x","custodial":true,"encryptedSecret":%q,"keyVersion":1,"alg":"AES-256-GCM"},"tokenAccount":null,"signature":null,%s}`,
+			ref, fakePub(ref), fakeSecret(ref), idem)
+		return
 	case "/v1/securities/FakeMint1111/holders":
 		var hs []string
-		for _, wl := range fakeWallets {
-			hs = append(hs, fmt.Sprintf(`{"label":%q,"wallet":"W-%s","balance":"%d"}`, wl, wl, g.balances[wl]))
+		for _, wl := range g.keys() {
+			hs = append(hs, fmt.Sprintf(`{"label":%s,"wallet":%q,"balance":"%d"}`, labelJSON(wl), walletOfKey(wl), g.balances[wl]))
 		}
 		_, _ = fmt.Fprintf(w, `{"ok":true,"mint":"FakeMint1111","supply":"%d","holders":[%s]}`, g.supply(), strings.Join(hs, ","))
 		return
@@ -86,7 +165,7 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 				hs = append(hs, fmt.Sprintf(`{"label":%q,"amount":"%d","signature":"SigBurnP"}`, wl, amt))
 			}
 		} else {
-			for _, wl := range fakeWallets {
+			for _, wl := range g.keys() {
 				if g.balances[wl] > 0 {
 					hs = append(hs, fmt.Sprintf(`{"label":%q,"amount":"%d","signature":"SigBurnA"}`, wl, g.balances[wl]))
 					g.balances[wl] = 0
@@ -102,11 +181,12 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 		sup := g.supply()
 		var hs []string
 		var paid int64
-		for _, wl := range fakeWallets {
+		for _, wl := range g.keys() {
 			if b := g.balances[wl]; b > 0 {
 				amt := total * b / sup
 				paid += amt
-				hs = append(hs, fmt.Sprintf(`{"label":%q,"wallet":"W-%s","balance":"%d","amount":"%d","signature":"SigPay-%s","explorerUrl":"x"}`, wl, wl, b, amt, wl))
+				g.vkrw[wl] += amt
+				hs = append(hs, fmt.Sprintf(`{"label":%s,"wallet":%q,"balance":"%d","amount":"%d","signature":"SigPay-%s","explorerUrl":"x"}`, labelJSON(wl), walletOfKey(wl), b, amt, wl))
 			}
 		}
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"distribution","signature":"SigDistOpen","explorerUrl":"x","commitment":"confirmed","slot":21,"error":null,"distribution":{"complete":true,"address":"DistAddr1","explorerUrl":"x","totalAmount":"%d","dust":"%d","holders":[%s]},"transactions":[{"step":"distribution-open","ok":true,"signature":"SigDistOpen"}],%s}`,
@@ -121,9 +201,19 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 		g.balances["issuer"] = sup
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"security.create","signature":"SigMint1","explorerUrl":"https://explorer.solana.com/tx/SigMint1?cluster=devnet","commitment":"confirmed","slot":10,"error":null,"security":{"mint":"FakeMint1111","supply":%q,"complete":true},"transactions":[{"step":"mint-create","ok":true,"signature":"SigMint1"}],%s}`, body["supply"], idem)
 	case "/v1/kyc/approve":
+		g.whitelist[fmt.Sprint(body["wallet"])] = true
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"kyc.approve","signature":"SigKyc1","explorerUrl":"https://explorer.solana.com/tx/SigKyc1?cluster=devnet","commitment":"confirmed","slot":11,"error":null,"kyc":{"wallet":%q,"maxBalance":"%v"},%s}`, body["wallet"], body["maxBalance"], idem)
 	case "/v1/transfers":
-		if body["to"] == "investor-x" {
+		if sg, ok := body["signer"].(map[string]any); ok {
+			ref, _ := sg["walletRef"].(string)
+			if sg["encryptedSecret"] != fakeSecret(ref) || sg["publicKey"] != fakePub(ref) || body["from"] != fakePub(ref) || sg["keyVersion"] != float64(1) {
+				w.WriteHeader(422)
+				_, _ = io.WriteString(w, `{"ok":false,"source":"live","error":{"layer":"gateway","code":"WALLET_DECRYPT_FAILED","message":"x"}}`)
+				return
+			}
+		}
+		to := fmt.Sprint(body["to"])
+		if to == "investor-x" || (!slices.Contains(fakeWallets, to) && !g.whitelist[to]) {
 			_, _ = fmt.Fprintf(w, `{"ok":false,"source":"live","operation":"transfer","signature":"SigRej1","explorerUrl":"https://explorer.solana.com/tx/SigRej1?cluster=devnet","commitment":"confirmed","slot":12,"error":{"layer":"hook","code":"RECIPIENT_NOT_WHITELISTED","message":"받는 지갑이 화이트리스트에 없습니다","customCode":6001},"transfer":{"amount":%q},%s}`, body["amount"], idem)
 			return
 		}
@@ -151,7 +241,7 @@ func (g *fakeGateway) count(prefix string) int {
 }
 
 // pgApp 은 BUSTAR_TEST_DATABASE_URL 이 있을 때만 임시 스키마 위에 앱을 띄운다(접속 주소는 출력하지 않는다).
-func pgApp(t *testing.T) (*testApp, *fakeGateway, *gorm.DB) {
+func pgApp(t *testing.T, opts ...func(*Deps)) (*testApp, *fakeGateway, *gorm.DB) {
 	t.Helper()
 	dsn := os.Getenv("BUSTAR_TEST_DATABASE_URL")
 	if dsn == "" {
@@ -208,8 +298,14 @@ func pgApp(t *testing.T) (*testApp, *fakeGateway, *gorm.DB) {
 	cfg := testConfig(true)
 	cfg.LoginPerMinute, cfg.PublicPerMinute, cfg.AI.IPPerMinute = 1000, 1000, 1000
 	cfg.AI.UserDaily, cfg.AI.GlobalDaily = 0, 0
-	app := New(Deps{Config: cfg, Store: st, Log: log, DemoPasswordHash: hash, Started: time.Now(),
-		Chain: chain.New(gw.URL, pgGatewayToken, 5*time.Second)})
+	cfg.Investor.UserTransferDaily, cfg.Investor.GlobalTransferDaily = 0, 0
+	cfg.Investor.SignupPerMinute, cfg.Investor.BookingPerMinute = 1000, 1000
+	deps := Deps{Config: cfg, Store: st, Log: log, DemoPasswordHash: hash, Started: time.Now(),
+		Chain: chain.New(gw.URL, pgGatewayToken, 5*time.Second)}
+	for _, o := range opts {
+		o(&deps)
+	}
+	app := New(deps)
 	return &testApp{t: t, app: app}, g, db
 }
 
@@ -700,8 +796,8 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 	}
 	var trans int64
 	db.Raw(`SELECT count(*) FROM event_transitions WHERE event_id = ? AND action IN ('open_subscribe','start_ops')`, id).Scan(&trans)
-	if trans != 2 {
-		t.Errorf("청약 · 운영 전이 기록 %d", trans)
+	if trans != 1 { // 발행 → 운영만(청약 · 배정은 발행 전 — 2026-12-06)
+		t.Errorf("운영 전이 기록 %d", trans)
 	}
 	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
 	if ps, ok := w["sales"].(map[string]any); !ok || ps["sellThrough"].(map[string]any)["bp"] != float64(8500) ||

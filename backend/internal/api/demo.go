@@ -33,7 +33,7 @@ func (s *server) demoReset(c fiber.Ctx) error {
 	}
 	n, err := s.Store.ResetDemo(c.Context(), s.DemoPasswordHash, seed.Preset(req.Preset))
 	if errors.Is(err, store.ErrUnknownPreset) {
-		return validationErr([]score.FieldError{{Field: "preset", Message: "preset 은 default · scored · approved 중 하나로 적어 주세요."}})
+		return validationErr([]score.FieldError{{Field: "preset", Message: "preset 은 default · scored · approved · subscription 중 하나로 적어 주세요."}})
 	}
 	if err != nil {
 		return err

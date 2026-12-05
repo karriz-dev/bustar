@@ -164,7 +164,7 @@ func TestPublicEventShape(t *testing.T) {
 		}
 	}
 	want := []string{"id", "code", "name", "scene", "venueName", "startsOn", "endsOn", "liquidationOn", "summary",
-		"status", "offering", "metrics", "sales", "settlement", "disclosure", "createdAt", "updatedAt"}
+		"status", "offering", "metrics", "sales", "settlement", "booking", "disclosure", "createdAt", "updatedAt"}
 	if len(m) != len(want) {
 		t.Errorf("칸 %d개, want %d: %v", len(m), len(want), m)
 	}

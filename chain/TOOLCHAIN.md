@@ -1,6 +1,6 @@
 # BUSTAR 체인 툴체인 (고정)
 
-갱신: 2026-12-05 23:30 KST — **판 변경 없음.** T12 분배 프로그램 `bustar_distribution`(같은 판 — anchor-lang · anchor-spl 1.2.2 만 씀) 빌드 · 로컬 · devnet 배포 확인, 스크립트(`setup-payout-token.ts` · `dist-negative.ts`) · 로컬 e2e 에 분배 · 소각 더함. 이전: 2026-12-04 09:05 KST — 게이트웨이(`chain/gateway`) 추가: 실행 이미지 `bustar-chain:dev`(node:24.23.0-trixie-slim), 타입 확인용 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3, devnet RPC 제약(`getTokenLargestAccounts` 429) 기록. 이전: 2026-12-04 08:30 T03 확인(판 변경 없음) · 2026-12-03 최초 고정. 작성: bustar-solanadev
+갱신: 2026-12-06 01:00 KST — **판 변경 없음.** 사용자 지갑(수탁형 · 봉투 암호화)은 Node 내장 `node:crypto`(AES-256-GCM)와 기존 `@solana/web3.js` 1.99.0(`Keypair.fromSeed`)만 쓴다 — 새 의존성 없음. 스크립트 `wallet-e2e.ts` · `wallet-local-e2e.sh` 추가(§4.4). 이전: 2026-12-05 23:30 KST — **판 변경 없음.** T12 분배 프로그램 `bustar_distribution`(같은 판 — anchor-lang · anchor-spl 1.2.2 만 씀) 빌드 · 로컬 · devnet 배포 확인, 스크립트(`setup-payout-token.ts` · `dist-negative.ts`) · 로컬 e2e 에 분배 · 소각 더함. 이전: 2026-12-04 09:05 KST — 게이트웨이(`chain/gateway`) 추가: 실행 이미지 `bustar-chain:dev`(node:24.23.0-trixie-slim), 타입 확인용 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3, devnet RPC 제약(`getTokenLargestAccounts` 429) 기록. 이전: 2026-12-04 08:30 T03 확인(판 변경 없음) · 2026-12-03 최초 고정. 작성: bustar-solanadev
 
 판을 바꾸면 이 파일 · `chain/Dockerfile.dev` · 이미지 태그를 함께 바꾸고, 바꾼 이유를 아래 "바꾼 기록"에 적는다. 호스트에는 아무것도 설치하지 않는다 — 모두 `bustar-solana-dev` 이미지 안에서 돈다.
 
@@ -149,6 +149,34 @@ $RUN -e BUSTAR_CLUSTER=devnet $IMG node scripts/build-replays.ts records/<T03 �
 - 이미지 안: `package.json` · `package-lock.json` · `scripts/lib` · `gateway/{src,idl,known-mints.json,replays.json,payout-token.json}` 만(허용 목록 `gateway/Dockerfile.dockerignore`). 키 · 내부 토큰은 실행할 때 `/keys`(읽기 전용) · env 로.
 - `bigint: Failed to load bindings, pure JS will be used` 경고는 `bigint-buffer` 의 네이티브 빌드가 slim 이미지에 없어서 나는 것 — 순수 JS 로 동작한다(정상).
 
+### 4.4 사용자 지갑 (2026-12-06)
+
+```sh
+IMG=bustar-solana-dev:a1.2.2-agave4.1.2
+RUN="docker run --rm -v /workspace/bustar/chain:/work -v bustar-cargo:/usr/local/cargo/registry -w /work"
+
+# 로컬 validator 에서 끝까지 — 시험용 열쇠 · 내부 토큰은 컨테이너 안에서 무작위로(출력 안 함), devnet 열쇠는 쓰지 않는다.
+#   main(지갑 · KYC · 배정 일괄 전송 · 사용자 서명 · 백엔드 순서 정산, 하루 상한 4 → 429) → 재시작(409 · 재시작 뒤 복호화)
+#   → 열쇠 없음(503) → 다른 열쇠(422) → 로그 · /data · 기록에 열쇠 · 암호문이 없는지 검사
+$RUN --security-opt seccomp=/workspace/bustar/chain/dev/seccomp-io-uring.json --ulimit nofile=1000000:1000000 \
+  -v /root/.config/bustar/solana:/keys:ro -v /root/.config/bustar/solana-programs:/progkeys:ro \
+  $IMG sh scripts/wallet-local-e2e.sh
+
+# devnet — 운영 게이트웨이를 건드리지 않고 새 이미지를 별도 망 · 별도 볼륨으로(한 번에 약 0.014 SOL)
+docker build -q -f /workspace/bustar/chain/gateway/Dockerfile -t bustar-chain:next /workspace/bustar/chain
+docker network create bustar-chain-test
+docker run -d --name bustar-chain-next --network bustar-chain-test --env-file /workspace/bustar/deploy/dev/chain.env \
+  -e BUSTAR_CLUSTER=devnet -e BUSTAR_STEP_DELAY_MS=1500 -e PORT=8090 -v /root/.config/bustar/solana:/keys:ro \
+  -v bustar-chain-test-data:/data --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true bustar-chain:next
+BUSTAR_CHAIN_TOKEN="$(grep '^BUSTAR_CHAIN_TOKEN=' /workspace/bustar/deploy/dev/chain.env | cut -d= -f2-)" \
+  docker run --rm --network bustar-chain-test -e BUSTAR_CHAIN_TOKEN -e BUSTAR_CLUSTER=devnet \
+  -e BUSTAR_GATEWAY_URL=http://bustar-chain-next:8090 -v /workspace/bustar/chain:/work -w /work $IMG node scripts/wallet-e2e.ts
+docker rm -f bustar-chain-next && docker volume rm bustar-chain-test-data && docker network rm bustar-chain-test
+```
+
+- 기록(`records/devnet-wallet-*.json`)은 `encryptedSecret` 를 `<redacted>` 로 바꿔 쓴다(남으면 쓰지 않고 멈춤). 기록에서 대체 기록을 만들 때 `scene` 이 적힌 단계만 쓴다(`build-replays.ts`).
+- 공용 devnet RPC 는 `getTransaction` 을 짧은 간격으로 부르면 `429 Too many requests for a specific RPC call` — 스크립트의 비용 집계는 2.5초씩 띄운다(2026-12-06 처음 실행에서 막힘을 보고 고침).
+
 ### 4.2 로컬 validator 와 io_uring
 
 Agave 4.1.2 `solana-test-validator` 는 시작할 때 io_uring 을 **필수로** 확인한다(`assertion failed: io_uring_supported()` 로 멈춤). Docker 기본 seccomp 는 io_uring 을 막는다. 그래서 `chain/dev/seccomp-io-uring.json` = Docker 기본 프로필([moby/profiles](https://github.com/moby/profiles) `seccomp/default.json`, 받은 파일 sha256 `3320527d…5406`)에 `io_uring_setup` · `io_uring_enter` · `io_uring_register` 세 개만 허용으로 더한 것. **로컬 validator 를 띄우는 컨테이너에만** 쓴다(빌드 · devnet 배포 · 게이트웨이에는 쓰지 않는다). `seccomp=unconfined` 는 쓰지 않는다.
@@ -194,4 +222,5 @@ T03(2026-12-04) — 우리 프로그램 `bustar_hook` 으로:
 | 2026-12-03 | 최초 고정 | — |
 | 2026-12-04 | 판 변경 없음. `@solana/spl-token-metadata` 0.1.6 을 직접 의존성으로 명시, `chain/dev/seccomp-io-uring.json` 추가 | spl-token 0.4.15 가 쓰는 판을 그대로 명시. 로컬 validator 가 io_uring 없이 뜨지 않음(4.2) |
 | 2026-12-04 | 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3 추가, 게이트웨이 실행 이미지 `node:24.23.0-trixie-slim` | 게이트웨이 타입 확인(트리의 `@types/node` 12.x 로는 `node:` 모듈을 못 읽음). 실행 판(Node · web3.js · spl-token · Anchor TS)은 그대로 |
+| 2026-12-06 | 판 변경 없음. 게이트웨이에 사용자 지갑(`gateway/src/vault.ts` · `wallets.ts` — `node:crypto` AES-256-GCM, `Keypair.fromSeed`) | D-30 수탁형 지갑. 새 패키지 없이 Node 24 내장 암호와 기존 web3.js 로 된다. 로컬 54단계 · devnet 44단계 확인(chain-api §2.5) |
 | 2026-12-05 | 판 변경 없음. 작업공간에 `programs/bustar_distribution`(anchor-lang · anchor-spl =1.2.2, 새 크레이트 없음) | T12 분배. `anchor build --ignore-keys` 경고 0, .so 241,680 B · ELF e_flags 3(SBPF v3), IDL 생성. 로컬 validator 와 devnet 에 배포 · 실행 확인(분배 open ≈ 46k CU, 보유자 3명 스냅샷 ≈ 29k CU). `bustar_hook` 의 .so · IDL 해시는 그대로 |

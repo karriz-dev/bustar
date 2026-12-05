@@ -45,6 +45,9 @@ type User struct {
 	WalletLabel  string    `gorm:"column:wallet_label"`
 	PasswordHash string    `gorm:"column:password_hash"`
 	CreatedAt    time.Time `gorm:"column:created_at"`
+	AuthProvider string    `gorm:"column:auth_provider"` // password · google
+	Email        string    `gorm:"column:email"`
+	GoogleSub    *string   `gorm:"column:google_sub"`
 }
 
 // TableName 은 표 이름이다.
@@ -121,5 +124,6 @@ func (ScoreRun) TableName() string { return "score_runs" }
 // Models 는 마이그레이션과 맞는지 시험이 보는 모델 목록이다.
 func Models() []any {
 	return []any{&User{}, &Session{}, &Event{}, &EventTransition{}, &ScoreRun{}, &AICache{}, &AICall{}, &Filing{}, &ChainOp{},
-		&Promo{}, &AdReview{}, &SalesEntry{}, &Settlement{}}
+		&Promo{}, &AdReview{}, &SalesEntry{}, &Settlement{}, &CustodialWallet{}, &KYCEvent{}, &Subscription{},
+		&AllocationRequest{}, &AllocationApproval{}, &ShareLink{}, &Booking{}}
 }

@@ -22,10 +22,12 @@ export interface CopyButtonProps {
   value: string;
   /** 낭독기 이름(예: "서명 복사") */
   label: string;
+  /** sm 32px(기본 — 칸 안 · 백오피스) · md 44px(투자자 앱 지갑 화면처럼 손가락으로 누르는 곳) */
+  size?: "sm" | "md";
   className?: string;
 }
 
-export function CopyButton({ value, label, className }: CopyButtonProps) {
+export function CopyButton({ value, label, size = "sm", className }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -47,14 +49,15 @@ export function CopyButton({ value, label, className }: CopyButtonProps) {
         aria-label={label}
         title={label}
         className={cx(
-          "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-fg-body transition-colors duration-(--bx-dur-fast) hover:bg-surface-3 hover:text-fg",
+          "inline-flex shrink-0 items-center justify-center rounded-md text-fg-body transition-colors duration-(--bx-dur-fast) hover:bg-surface-3 hover:text-fg",
+          size === "md" ? "size-(--bx-touch)" : "size-8",
           className,
         )}
       >
         {copied ? (
-          <Check aria-hidden className="size-4 text-success" />
+          <Check aria-hidden className={cx(size === "md" ? "size-5" : "size-4", "text-success")} />
         ) : (
-          <Copy aria-hidden className="size-4" />
+          <Copy aria-hidden className={size === "md" ? "size-5" : "size-4"} />
         )}
       </button>
       <span aria-live="polite" className="sr-only">
@@ -109,6 +112,8 @@ export interface ChainAddressProps {
   address: string;
   explorerUrl?: string;
   network?: string;
+  /** 복사 단추 크기(기본 sm 32px, 투자자 앱 손가락 터치 자리는 md 44px) */
+  copySize?: "sm" | "md";
   className?: string;
 }
 
@@ -118,6 +123,7 @@ export function ChainAddress({
   address,
   explorerUrl,
   network,
+  copySize = "sm",
   className,
 }: ChainAddressProps) {
   return (
@@ -128,7 +134,7 @@ export function ChainAddress({
           <span aria-hidden>{shortenAddress(address)}</span>
           <span className="sr-only">{address}</span>
         </code>
-        <CopyButton value={address} label="주소 복사" />
+        <CopyButton value={address} label="주소 복사" size={copySize} />
       </span>
       {explorerUrl && <ExplorerLink href={explorerUrl} />}
       {network && <NetworkTag network={network} />}

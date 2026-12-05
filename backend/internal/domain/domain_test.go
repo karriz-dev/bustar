@@ -11,8 +11,8 @@ func TestHappyPath(t *testing.T) {
 		to Status
 	}{
 		{ActionScore, StatusScored}, {ActionStructure, StatusStructured}, {ActionDraftFiling, StatusFilingDraft},
-		{ActionSubmitAds, StatusAdReview}, {ActionApprove, StatusApproved}, {ActionIssue, StatusIssued},
-		{ActionOpenSubscribe, StatusSubscription}, {ActionStartOps, StatusOperating}, {ActionSettle, StatusSettled},
+		{ActionSubmitAds, StatusAdReview}, {ActionApprove, StatusApproved}, {ActionOpenSubscribe, StatusSubscription},
+		{ActionIssue, StatusIssued}, {ActionStartOps, StatusOperating}, {ActionSettle, StatusSettled},
 		{ActionDistribute, StatusDistributed}, {ActionClose, StatusClosed},
 	}
 	s := StatusRegistered
@@ -43,6 +43,9 @@ func TestRejected(t *testing.T) {
 		{StatusAdReview, ActionStructure},
 		{StatusIssued, ActionUpdateInput}, // 발행 뒤 입력 수정 금지
 		{StatusClosed, ActionSettle},
+		{StatusIssued, ActionOpenSubscribe},  // 청약은 발행 전(2026-12-06 순서)
+		{StatusSubscription, ActionStartOps}, // 발행 전 운영 금지
+		{StatusSubscription, ActionApprove},
 	}
 	for _, c := range cases {
 		_, err := Next(c.from, c.a)
@@ -102,7 +105,31 @@ func TestInvestmentInfoDisclosed(t *testing.T) {
 	if InvestmentInfoDisclosed("nope") {
 		t.Error("모르는 상태는 숨긴다")
 	}
-	if ChainActive(StatusApproved) || !ChainActive(StatusIssued) || ChainActive(StatusClosed) {
+	if ChainActive(StatusApproved) || ChainActive(StatusSubscription) || !ChainActive(StatusIssued) || ChainActive(StatusClosed) {
 		t.Error("ChainActive")
+	}
+	if SalesOpen(StatusSubscription) || !SalesOpen(StatusIssued) || !SalesOpen(StatusOperating) {
+		t.Error("SalesOpen")
+	}
+}
+
+// 2026-12-06: 승인 → 청약 · 배정 → 발행 → 운영. 승인에서 바로 발행(청약 없이)도 남는다.
+func TestSubscriptionBeforeIssue(t *testing.T) {
+	iA := func(s Status) int {
+		for i, x := range Statuses {
+			if x == s {
+				return i
+			}
+		}
+		return -1
+	}
+	if !(iA(StatusApproved) < iA(StatusSubscription) && iA(StatusSubscription) < iA(StatusIssued) && iA(StatusIssued) < iA(StatusOperating)) {
+		t.Fatal("상태 순서")
+	}
+	if n, err := Next(StatusApproved, ActionIssue); err != nil || n != StatusIssued {
+		t.Error("승인에서 바로 발행(이전 흐름)")
+	}
+	if !BookingOpen(StatusRegistered) || BookingOpen(StatusClosed) {
+		t.Error("BookingOpen")
 	}
 }

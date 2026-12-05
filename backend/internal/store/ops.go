@@ -225,7 +225,7 @@ func (s *Store) SalesEntriesFor(ctx context.Context, eventIDs []string) (map[str
 // SalesFunc 는 잠근 종목과 지금 원장을 보고 덧붙일 줄을 정한다.
 type SalesFunc func(ev *Event, existing []SalesEntry) ([]SalesEntry, error)
 
-// AppendSales 는 종목 줄을 잠그고, 발행 · 청약 상태면 청약 · 배정 → 운영 전이를 기록한 뒤(배정 결과는 시드 · 모의),
+// AppendSales 는 종목 줄을 잠그고, 발행 상태면 발행 → 운영 전이를 기록한 뒤,
 // fn 이 정한 원장 줄을 덧붙인다. 운영이 아닌 상태(그 밖)면 *domain.TransitionError.
 func (s *Store) AppendSales(ctx context.Context, eventID, actorID string, fn SalesFunc) (*Event, []SalesEntry, error) {
 	db, cancel, err := s.DB(ctx)
@@ -240,7 +240,7 @@ func (s *Store) AppendSales(ctx context.Context, eventID, actorID string, fn Sal
 		if err != nil {
 			return err
 		}
-		for _, a := range []domain.Action{domain.ActionOpenSubscribe, domain.ActionStartOps} {
+		for _, a := range []domain.Action{domain.ActionStartOps} { // 발행 → 운영(청약 · 배정은 발행 전 — 2026-12-06)
 			if next, err := domain.Next(domain.Status(ev.Status), a); err == nil {
 				if err := applyTransition(tx, ev, a, next, actorID); err != nil {
 					return err

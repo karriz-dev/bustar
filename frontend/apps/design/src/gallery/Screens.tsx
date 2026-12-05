@@ -31,12 +31,52 @@ function Frame({
   );
 }
 
+function MobileSet({
+  id,
+  title,
+  note,
+  frames,
+}: {
+  id: string;
+  title: string;
+  note: string;
+  frames: { src: string; title: string; small?: boolean }[];
+}) {
+  return (
+    <article id={id} className="scroll-mt-20">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="m-0 text-h3 font-bold text-fg">{title}</h3>
+          <p className="m-0 text-xs text-fg-muted">{note}</p>
+        </div>
+        <ButtonLink href={frames[0]?.src ?? "#"} external size="sm" iconEnd={<ExternalLink />}>
+          전체 화면으로 열기
+        </ButtonLink>
+      </div>
+      <div className="flex flex-wrap items-start gap-6">
+        {frames.map((f) => (
+          <div key={f.src} className="flex flex-col gap-1.5">
+            <Frame
+              src={f.src}
+              title={f.title}
+              width={f.small ? 360 : 390}
+              height={f.small ? 740 : 844}
+              scale={1}
+            />
+            <p className="m-0 max-w-96 text-xs text-fg-muted">{f.title}</p>
+          </div>
+        ))}
+      </div>
+    </article>
+  );
+}
+
 export function Screens() {
   return (
     <Section
       id="screens"
       title="화면 조합 예"
-      lead="design.md 12.2 · 12.4 · 12.6 · 12.7 의 화면 명세를 라이브러리 컴포넌트로 조립한 예시. 수치는 docs/concept.md 의 가상 값. 투자자 앱에는 STAR Score 가 없다(D-25)."
+      lead="design.md 12.2 · 12.4 · 12.6~12.14 의 화면 명세를 라이브러리 컴포넌트로 조립한 예시. 수치는 docs/concept.md · api.md 의 가상 값, 주소 · 서명은 모양만 맞춘 가짜(DEMo…). 투자자 앱에는 STAR Score 가 없다(D-25)."
     >
       <article id="screen-investor" className="scroll-mt-20">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -71,6 +111,93 @@ export function Screens() {
             width={390}
             height={844}
             scale={1}
+          />
+        </div>
+      </article>
+      <MobileSet
+        id="screen-login"
+        title="투자자 앱 · 로그인 · 첫 지갑 만들기 (12.8)"
+        note="Google 로 로그인(GIS 가 그리는 단추 — 갤러리는 자리만) + 데모 투자자, 첫 로그인 지갑 만들기"
+        frames={[
+          { src: "?screen=investor-login", title: "로그인 — Google 설정 있음 · 390" },
+          {
+            src: "?screen=investor-login&google=off",
+            title: "로그인 — google.enabled: false · 360",
+            small: true,
+          },
+          { src: "?screen=investor-onboard&state=creating", title: "지갑을 만들고 있습니다 · 390" },
+          {
+            src: "?screen=investor-onboard&state=ready",
+            title: "내 지갑이 생겼습니다 · 360",
+            small: true,
+          },
+          { src: "?screen=investor-onboard&state=limited", title: "상한 초과 — 다시 시도 · 390" },
+        ]}
+      />
+      <MobileSet
+        id="screen-subscribe"
+        title="투자자 앱 · KYC · 청약 → 접수 → 배정 (12.9 · 12.11)"
+        note="데모 KYC 신청 · 대기, 청약 시트(원금 비보장 확인), 청약 접수, 배정 결과(안분 · 환급 · 토큰 받기)"
+        frames={[
+          { src: "?screen=investor-wallet&kyc=none", title: "KYC 전 — 신청 · 390" },
+          { src: "?screen=investor-wallet&kyc=pending", title: "KYC 확인 대기 · 360", small: true },
+          { src: "?screen=investor&sheet=form", title: "청약 시트 · 390" },
+          { src: "?screen=investor&sheet=applied", title: "청약 접수 · 360", small: true },
+          { src: "?screen=investor-portfolio&step=allocated", title: "내 투자 — 배정 결과 · 390" },
+        ]}
+      />
+      <MobileSet
+        id="screen-wallet"
+        title="투자자 앱 · 내 지갑 · 보내기 (12.10)"
+        note="수탁형 지갑 · 체인 계정 상태 · 받은 분배(vKRW) · 보내기 → Hook 거부 · 동결 거부 · 성공"
+        frames={[
+          { src: "?screen=investor-wallet", title: "내 지갑 · 390" },
+          { src: "?screen=investor-wallet", title: "내 지갑 · 360", small: true },
+          { src: "?screen=investor-wallet&sheet=form", title: "보내기 시트 · 390" },
+          { src: "?screen=investor-wallet&sheet=rejected", title: "Transfer Hook 거부 · 390" },
+          {
+            src: "?screen=investor-wallet&sheet=frozen",
+            title: "KYC 전 — 계정 잠김 · 360",
+            small: true,
+          },
+        ]}
+      />
+      <MobileSet
+        id="screen-booking"
+        title="투자자 앱 · 예매 · 공유 링크 (12.12 · 12.13)"
+        note="가상 예매처 · 모의 연동, 공유 링크 경유 예매(청약 보상 없음)"
+        frames={[
+          { src: "?screen=investor-booking", title: "예매 · 390" },
+          { src: "?screen=investor-booking&done=1", title: "가상 예매 완료 · 360", small: true },
+          { src: "?screen=investor-portfolio&tab=hold", title: "내 투자 — 보유 · 공유 링크 · 390" },
+        ]}
+      />
+      <article id="screen-console-kyc" className="scroll-mt-20">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="m-0 text-h3 font-bold text-fg">
+              운영 콘솔 · KYC 대기 · 승인/철회 + 청약 · 배정 Maker/Checker (12.14)
+            </h3>
+            <p className="m-0 text-xs text-fg-muted">데스크톱 1440 × 900 (여기서는 축소)</p>
+          </div>
+          <ButtonLink href="?screen=console-kyc" external size="sm" iconEnd={<ExternalLink />}>
+            전체 화면으로 열기
+          </ButtonLink>
+        </div>
+        <div className="flex flex-col gap-6 overflow-x-auto">
+          <Frame
+            src="?screen=console-kyc"
+            title="콘솔 KYC 대기 — 1440 폭"
+            width={1440}
+            height={900}
+            scale={0.62}
+          />
+          <Frame
+            src="?screen=console-allocation"
+            title="콘솔 청약 · 배정 — 1440 폭"
+            width={1440}
+            height={900}
+            scale={0.62}
           />
         </div>
       </article>

@@ -117,6 +117,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     <div
       className={cx(
         control,
+        "min-w-0",
         isInvalid ? "border-danger" : "border-line-strong",
         size === "md" ? "min-h-(--bx-touch) px-3" : "min-h-9 px-2.5",
         className,

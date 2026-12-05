@@ -13,6 +13,8 @@ function useModalDialog(open: boolean, onClose: () => void) {
     if (open && !el.open) {
       returnFocus.current = document.activeElement as HTMLElement | null;
       el.showModal();
+      // showModal 은 첫 초점 가능 요소(닫기 X)로 초점을 옮긴다 — 안전한 쪽(data-autofocus, 예: 취소)이 있으면 그리로
+      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
       document.documentElement.style.overflow = "hidden";
     } else if (!open && el.open) {
       el.close();
@@ -141,7 +143,7 @@ export function ConfirmDialog({
       dismissible={tone !== "danger"}
       actions={
         <>
-          <Button variant="secondary" onClick={onClose} autoFocus>
+          <Button variant="secondary" onClick={onClose} autoFocus data-autofocus>
             {cancelLabel}
           </Button>
           <Button

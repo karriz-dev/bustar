@@ -10,6 +10,8 @@ import { CHAIN_TOKEN, DATA_DIR, PORT, VERSION, loadWallets, redact, rpcLabel } f
 import * as ops from './ops.ts';
 import * as reads from './reads.ts';
 import * as settle from './settle.ts';
+import * as vault from './vault.ts';
+import * as walletOps from './wallets.ts';
 import { type Commitment, GatewayError, Runner } from './runner.ts';
 import { type OpRecord, Store, requestHash } from './store.ts';
 
@@ -50,7 +52,8 @@ async function write(req: IncomingMessage, opName: string, body: Record<string, 
   if (waitFor !== 'confirmed' && waitFor !== 'finalized') {
     throw new GatewayError(400, 'INVALID_REQUEST', 'commitment 는 confirmed | finalized', { field: 'commitment' });
   }
-  const hash = requestHash(opName, body);
+  // signer 의 암호문은 멱등 비교에서 뺀다(walletRef · publicKey · keyVersion 만) — 다시 쌌다고 다른 요청이 되지 않게.
+  const hash = requestHash(opName, body.signer !== undefined ? { ...body, signer: vault.signerHashView(body.signer) } : body);
 
   const running = inflight.get(key);
   if (running) {
@@ -69,7 +72,13 @@ async function write(req: IncomingMessage, opName: string, body: Record<string, 
     const op: OpRecord = store.getOp(key) ?? {
       key, op: opName, requestHash: hash, status: 'pending', createdAt: now, updatedAt: now, context: {}, steps: [],
     };
-    const r = await handler({ conn, hook, dist, wallets, runner, store, op, waitFor }, body);
+    let r: ops.OpResult;
+    try {
+      r = await handler({ conn, hook, dist, wallets, runner, store, op, waitFor }, body);
+    } finally {
+      // 체인에 썼을 수 있다 — 지갑 잔고 캐시를 비운다(쓴 직후 읽기는 새 값).
+      walletOps.invalidateWalletCache();
+    }
     if (r.final) {
       op.status = 'done';
       op.httpStatus = r.status;
@@ -137,6 +146,8 @@ const WRITES: Record<string, [string, Handler]> = {
   '/v1/transfers': ['transfer', ops.transfer],
   '/v1/distributions': ['distribution', settle.distribute],
   '/v1/burns': ['burn', settle.burn],
+  '/v1/wallets': ['wallet.create', walletOps.createWallet],
+  '/v1/transfers/batch': ['transfer.batch', walletOps.transferBatch],
 };
 const NOT_YET: Record<string, string> = {};
 
@@ -154,7 +165,9 @@ async function route(req: IncomingMessage): Promise<{ status: number; body: unkn
     const [opName, handler] = WRITES[path];
     const body = await readBody(req);
     const r = await write(req, opName, body, handler);
-    const b = r.body as Record<string, unknown>;
+    let b = r.body as Record<string, unknown>;
+    // 지갑 만들기: 암호문은 멱등 기록 · 디스크에 두지 않는다 — 메모리(10분)에서 HTTP 응답에만 붙인다.
+    if (path === '/v1/wallets' && r.status === 200) b = walletOps.attachSecret(b);
     return { status: r.status, body: b, meta: { op: opName, sig: b.signature, ok: b.ok, code: (b.error as { code?: string } | null)?.code } };
   }
   if (method === 'POST' && NOT_YET[path]) {
@@ -162,6 +175,8 @@ async function route(req: IncomingMessage): Promise<{ status: number; body: unkn
   }
   if (method === 'GET') {
     if (path === '/v1/status') return { status: 200, body: await reads.status(conn, hook, wallets, store, () => queued) };
+    const wm = /^\/v1\/wallets\/([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(path);
+    if (wm) return { status: 200, body: await walletOps.readWallet(conn, hook, wallets, store, wm[1], url.searchParams.get('mint')) };
     if (path === '/v1/securities') return { status: 200, body: { ok: true, securities: reads.listSecurities(store) } };
     if (path === '/v1/replays') return { status: 200, body: reads.replayList() };
     let m = /^\/v1\/replays\/([a-z0-9-]+)$/.exec(path);
@@ -229,6 +244,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(JSON.stringify({
     t: new Date().toISOString(), msg: 'bustar-chain listening', port: PORT, cluster: CLUSTER, rpc: rpcLabel(), version: VERSION,
     wallets: [...wallets.byLabel].map(([l, k]) => `${l}=${k.publicKey.toBase58()}`), data: DATA_DIR,
+    walletVault: (() => { const v = vault.vaultInfo(); return { configured: v.configured, keyVersion: v.keyVersion, keyCheck: v.keyCheck, problems: v.problems, dailyLimit: vault.DAILY_LIMIT }; })(),
   }));
 });
 

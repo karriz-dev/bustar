@@ -1,0 +1,53 @@
+# BUSTAR 빌드본 서빙(nginx) — 데모 주소용. 절차 · 되돌리기: deploy/static/README.md
+# 같은 파일을 두 묶음으로 쓴다. 값은 *.vars(비밀값 없음 — 이름 · 포트 · 이미지 태그만). --env-file 없이 부르면 멈춘다.
+#   시험: docker compose --env-file trial.vars up -d   → bustar-static-trial, 3071(web) · 3072(admin), 터널 없음
+#   데모: docker compose --env-file demo.vars  up -d   → bustar-static, 3061(web) · 3062(admin) — 전환 때만(README)
+# 터널(cws-cloudflared)은 http://172.19.0.1:3061 · :3062 를 가리킨다 → 호스트 포트를 127.0.0.1 과 cws-shared 게이트웨이
+# 172.19.0.1 에만 건다(LAN 에 안 열림). 이미지는 build.sh 가 만든 것만(compose 에서 빌드하지 않는다).
+# 재부팅: docker.service 가 enabled 이고 restart: unless-stopped 라 사람 손 없이 다시 뜬다(compose 를 다시 부를 필요 없음).
+name: ${BUSTAR_STATIC_PROJECT:?--env-file trial.vars 또는 demo.vars 를 주세요}
+
+services:
+  static:
+    image: bustar-static:${BUSTAR_STATIC_TAG:?BUSTAR_STATIC_TAG 를 vars 파일에 적으세요(build.sh 출력)}
+    container_name: ${BUSTAR_STATIC_NAME:?}
+    pull_policy: never
+    ports:
+      - "127.0.0.1:${BUSTAR_WEB_PORT:?}:8061"
+      - "172.19.0.1:${BUSTAR_WEB_PORT:?}:8061"
+      - "127.0.0.1:${BUSTAR_ADMIN_PORT:?}:8062"
+      - "172.19.0.1:${BUSTAR_ADMIN_PORT:?}:8062"
+    networks:
+      - cws-shared
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /run
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8061/ && wget -q -O /dev/null http://127.0.0.1:8062/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      dev.bustar.role: "static"
+      dev.bustar.doc: "/workspace/bustar/deploy/static/README.md"
+
+networks:
+  cws-shared:
+    external: true

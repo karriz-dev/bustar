@@ -47,9 +47,26 @@ type KYCStatus string
 // KYC 상태.
 const (
 	KYCVerified KYCStatus = "verified" // KYC 완료(화이트리스트 대상)
-	KYCNone     KYCStatus = "none"     // 비인가
+	KYCPending  KYCStatus = "pending"  // KYC 신청 — 확인 대기(데모 KYC, 2026-12-06)
+	KYCRevoked  KYCStatus = "revoked"  // KYC 철회(반려 포함) — 다시 신청할 수 있다
+	KYCNone     KYCStatus = "none"     // 비인가 · 미신청
 	KYCNA       KYCStatus = "n/a"      // 투자자가 아님
 )
+
+// Label 은 화면용 이름이다.
+func (k KYCStatus) Label() string {
+	switch k {
+	case KYCVerified:
+		return "KYC 완료"
+	case KYCPending:
+		return "확인 대기" // '심사'는 신고서 · 광고 심사 말이라 섞지 않는다(design.md 12.x)
+	case KYCRevoked:
+		return "철회됨"
+	case KYCNone:
+		return "미인증"
+	}
+	return "해당 없음"
+}
 
 // Status 는 종목(행사 1건 = 증권 1종목)의 상태다.
 type Status string
@@ -62,18 +79,18 @@ const (
 	StatusFilingDraft  Status = "filing_draft" // 신고서 작성
 	StatusAdReview     Status = "ad_review"    // 광고 심사
 	StatusApproved     Status = "approved"     // 승인(사람)
+	StatusSubscription Status = "subscription" // 청약 · 배정(발행 전 — concept.md D-60 "배정 후 발행")
 	StatusIssued       Status = "issued"       // 발행(체인)
-	StatusSubscription Status = "subscription" // 청약 · 배정
 	StatusOperating    Status = "operating"    // 운영(매출 연동 · 공시)
 	StatusSettled      Status = "settled"      // 정산
 	StatusDistributed  Status = "distributed"  // 분배
 	StatusClosed       Status = "closed"       // 소각 · 종료
 )
 
-// Statuses 는 상태 순서다.
+// Statuses 는 상태 순서다. 2026-12-06: 승인 → 청약 · 배정 → 발행(이전 판은 발행 → 청약).
 var Statuses = []Status{
 	StatusRegistered, StatusScored, StatusStructured, StatusFilingDraft, StatusAdReview, StatusApproved,
-	StatusIssued, StatusSubscription, StatusOperating, StatusSettled, StatusDistributed, StatusClosed,
+	StatusSubscription, StatusIssued, StatusOperating, StatusSettled, StatusDistributed, StatusClosed,
 }
 
 // Label 은 화면용 이름이다.
@@ -145,9 +162,10 @@ var Transitions = []Transition{
 	{ActionDraftFiling, []Status{StatusStructured, StatusFilingDraft}, StatusFilingDraft, []Role{RoleIssuer, RoleOperator}},
 	{ActionSubmitAds, []Status{StatusFilingDraft, StatusAdReview}, StatusAdReview, []Role{RoleIssuer, RoleOperator}},
 	{ActionApprove, []Status{StatusAdReview}, StatusApproved, []Role{RoleBroker, RoleOperator}},
-	{ActionIssue, []Status{StatusApproved}, StatusIssued, []Role{RoleOperator}},
-	{ActionOpenSubscribe, []Status{StatusIssued}, StatusSubscription, []Role{RoleOperator, RoleBroker}},
-	{ActionStartOps, []Status{StatusSubscription}, StatusOperating, []Role{RoleOperator}},
+	{ActionOpenSubscribe, []Status{StatusApproved}, StatusSubscription, []Role{RoleOperator, RoleBroker}},
+	// 발행: 청약 · 배정에서는 배정 확정 뒤(처리기가 확인), 승인에서 바로는 청약 없이 발행(이전 흐름 — S7 수동 전송).
+	{ActionIssue, []Status{StatusApproved, StatusSubscription}, StatusIssued, []Role{RoleOperator}},
+	{ActionStartOps, []Status{StatusIssued}, StatusOperating, []Role{RoleOperator}},
 	{ActionSettle, []Status{StatusOperating}, StatusSettled, []Role{RoleOperator, RoleTrustee}},
 	{ActionDistribute, []Status{StatusSettled}, StatusDistributed, []Role{RoleOperator, RoleTrustee}},
 	{ActionClose, []Status{StatusDistributed}, StatusClosed, []Role{RoleOperator}},
@@ -216,7 +234,7 @@ func InvestmentInfoDisclosed(s Status) bool {
 // 발행(mint)은 전이 표의 issue(승인 → 발행)로만 — 승인 전 mint 는 409(T11).
 func ChainActive(s Status) bool {
 	switch s {
-	case StatusIssued, StatusSubscription, StatusOperating, StatusSettled, StatusDistributed:
+	case StatusIssued, StatusOperating, StatusSettled, StatusDistributed:
 		return true
 	}
 	return false
@@ -226,7 +244,11 @@ func ChainActive(s Status) bool {
 // 승인 뒤에는 문구 · 심사 기록을 바꾸지 않는다(승인이 그 기록을 확정한다).
 func PromoReviewOpen(s Status) bool { return s == StatusFilingDraft || s == StatusAdReview }
 
-// SalesOpen 은 가상 판매 배치(S8)를 돌릴 수 있는 상태인가: 발행 · 청약 · 운영(발행 · 청약이면 운영으로 넘긴다).
+// SalesOpen 은 가상 판매 배치(S8)를 돌릴 수 있는 상태인가: 발행 · 운영(발행이면 운영으로 넘긴다).
+// 청약 · 배정은 발행 전이라 안 된다(2026-12-06).
 func SalesOpen(s Status) bool {
-	return s == StatusIssued || s == StatusSubscription || s == StatusOperating
+	return s == StatusIssued || s == StatusOperating
 }
+
+// BookingOpen 은 가상 예매(STAR Stage, T15)를 받는 상태인가: 소각 · 종료 전 모두(증권 승인과 무관한 행사 홍보).
+func BookingOpen(s Status) bool { return s.Valid() && s != StatusClosed }

@@ -33,8 +33,14 @@ var replayScenes = map[string][]string{
 	"security.create": {"security-create"},
 	"transfer":        {"transfer-authorized", "transfer-unauthorized", "transfer-frozen", "transfer-sender-not-whitelisted"},
 	"distribution":    {"distribution"},
-	"burn":            {"burn"},
+	"burn":            {"burn", "burn-issuer-remainder"},
+	// 2026-12-06(chain-api.md §3.8 다시 남긴 19장면): 배정분 일괄 전송 · 사용자 지갑 보내기(signer).
+	"transfer.batch":  {"transfer-batch"},
+	"wallet-transfer": {"wallet-transfer-authorized", "wallet-transfer-unauthorized"},
 }
+
+// preBurnScene 은 분배 앞 발행인 잔량 부분 소각의 대체 기록 장면이다(분배를 대체 기록으로 부를 때 함께).
+const preBurnScene = "burn-issuer-remainder"
 
 type chainErrorDTO struct {
 	Layer      string `json:"layer"`
@@ -101,6 +107,7 @@ type chainCall struct {
 	wallet      string
 	replayScene string
 	replayOnly  bool // 라이브를 부를 수 없는 경우(앞선 읽기가 실패) — 대체 기록만(데모 모드 · replayScene 필수)
+	recordBody  any  // 기록(chain_ops.request)에 남길 본문 — 비면 body. 수탁 지갑 서명 전송은 암호문을 뺀 본문
 }
 
 func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.ChainOp, error) {
@@ -108,7 +115,11 @@ func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.Chai
 		return nil, nil, errChainDown
 	}
 	start := time.Now()
-	ctx := context.WithoutCancel(c.Context()) // 화면이 끊겨도 체인 쓰기 · 기록은 끝까지(같은 키라 다시 불러도 안전)
+	// 화면이 끊겨도 체인 쓰기는 끝까지(같은 키라 다시 불러도 안전) — 다만 한 요청의 체인 대기 총합(예산)을 넘기지 않는다.
+	ctx, cancel := s.chainCtx(c)
+	defer cancel()
+	recCtx, recCancel := context.WithTimeout(context.WithoutCancel(c.Context()), 10*time.Second) // 기록은 예산과 따로
+	defer recCancel()
 	var res *chain.Result
 	err := chain.ErrUnreachable
 	if !cc.replayOnly {
@@ -122,7 +133,11 @@ func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.Chai
 			res, err = rep, nil
 		}
 	}
-	reqJSON, _ := json.Marshal(cc.body)
+	rec := cc.body
+	if cc.recordBody != nil {
+		rec = cc.recordBody
+	}
+	reqJSON, _ := json.Marshal(rec)
 	actor := PrincipalFrom(c).UserID
 	op := &store.ChainOp{EventID: &cc.ev.ID, EventCode: cc.ev.Code, Operation: cc.operation, IdempotencyKey: cc.key,
 		Request: reqJSON, Source: "none", Mint: cc.mint, Wallet: cc.wallet, RequestedBy: &actor,
@@ -150,12 +165,21 @@ func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.Chai
 	} else {
 		op.ErrorLayer, op.ErrorCode, op.ErrorMessage = "gateway", "UNREACHABLE", "게이트웨이에 닿지 못함"
 	}
-	if rerr := s.Store.RecordChainOp(ctx, op); rerr != nil {
+	timedOut := errors.Is(ctx.Err(), context.DeadlineExceeded) && (res == nil || res.HTTPStatus != http.StatusOK)
+	if timedOut {
+		op.ErrorLayer, op.ErrorCode, op.ErrorMessage = "gateway", "TIMEOUT", "요청 예산 안에 응답을 받지 못함"
+	}
+	if rerr := s.Store.RecordChainOp(recCtx, op); rerr != nil {
 		// 기록이 실패해도 체인 결과는 돌려준다(같은 키로 다시 부르면 게이트웨이가 같은 결과를 준다).
 		s.Log.Error("chain: 기록 실패", "requestId", op.RequestID, "operation", cc.operation, "kind", store.SafeError(rerr))
 	}
 	s.Log.Info("chain call", "requestId", op.RequestID, "operation", cc.operation, "status", op.HTTPStatus, "ok", op.OK,
 		"source", op.Source, "signature", op.Signature, "errorCode", op.ErrorCode, "attempts", op.Attempts, "ms", op.LatencyMs)
+	if timedOut {
+		e := *errChainTimeout
+		e.Details = map[string]any{"requestKey": cc.key}
+		return res, op, &e
+	}
 	if res == nil {
 		return nil, op, errChainDown
 	}
@@ -237,6 +261,15 @@ func (s *server) issueEvent(c fiber.Ctx) error {
 	}
 	if _, err := domain.Next(domain.Status(ev.Status), domain.ActionIssue); err != nil {
 		return err // 승인 전 발행 거부
+	}
+	if domain.Status(ev.Status) == domain.StatusSubscription { // 청약 · 배정 → 발행은 배정 확정(Checker) 뒤에만
+		st, err := s.Store.AllocationStates(c.Context(), []string{ev.ID})
+		if err != nil {
+			return err
+		}
+		if st[ev.ID].Approval == nil {
+			return errAllocNotConfirmed
+		}
 	}
 	if err := s.checkReplay("security.create", req.ReplayScene); err != nil {
 		return err
@@ -516,7 +549,9 @@ func (s *server) chainStatus(c fiber.Ctx) error {
 	if !s.Chain.Configured() {
 		return c.JSON(out)
 	}
-	ctx, cancel := context.WithTimeout(c.Context(), 20*time.Second)
+	bctx, bcancel := s.chainCtx(c)
+	defer bcancel()
+	ctx, cancel := context.WithTimeout(bctx, 20*time.Second)
 	defer cancel()
 	if st, body, err := s.Chain.Get(ctx, "/v1/health"); err == nil {
 		out["reachable"], out["health"] = st == http.StatusOK, body

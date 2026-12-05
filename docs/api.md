@@ -1,6 +1,6 @@
 # BUSTAR API 계약 (프런트 ↔ 백엔드)
 
-갱신: 2026-12-06(KST) — **더함(1차 제출 첫 관통)**: 정정 diff(T09, §6.6 — 신고서 판에 `kind` · `statements`, 시드 종목의 첫 초안은 v1 발행사 원안 + v2 STAR 초안), 홍보 문구 3분류(T10, §5.5 — 승인 전에 모든 홍보 문구 심사 필요, 409 `ADS_NOT_REVIEWED`), 매출 원장 · 가상 판매 배치 · 판매율(S8, §5.6), 정산 · 분배 · 소각(S9, §5.7), 공개 종목 `sales` · `settlement`(§5.1), 리셋 `preset: "scored"`(§7, 녹화용 72점 상태), 필수 점검 8개(`salesAssumptionBasis`, §6.5). 바뀜: 전이 표의 `open_subscribe` · `start_ops` 는 가상 판매 배치가 함께 기록(§1.7). 이전: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
+갱신: 2026-12-06 새벽(KST) — **투자자 M4 구현판(D-30)**: §5.3 초안을 구현판으로 바꿈 — Google 로그인(`POST /auth/google`, `GET /public/config`) · 수탁형 devnet 지갑(`GET`/`POST /me/wallet`) · 데모 KYC(`POST /me/kyc`, 콘솔 `/admin/kyc*`) · 청약(`/me/subscriptions`) · 배정 Maker/Checker(`/events/{id}/subscription/open` · `/allocation/request` · `/allocation/approve` · `/allocation/deliver`) · 내 지갑 보내기(`POST /me/transfers`) · 예매 · 공유 링크(`PublicEvent.booking`, `/me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`). **바뀜**: 상태 순서가 승인 → **청약 · 배정 → 발행** → 운영(§1.7 — 프런트 `STATUS_ORDER` 고칠 것), `user` 에 `authProvider` · `email`, `kycStatus` 에 `pending`(확인 대기) · `revoked`(철회됨), 체인 대기 예산 504 `CHAIN_TIMEOUT`(§1.5), 리셋 프리셋 `subscription` · 리셋이 Google 계정 · 지갑 · KYC 를 남김(§7). 이전: 2026-12-06(KST) — **더함(1차 제출 첫 관통)**: 정정 diff(T09, §6.6 — 신고서 판에 `kind` · `statements`, 시드 종목의 첫 초안은 v1 발행사 원안 + v2 STAR 초안), 홍보 문구 3분류(T10, §5.5 — 승인 전에 모든 홍보 문구 심사 필요, 409 `ADS_NOT_REVIEWED`), 매출 원장 · 가상 판매 배치 · 판매율(S8, §5.6), 정산 · 분배 · 소각(S9, §5.7), 공개 종목 `sales` · `settlement`(§5.1), 리셋 `preset: "scored"`(§7, 녹화용 72점 상태), 필수 점검 8개(`salesAssumptionBasis`, §6.5). 바뀜: 전이 표의 `open_subscribe` · `start_ops` 는 가상 판매 배치가 함께 기록(§1.7). 이전: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
 
 - 이 문서는 프런트(`frontend/apps/web` · `apps/admin`)와 백엔드(`backend/`, bustar-api)의 계약이다. 백엔드가 쓰고 관리한다. 프런트는 바꿔 달라고 요청만 한다.
 - 계약을 바꾸면 위 "갱신" 줄과 §9 변경 기록에 적는다. 적힌 것만 믿는다 — 응답에 있어도 여기 없는 칸은 바뀔 수 있다.
@@ -50,10 +50,11 @@
 | `issuer` | 발행사 | `issuer` | 행사 등록 · 입력 수정 · 채점 · 구조 설계(Maker) |
 | `broker` | 증권사 | `broker` | 채점 보기 · (M2) 승인 Checker |
 | `trustee` | 신탁 | `trustee` | 보기 · (M4) 사업비 인출 · 정산 Checker |
-| `investor` | 투자자 | `investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가) | 공개 종목(§5.1) · 승인 뒤 종목의 시뮬(§4.12) · (M4) 내 청약 · 내 지갑(§5.3). **콘솔 주소(§4 · §6 · §5.4)는 403**(K23, D-25) |
+| `investor` | 투자자 | `investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가) + **Google 로그인 투자자**(§5.3.1) | 공개 종목(§5.1) · 승인 뒤 종목의 시뮬(§4.12) · 내 지갑 · KYC · 청약 · 보내기 · 공유 링크(§5.3). **콘솔 주소(§4 · §6 · §5.4)는 403**(K23, D-25) |
 
 - 데모 계정 비밀번호(모두 같음, **공개 값**): `bustar-demo-2026`. 운영자가 `BUSTAR_DEMO_PASSWORD` 로 바꿀 수 있다 — 바꾸면 이 줄이 틀린다.
-- `kycStatus`: `verified`(KYC 완료) · `none`(비인가) · `n/a`(투자자 아님). `walletLabel` 은 `docs/chain-api.md` §1.1 의 지갑 이름(`issuer` · `investor-a` …).
+- `kycStatus`: `verified`(KYC 완료) · `pending`(확인 대기 — 2026-12-06 더함) · `revoked`(철회됨 — 운영자가 철회 · 반려, 다시 신청 가능 — 2026-12-06 더함) · `none`(비인가 · 미신청) · `n/a`(투자자 아님). 화면 이름은 응답의 `label` 을 그대로 쓴다('심사'는 신고서 · 광고 심사 말이라 KYC 에 쓰지 않는다). `walletLabel` 은 `docs/chain-api.md` §1.1 의 지갑 이름(`issuer` · `investor-a` …) — Google 투자자는 `""`(지갑은 §5.3.2 공개키).
+- (2026-12-06 더함) `user` 꼴에 `authProvider`(`password` · `google`) · `email`(데모 계정은 `""`). 운영자 · 발행사 · 증권사 · 신탁은 데모 계정뿐이다(Google 로그인은 늘 투자자).
 - **권한은 서버가 막는다.** 화면이 단추를 숨기는 것은 편의일 뿐이다.
 
 ### 1.5 오류 꼴(하나뿐)
@@ -90,14 +91,27 @@
 | 409 | `ADS_NOT_REVIEWED` | 광고 심사(3분류)를 받지 않은 홍보 문구가 있어 승인 못 함(§5.2 · §5.5) | `pendingCodes`(문구 코드 목록) |
 | 404 | `PROMO_NOT_FOUND` | 없는 홍보 문구 코드(§5.5) | — |
 | 404 | `SETTLEMENT_NOT_FOUND` | 아직 정산 기록 없음(§5.7) | — |
-| 403 | `KYC_REQUIRED` | (M4 초안) KYC 완료가 아닌 투자자의 청약(§5.3) | — |
+| 403 | `KYC_REQUIRED` | KYC 완료가 아닌 투자자의 청약 · 보내기(§5.3.4 · §5.3.6) | — |
+| 409 | `KYC_LOCKED` | 데모 비인가 계정 `investor-x` 의 KYC 신청(§5.3.3) | — |
+| 409 | `WALLET_PENDING` | 지갑이 아직 없음(생성 대기) — 청약 · 보내기 못 함(§5.3.2) | `retryPath` |
+| 409 | `SUBSCRIPTION_CLOSED` | 배정 요청 뒤 청약(§5.3.5) | — |
+| 409 | `ALLOCATION_NOT_CONFIRMED` | 청약 · 배정 상태에서 배정 확정 전 발행(§5.3.5) | — |
+| 404 | `USER_NOT_FOUND` | 없는 계정(콘솔 KYC, §5.3.3) | — |
+| 401 | `GOOGLE_TOKEN_INVALID` | Google ID 토큰 검증 실패(§5.3.1) | — |
+| 403 | `GOOGLE_EMAIL_UNVERIFIED` | Google 이 이메일을 확인하지 않은 계정(§5.3.1) | — |
+| 503 | `GOOGLE_NOT_CONFIGURED` | 서버에 Google 클라이언트 ID 가 없음(§5.3.1) | — |
+| 503 | `GOOGLE_UNAVAILABLE` | Google 공개키(JWKS)를 받지 못함 — 잠시 뒤 다시(§5.3.1) | — |
+| 429 | `SIGNUP_LIMIT_REACHED` | 오늘(KST) 새 계정 상한(§5.3.1) | `limit` · `resetAt` |
+| 429 | `WALLET_LIMIT_REACHED` | 오늘(KST) 지갑 생성 상한(§5.3.2) | `limit` · `resetAt` |
+| 429 | `TRANSFER_LIMIT_REACHED` | 오늘(KST) 내 지갑 보내기 상한(§5.3.6) | `scope`(`user` · `global`) · `limit` · `resetAt` |
 | 404 | `FILING_NOT_FOUND` | 아직 신고서 초안 없음(§6.5) | — |
 | 502 | `CHAIN_FAILED` | 체인 게이트웨이가 요청을 거절(4xx). **체인 거부(Hook 등)는 오류가 아니라 200 + `chain.ok: false`**(§5.4) | `layer` · `code` · `message` · `gatewayStatus` · `requestKey` |
 | 503 | `CHAIN_FAILED` | 게이트웨이 5xx(RPC 장애 · 착지 확인 실패) — 같은 요청을 다시 보내면 같은 키로 이어 한다 | 위와 같음 |
 | 503 | `CHAIN_UNAVAILABLE` | 게이트웨이에 닿지 못함 · 토큰 미설정 | — |
+| 504 | `CHAIN_TIMEOUT` | (2026-12-06) **한 요청 안의 체인 대기 총합(재시도 포함)이 예산(약 100초 — Cloudflare 엣지 125초 아래)을 넘음**. 체인 쓰기 주소 모두(발행 · KYC · 전송 · 분배 · 소각 · `/allocation/deliver` · `/me/transfers` · 지갑 만들기). 멱등 키가 같아 다시 눌러도 두 번 실행되지 않는다 — 화면은 "응답을 받지 못했습니다 · 상태를 다시 읽기" | `requestKey`(쓰기일 때) |
 | 413 | `PAYLOAD_TOO_LARGE` | 본문 1MB 초과 | — |
 | 422 | `VALIDATION_FAILED` | 입력값 검사 실패 | `fields: [{ field, message }]` — `field` 는 칸 이름(등록 때는 `input.projectCost` 꼴) |
-| 429 | `RATE_LIMITED` | 너무 많은 요청 — 클라이언트 IP(§1.8)당 분당: 로그인 20 · 공개 읽기 300 · STAR Agent 주소 30. 머리 `Retry-After`(초) | — |
+| 429 | `RATE_LIMITED` | 너무 많은 요청 — 클라이언트 IP(§1.8)당 분당: 로그인 20 · Google 로그인 10 · 공개 읽기 300 · 가상 예매 20 · STAR Agent 주소 30. 머리 `Retry-After`(초) | — |
 | 429 | `AI_LIMIT_REACHED` | STAR Agent 하루 호출 상한(§6.1). **대체 응답이 `details.fallback` 에 있다** — 화면은 그것을 "대체 응답" 배지로 보여 주면 된다. 머리 `Retry-After`(초, 다음 KST 0시까지) | `scope`(`user` · `global`) · `limit` · `used` · `resetAt` · `fallback`(그 주소의 200 응답과 같은 꼴, `agent.source: "fallback"`) |
 | 500 | `INTERNAL` | 서버 문제 — `requestId` 를 알려 주세요 | — |
 | 503 | `DB_UNAVAILABLE` | DB 에 아직 붙지 않음(기동 직후 · DB 장애) | — |
@@ -118,6 +132,8 @@
 
 ### 1.7 종목 상태와 전이
 
+**(2026-12-06 바뀜) 순서: 승인 → 청약 · 배정 → 발행 → 운영**(concept.md D-60 "배정 후 발행"). 이전 판의 7 · 8 이 바뀌었다 — 순서로 비교하는 화면(`STATUS_ORDER` · `statusRank`)은 고쳐야 한다. 승인에서 바로 발행하는 이전 흐름(청약을 건너뜀)도 남아 있다.
+
 행사 1건 = 증권 1종목. 상태는 `{ "code": "scored", "label": "채점" }` 꼴로 준다. 응답의 `allowedActions` 는 **지금 상태에서** 할 수 있는 일이다(역할은 따로 거른다). 표에 없는 전이는 `409 STATE_CONFLICT`.
 
 | 순서 | `status.code` | `label` |
@@ -128,8 +144,8 @@
 | 4 | `filing_draft` | 신고서 작성 |
 | 5 | `ad_review` | 광고 심사 |
 | 6 | `approved` | 승인 |
-| 7 | `issued` | 발행 |
-| 8 | `subscription` | 청약 · 배정 |
+| 7 | `subscription` | 청약 · 배정 |
+| 8 | `issued` | 발행 |
 | 9 | `operating` | 운영 |
 | 10 | `settled` | 정산 |
 | 11 | `distributed` | 분배 |
@@ -143,8 +159,9 @@
 | `draft_filing` | 구조 설계 · 신고서 작성 → 신고서 작성 | 발행사 · 운영자 | `POST /events/{id}/filing/draft`(§6.5) |
 | `submit_ads` | 신고서 작성 · 광고 심사 → 광고 심사 | 발행사 · 운영자 | `POST /events/{id}/ads/submit`(§5.2) |
 | `approve` | 광고 심사 → 승인(Maker/Checker) | 증권사 · 운영자 | `POST /events/{id}/approve`(§5.2) |
-| `issue` | 승인 → 발행(체인 mint) | 운영자 | `POST /events/{id}/issue`(§5.4) |
-| `open_subscribe` · `start_ops` | 발행 → 청약 · 배정 → 운영 | 운영자 | **따로 부르지 않는다** — 첫 가상 판매 배치(`POST /events/{id}/sales/batch`, §5.6)가 같은 트랜잭션에서 두 전이를 기록한다(배정 결과는 시드 · 모의, R4.10) |
+| `open_subscribe` | 승인 → 청약 · 배정 | 운영자 · 증권사 | `POST /events/{id}/subscription/open`(§5.3.5) — 그 안의 배정 요청(Maker) · 승인(Checker)은 상태를 바꾸지 않는다 |
+| `issue` | 승인 · 청약 · 배정 → 발행(체인 mint) | 운영자 | `POST /events/{id}/issue`(§5.4). 청약 · 배정에서는 배정 확정 뒤에만(409 `ALLOCATION_NOT_CONFIRMED`). 승인에서 바로 = 청약 없이 발행(이전 흐름) |
+| `start_ops` | 발행 → 운영 | 운영자 | **따로 부르지 않는다** — 첫 가상 판매 배치(`POST /events/{id}/sales/batch`, §5.6)가 같은 트랜잭션에서 기록 |
 | `settle` | 운영 → 정산 | 운영자 · 신탁 | `POST /events/{id}/settle`(§5.7) |
 | `distribute` | 정산 → 분배(체인) | 운영자 | `POST /events/{id}/distribute`(§5.7) |
 | `close` | 분배 → 소각 · 종료(체인) | 운영자 | `POST /events/{id}/close`(§5.7) |
@@ -557,6 +574,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
   "metrics": { "disclosed": false, "notice": "증권신고서와 함께 공시", "reason": "before_approval" },
   "sales": null,
   "settlement": null,
+  "booking": { "…": "§5.3.7 — 가상 예매처, 늘 싣는다" },
   "disclosure": { "…": "§1.6 — 늘 싣는다" },
   "createdAt": "…",
   "updatedAt": "…"
@@ -671,52 +689,168 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 }
 ```
 
-### 5.3 투자자(M4) — **계약 초안**(12-07~08 구현, 꼴이 바뀔 수 있다)
+### 5.3 투자자(M4) — 2026-12-06 구현판(초안을 대체)
 
-투자자 웹뷰(`apps/web`)가 쓰는 것. 이 절의 주소는 **아직 없다**(404 `NOT_FOUND`) — 목업으로 먼저 짜고 생기면 붙인다. 바뀌면 §9 에 적는다.
+투자자 웹뷰(`apps/web`)와 콘솔(`apps/admin`)의 청약 · 배정 · KYC 화면이 쓰는 것. **모든 데이터는 가상, KYC 는 데모(실제 신원 확인 아님), 신탁 · 계좌부는 모의, 체인은 devnet.**
 
-**투자자 역할이 받는 주소는 이것뿐**: `/auth/*` · `/public/*` · `GET /events/{id}/simulation`(승인 뒤 종목만) · `/me/*`. 나머지는 403(K23). 점수 · 등급 · 지표는 어디에도 없다(D-25).
+**투자자 역할이 받는 주소**: `/auth/*` · `/public/*` · `GET /events/{id}/simulation`(승인 뒤 종목만) · `/me/*`. 나머지는 403(K23). 점수 · 등급 · 지표는 어디에도 없다(D-25). 승인 전 종목의 위험 숫자 · 수익률도 없다(D-24 — `holdings[].metrics` 는 §5.1 `metrics` 와 같은 규칙).
 
-#### 로그인 — 기존 `POST /api/v1/auth/login`(§3)
+흐름(데모): Google 로그인(첫 로그인 = 가입 + devnet 수탁 지갑) → `POST /me/kyc`(신청) → 콘솔 KYC 승인 → 종목 청약 열기(콘솔) → `POST /me/subscriptions` → 배정 요청(증권사, Maker) → 배정 승인(운영자 · 신탁, Checker) → 발행(mint) → 배정분 전송(devnet) → `GET /me/wallet` 에 수량 → 판매 · 정산 → 분배 vKRW 가 내 지갑에 → 소각 → 0.
 
-`investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가), 비밀번호 §1.4. 응답 `user.role: "investor"` · `kycStatus` · `walletLabel`.
+#### 5.3.1 로그인 · 가입
 
-#### `GET /api/v1/me/wallet` — 투자자: 내 지갑 · KYC · 보유
+계정은 두 종류다.
+
+| 종류 | 로그인 | 지갑 | 쓰임 |
+|---|---|---|---|
+| 데모 투자자 `investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가) | `POST /auth/login`(비밀번호 §1.4, D-26) | 게이트웨이 이름 지갑(`walletLabel`, chain-api.md §1.1) | 심사위원 · 녹화용("데모 투자자로 둘러보기") |
+| Google 투자자 | `POST /auth/google` | **수탁형 개인 지갑**(첫 로그인 때 devnet 에 새로 만든다) | 새 투자자 가입 |
+
+##### `GET /api/v1/public/config` — 로그인 없음
+
+```json
+{ "demo": true, "google": { "enabled": true, "clientId": "1234-abc.apps.googleusercontent.com" } }
+```
+
+- `google.enabled: false` 면 `clientId` 칸이 없다 — 화면은 Google 버튼을 숨기고 "데모 투자자로 둘러보기"만 보인다. 클라이언트 ID 는 공개 값이다.
+
+##### `POST /api/v1/auth/google` — 로그인 없음, IP 당 분당 10회
+
+프런트는 Google Identity Services 의 공식 "Google 로 로그인" 버튼으로 받은 **ID 토큰(credential)** 을 그대로 보낸다.
+
+```json
+{ "idToken": "eyJhbGciOiJSUzI1NiIs…" }
+```
+
+- 백엔드가 Google 공개키(JWKS, 캐시)로 서명을 검증하고 `aud` = 클라이언트 ID, `iss` = `accounts.google.com` · `https://accounts.google.com`, `exp`, `email_verified: true` 를 본다. Google `sub` 로 투자자 계정을 찾거나 만든다(이메일 · 이름만 저장, Google 토큰은 저장하지 않음).
+- **첫 로그인 = 가입**: 역할 `investor`, `kycStatus: "none"`, 그리고 게이트웨이로 devnet 수탁 지갑을 만든다. 지갑 생성이 실패하거나 하루 상한이면 **계정은 만들고** 지갑은 `pending`(대기) — `POST /me/wallet` 으로 다시 시도한다(로그인할 때마다 대기면 한 번 더 시도).
+- 200(`Cache-Control: no-store`) — §3 로그인 응답 + `created` · `wallet`:
 
 ```json
 {
-  "user": { "id": "b0000000-…-00000000000a", "username": "investor-a", "displayName": "데모 투자자 A",
+  "accessToken": "<JWT>", "tokenType": "Bearer", "expiresAt": "…",
+  "user": { "id": "…", "username": "g-3f9a1c2b7d10", "displayName": "홍길동", "role": "investor", "roleLabel": "투자자",
+            "kycStatus": "none", "walletLabel": "", "authProvider": "google", "email": "gildong@gmail.com" },
+  "created": true,
+  "wallet": { "…": "§5.3.2 wallet 꼴" }
+}
+```
+
+| HTTP | `code` | 언제 |
+|---|---|---|
+| 503 | `GOOGLE_NOT_CONFIGURED` | 서버에 `GOOGLE_CLIENT_ID` 가 없음(`/public/config` 의 `google.enabled: false`) |
+| 401 | `GOOGLE_TOKEN_INVALID` | 서명 · `aud` · `iss` · 만료가 맞지 않음(어느 것인지 알리지 않음) |
+| 403 | `GOOGLE_EMAIL_UNVERIFIED` | Google 이 이메일을 확인하지 않은 계정 |
+| 503 | `GOOGLE_UNAVAILABLE` | Google 공개키를 받지 못함(잠시 뒤 다시) |
+| 429 | `SIGNUP_LIMIT_REACHED` | 오늘(KST) 새 계정 상한(기본 200) — 이미 가입한 계정의 로그인은 막지 않는다. `details: { limit, resetAt }` |
+| 429 | `RATE_LIMITED` | IP 당 분당 10회 |
+
+- `user` 꼴(§3)에 **더한 칸**(모든 로그인 · `/auth/me` · `/auth/demo-accounts` 에): `authProvider`(`password` · `google`) · `email`(데모 계정은 `""`). `kycStatus` 에 **`pending`(확인 대기)** · **`revoked`(철회됨)** 이 더해진다(`verified` · `pending` · `revoked` · `none` · `n/a`).
+- Google 계정의 `walletLabel` 은 `""` 이다(지갑은 §5.3.2 의 공개키로 가리킨다).
+
+#### 5.3.2 내 지갑
+
+##### `GET /api/v1/me/wallet` — 투자자
+
+```json
+{
+  "user": { "id": "…", "username": "g-3f9a1c2b7d10", "displayName": "홍길동", "email": "gildong@gmail.com", "authProvider": "google",
             "kycStatus": { "code": "verified", "label": "KYC 완료" } },
-  "wallet": { "label": "investor-a", "publicKey": "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN", "cluster": "devnet",
-              "explorerUrl": "https://explorer.solana.com/address/6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN?cluster=devnet" },
+  "kyc": { "status": { "code": "verified", "label": "KYC 완료" }, "appliedAt": "…", "decidedAt": "…",
+           "notice": "데모 KYC — 실제 신원 확인이 아닙니다(가상)" },
+  "wallet": {
+    "status": { "code": "ready", "label": "사용 가능" },
+    "custody": "custodial", "custodyNote": "수탁형 지갑 — 서명 키는 암호화해 보관하고 화면 · 응답에 나오지 않습니다(devnet 시연)",
+    "label": "", "publicKey": "9xQe…", "cluster": "devnet",
+    "explorerUrl": "https://explorer.solana.com/address/9xQe…?cluster=devnet", "createdAt": "…", "retryPath": null
+  },
+  "balances": {
+    "source": "chain", "asOf": "…", "error": null,
+    "vkrw": { "amount": 456800, "source": "chain", "symbol": "vKRW", "virtual": true, "note": "가상 원화(vKRW) — 실제 원화 아님 · devnet" }
+  },
   "holdings": [
     {
-      "event": { "id": "e0000000-…-000000000027", "code": "WAVE-27", "name": "광안리 썸머 웨이브 페스티벌 2027", "status": { "code": "operating", "label": "운영" } },
-      "units": 40, "amount": 400000,
-      "mint": "…", "whitelisted": true,
+      "event": { "id": "e0000000-…-000000000027", "code": "WAVE-27", "name": "…", "status": { "code": "operating", "label": "운영" } },
+      "units": 40, "amount": 400000, "source": "chain", "chainUnits": 40, "ledgerUnits": 40,
+      "mint": "…", "mintExplorerUrl": "https://explorer.solana.com/address/…?cluster=devnet", "whitelisted": true, "frozen": false,
+      "subscriptionId": "…",
       "lastTransfer": { "signature": "…", "explorerUrl": "https://explorer.solana.com/tx/…?cluster=devnet", "source": "live", "at": "…" },
-      "metrics": { "…": "§5.1 metrics(보유 화면의 손익분기 65.3% 선)" }
+      "metrics": { "…": "§5.1 metrics(승인 뒤 — 손익분기 65.3% 선)" }
     }
+  ],
+  "distributions": [
+    { "event": { "…": "" }, "units": 40, "perUnitPayout": 11420, "amount": 456800, "signature": "…", "explorerUrl": "…", "source": "live", "at": "…",
+      "payoutToken": { "symbol": "vKRW", "virtual": true, "note": "가상 원화(vKRW) — 실제 원화 아님 · devnet" } }
   ],
   "disclosure": { "…": "§1.6" }
 }
 ```
 
-- `kycStatus.code`: `verified` · `none`. 투자자 X 는 `none` · `holdings: []` · 청약하면 403 `KYC_REQUIRED`.
-- `units` 는 백엔드 원장(배정 확정 · 전송 기록)에서 계산한다 — 체인 잔액을 매번 읽지 않는다. `lastTransfer` 는 그 근거 서명(`source: live | replay`). 없으면 `null`.
-- `publicKey` 는 chain-api.md §1.1 의 공개키(공개 정보).
+| 칸 | 뜻 |
+|---|---|
+| `wallet.status.code` | `ready`(사용 가능) · `pending`(생성 대기 — `publicKey` · `explorerUrl` 은 `null`, `retryPath: "/api/v1/me/wallet"`) |
+| `wallet.custody` | `custodial`(Google 투자자의 수탁형 지갑) · `demo`(데모 투자자 — 게이트웨이 이름 지갑, `label` 에 이름) |
+| `balances.source` | `chain`(게이트웨이로 devnet 에서 방금 읽음) · `ledger`(체인 읽기 실패 — 백엔드 원장 값, `error` 에 `{ code, message }`) |
+| `holdings[]` | 지금 종목 중 청약했거나 받은 기록이 있는 것. `units` = 화면에 쓸 값(`source` 가 `chain` 이면 체인 잔고, 아니면 원장). `chainUnits` 는 못 읽으면 `null`. 원장 = 받은 전송 − 보낸 전송(소각 · 종료 뒤 0) |
+| `holdings[].whitelisted` · `holdings[].frozen` | 그 종목 토큰 계정의 화이트리스트 · 동결 여부(게이트웨이 잔고 읽기 값). `balances.source` 가 `ledger` 이거나 토큰 계정이 없으면 `null`. `frozen: true` = KYC 전(기본 동결) 또는 철회 + 동결 |
+| `holdings[].lastTransfer` | 그 근거 서명(`source: live · replay`). 없으면 `null` |
+| `distributions[]` | 이 지갑이 받은 분배(vKRW) — 분배 기록의 이 지갑 몫과 지급 서명 |
 
-#### `POST /api/v1/me/subscriptions` — 투자자(KYC 완료만): 청약
+- 지갑 대기 · 체인 실패여도 200 이다(화면은 `status` · `source` 배지만 바꾼다). 데모 리셋 뒤에는 지난 종목이 사라져 `holdings` · `distributions` 가 비고, vKRW 체인 잔고는 devnet 에 남은 값 그대로다(되돌리지 않음).
+
+##### `POST /api/v1/me/wallet` — 투자자(Google 계정): 지갑 만들기 · 다시 시도. 본문 없음
+
+- 이미 있으면 그대로 200 + `{ "wallet": … }`(새로 만들지 않는다). 새로 만들면 201.
+- 데모 투자자(이름 지갑) → 409 `STATE_CONFLICT`. 하루 생성 상한(백엔드 기본 30 = 게이트웨이 `WALLET_DAILY_LIMIT` 과 같은 값, KST 0시 기준. 어느 쪽 상한이든) → 429 `WALLET_LIMIT_REACHED`(`details: { limit, resetAt }`). 게이트웨이 장애 → 503 `CHAIN_UNAVAILABLE` · `CHAIN_FAILED`(계정은 그대로, 다시 시도 가능).
+
+#### 5.3.3 KYC(데모)
+
+##### `POST /api/v1/me/kyc` — 투자자: KYC 신청. 본문 없음
+
+- `none` · `revoked` → `pending`(확인 대기). 이미 `pending` · `verified` 면 바꾸지 않고 200. 데모 비인가 계정 `investor-x` 는 409 `KYC_LOCKED`(Transfer Hook 거부 시연용으로 고정).
+- 200: `{ "kyc": { "status": { "code": "pending", "label": "확인 대기" }, "appliedAt": "…", "decidedAt": null, "notice": "데모 KYC — 실제 신원 확인이 아닙니다(가상)" } }`
+
+##### `GET /api/v1/admin/kyc?status=pending&page=1&pageSize=20` — 운영자 · 증권사
+
+`status`: `pending`(기본) · `verified` · `revoked` · `none` · `all`. 최근 신청 순.
 
 ```json
-{ "eventCode": "WAVE-27", "units": 40 }
+{
+  "items": [
+    { "user": { "id": "…", "displayName": "홍**", "username": "g-3f9a1c2b7d10", "email": "gi***@gmail.com", "authProvider": "google", "isDemo": false },
+      "kycStatus": { "code": "pending", "label": "확인 대기" }, "appliedAt": "…", "decidedAt": null,
+      "wallet": { "status": { "code": "ready", "label": "사용 가능" }, "publicKey": "9xQe…", "explorerUrl": "…" } }
+  ],
+  "page": 1, "pageSize": 20, "total": 1
+}
 ```
 
-- 종목이 청약 · 배정(`subscription`) 상태가 아니면 409 `STATE_CONFLICT`. `units` 는 1 이상 모집 주수 이하(422). 종목당 한 건 — 다시 내면 409 `DUPLICATE`.
+- 콘솔은 데모 비밀번호가 공개(D-26)라 **Google 계정의 이름 · 이메일은 가려서** 준다(`홍**` · `gi***@gmail.com`). 데모 계정은 그대로.
+
+##### `POST /api/v1/admin/kyc/{userId}/approve` — 운영자 · 증권사. 본문(선택) `{ "limitWon": 5000000 }`
+
+- `pending` · `revoked` · `none` → `verified`(기록을 덧붙인다). `investor-x` 는 승인 · 철회 모두 422(비인가 고정).
+- **체인**: 지금 mint 가 있는 종목(발행 · 운영 · 정산 · 분배)마다 그 지갑을 화이트리스트 + 동결 해제(게이트웨이 `kyc/approve`). 청약 중(발행 전) 종목은 **발행 뒤 배정분 전송 때** 화이트리스트에 넣는다(§5.3.5). 지갑이 대기면 체인 작업은 건너뛴다.
+- 200: `{ "user": { …목록의 user }, "kycStatus": …, "chain": [ { "event": { "id", "code" }, "chain": §5.4 chain 꼴 } ], "note": "…" }` — `chain` 은 비어 있을 수 있다.
+
+##### `POST /api/v1/admin/kyc/{userId}/revoke` — 운영자 · 증권사. 본문(선택) `{ "freeze": false }`
+
+- → `revoked`(철회됨 — 신청 반려도 이것, 2026-12-06 바뀜: 전에는 `none`). 지금 mint 가 있는 종목마다 화이트리스트 제거(+ `freeze: true` 면 동결). 응답 꼴은 approve 와 같다.
+- 없는 계정 → 404 `USER_NOT_FOUND`. 투자자가 아닌 계정 → 422.
+
+#### 5.3.4 청약(투자자)
+
+##### `POST /api/v1/me/subscriptions` — 투자자(KYC 완료만)
+
+```json
+{ "eventCode": "WAVE-27", "units": 52 }
+```
+
+- KYC 완료가 아니면 403 `KYC_REQUIRED`. 지갑이 대기면 409 `WALLET_PENDING`(`details.retryPath`). 종목이 청약 · 배정(`subscription`) 상태가 아니면 409 `STATE_CONFLICT`. 배정 요청(§5.3.5) 뒤면 409 `SUBSCRIPTION_CLOSED`. 종목당 한 건 — 다시 내면 409 `DUPLICATE`. `units` 1 ~ 모집 주수(422).
 - 청약금 = `units` × 1주 가격, 신탁 보관(**모의**). 공유 링크로 들어왔어도 청약에는 보상이 없다.
 - 201 + `{ "subscription": Subscription, "disclosure": … }`.
 
-#### `GET /api/v1/me/subscriptions?page=&pageSize=` — 투자자: 내 청약 · 배정 결과
+##### `GET /api/v1/me/subscriptions?page=&pageSize=` — 투자자: 내 청약 · 배정 결과(최근 것부터)
 
 ```json
 { "items": [ { "…": "Subscription" } ], "page": 1, "pageSize": 20, "total": 1 }
@@ -727,26 +861,158 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 ```json
 {
   "id": "…",
-  "event": { "id": "…", "code": "WAVE-27", "name": "…" },
+  "event": { "id": "…", "code": "WAVE-27", "name": "…", "status": { "code": "issued", "label": "발행" } },
   "units": 52, "amount": 520000,
   "status": { "code": "allocated", "label": "배정 완료" },
-  "custody": { "label": "데모 신탁(모의 연동)", "deposited": 520000 },
+  "custody": { "label": "데모 신탁(모의 연동)", "deposited": 520000, "refund": 120000, "refundStatus": { "code": "refunded", "label": "환급 완료(모의)" }, "mock": true },
   "allocation": { "units": 40, "amount": 400000, "refund": 120000, "ratio": { "bp": 7692, "pct": 76.9 }, "method": "pro_rata", "confirmedAt": "…" },
-  "token": { "mint": "…", "signature": "…", "explorerUrl": "…", "source": "live" },
+  "token": { "mint": "…", "units": 40, "signature": "…", "explorerUrl": "…", "source": "live", "at": "…" },
+  "isSeed": false,
   "createdAt": "…"
 }
 ```
 
-- `status.code`: `applied`(청약 접수) · `allocated`(배정 완료) · `refunded`(전액 반환 — 미달 · 취소).
-- `allocation` · `token` 은 배정 확정 전 · 전송 전에는 `null`. 초과청약이면 안분(1주 단위 버림, 덱 04② "1.3배 안분"), `refund` = 청약금 − 배정 금액.
-- 배정 확정은 콘솔의 Maker/Checker(증권사 요청 → 운영자 · 신탁 승인, R4.9) — 콘솔 주소는 M4 에서 이 절에 더한다. 데모 반드시 경로는 **배정 결과를 시드**로 둔다(R4.10): 투자자 A 40주 · 40만 원(덱 04②).
+- `status.code`: `applied`(청약 접수 — 배정 확정 전) · `allocated`(배정 완료) · `refunded`(배정 0주 — 전액 환급). `allocation` 은 배정 **확정(Checker 승인)** 전에는 `null`, `token` 은 배정분 전송 전에는 `null`.
+- `custody.refundStatus`: 배정 확정 전 `{ "code": "none", "label": "" }`, 뒤 `refund > 0` 이면 `refunded`(모의 — 실제 송금 없음).
+- 안분: 청약 합계가 모집 주수를 넘으면 `배정 = floor(청약 × 모집 주수 ÷ 청약 합계)`(1주 단위 버림), `ratio` = 모집 주수 ÷ 청약 합계. 넘지 않으면 청약대로.
 
-#### 예매 링크 · 공유 링크(STAR Stage)
+#### 5.3.5 청약 · 배정(콘솔, Maker/Checker R4.9)
 
-- `PublicEvent` 에 `booking` 칸을 더한다: `{ "url": "…", "label": "예매하기", "mock": true }` — 가상 예매처(모의 연동). 승인 여부와 관계없이 싣는다(행사 홍보).
-- `POST /api/v1/me/share-links` — 투자자: `{ "eventCode": "WAVE-27" }` → `{ "code": "s_…", "url": "https://bustar.carl-lee.dev/events/WAVE-27?s=s_…", "reward": { "scope": "ticket_or_visit_only", "note": "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다." } }`.
-- `POST /api/v1/public/bookings` — 로그인 없음(가상 예매, T15): `{ "eventCode": "WAVE-27", "quantity": 2, "shareCode": "s_…" }` → `{ "booking": { "id": "…", "quantity": 2, "viaShare": true }, "notice": "가상 예매 데이터 · 모의 연동" }`. 공유 링크 경유 예매 수는 홍보 지표(R4.2 · R4.6)로만 센다.
-- 판매율 공시(R4.3) · 정산 보고서(R4.5)의 공개판은 §5.1 `sales` · `settlement`(2026-12-06).
+**시드 종목 WAVE-27 의 모의 청약**: 덱 04②("초과청약 1.3배 안분")를 재현하려고, 청약을 열면 ① **투자자 A 52주**(시드 청약 — 데모 반드시 경로, `isSeed: true`)가 들어가고 ② 배정 요청 때 **가상 청약(다른 채널 · 모의)** 이 청약 합계를 모집 주수 × 1.3 = 52,000주로 맞춘다(실제 청약 합계가 그보다 크면 가상 청약 0). 그래서 배정 비율은 늘 76.9%, **A 는 52주 → 40주 · 40만 원**(환급 12만 원), 새 투자자는 `floor(청약 × 10/13)`. 가상 청약 몫의 배정분은 체인 밖(계좌부 · 신탁 모의)이라 발행인 지갑에 남고 분배 전 부분 소각된다(§5.7 그대로). 시드가 아닌 종목은 가상 청약이 없다.
+
+##### `POST /api/v1/events/{id}/subscription/open` — 운영자 · 증권사. 본문 없음
+
+승인(`approved`) → 청약 · 배정(`subscription`), 전이 `open_subscribe`. 시드 종목이면 시드 청약(A 52주)을 함께 넣는다. 200 + 아래 `GET` 꼴.
+
+##### `GET /api/v1/events/{id}/subscriptions?page=&pageSize=` — 콘솔 역할: 청약 장부
+
+```json
+{
+  "event": { "…": "§4.8 event" },
+  "book": {
+    "status": { "code": "open", "label": "청약 접수 중" },
+    "offering": { "unitPrice": 10000, "units": 40000, "amount": 400000000 },
+    "applied": { "subscribers": 2, "units": 65, "amount": 650000 },
+    "virtual": { "subscribers": 3420, "units": 51935, "amount": 519350000, "note": "가상 청약(다른 채널 · 모의) — 경쟁률 1.3:1 재현" },
+    "total": { "subscribers": 3422, "units": 52000, "amount": 520000000 },
+    "demand": { "bp": 13000, "pct": 130 },
+    "custody": { "label": "데모 신탁(모의 연동)", "deposited": 520000000, "refund": 120000000, "mock": true },
+    "request": null,
+    "approval": null,
+    "delivery": { "lines": 2, "delivered": 0, "failed": 0, "pending": 2 }
+  },
+  "items": [ { "…": "Subscription + investor" } ],
+  "page": 1, "pageSize": 20, "total": 2,
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `book.status.code` | `not_open`(청약 전 — 승인 이전 · 청약 없이 발행한 종목) · `open`(청약 접수 중) · `requested`(배정 요청 — Checker 승인 대기, 새 청약 막힘) · `confirmed`(배정 확정) |
+| `applied` | 실제 청약(시드 A 포함). `virtual` 은 시드 종목만(아니면 `null`) — 배정 요청 전에는 지금 값으로 미리 계산한 것 |
+| `demand` | 청약 합계 ÷ 모집 주수(경쟁률) |
+| `custody.refund` | 배정 뒤 환급 예정(확정 전에는 지금 값으로 미리 계산) |
+| `request` | `{ "id", "version", "requestedBy": { "id", "displayName", "role" }, "requestedAt", "ratio": Rate, "method": "pro_rata", "allocatedUnits"(실제 청약 줄), "virtualAllocatedUnits"(가상 청약 몫 — 체인 밖), "unallocatedUnits" }` 또는 `null` |
+| `approval` | `{ "approvedBy": { … }, "approvedAt", "requestId" }` 또는 `null` |
+| `delivery` | 배정분 전송 진행(실제 투자자 줄만 — 가상 청약은 체인 밖) |
+| `items[]` | `Subscription`(§5.3.4) + `investor: { id, displayName, username, email, authProvider, isDemo, kycStatus, wallet: { status, publicKey } }` — Google 계정의 이름 · 이메일은 가림. 순서: 청약 시각 오름차순 |
+
+##### `POST /api/v1/events/{id}/allocation/request` — 증권사 · 운영자(Maker). 본문 없음
+
+청약을 마감하고 안분 배정을 계산해 **요청 기록**을 남긴다. 상태는 청약 · 배정 그대로. 확정 전이면 다시 불러 새 판(`version` +1)으로 바꿀 수 있다. 확정 뒤 → 409 `STATE_CONFLICT`. 청약이 하나도 없으면 422. 200 + `GET` 꼴.
+
+##### `POST /api/v1/events/{id}/allocation/approve` — 운영자 · 신탁(Checker). 본문 없음
+
+마지막 요청을 확정한다. **요청한 사람과 같으면 409 `MAKER_CHECKER`**(데모: 증권사가 요청 → 운영자 또는 신탁이 승인). 요청이 없으면 409 `STATE_CONFLICT`. 확정되면 각 청약의 `allocation` · 환급(모의)이 생기고 발행(§5.4 `issue`)을 할 수 있다. 200 + `GET` 꼴.
+
+##### 발행 — 기존 `POST /api/v1/events/{id}/issue`(§5.4)
+
+- 청약 · 배정 상태에서는 **배정 확정 뒤에만**(아니면 409 `ALLOCATION_NOT_CONFIRMED`). 승인 상태에서 바로 발행하는 이전 흐름(청약 없이 — S7 수동 전송)도 그대로 된다.
+
+##### `POST /api/v1/events/{id}/allocation/deliver` — 운영자: 배정분 전송(devnet). 본문(선택) `{ "replayScene": "" }`
+
+발행 뒤(발행 · 운영). 배정 확정된 **실제 투자자 줄마다** 순서대로: ① 그 종목 mint 에 KYC 승인(화이트리스트 + 동결 해제) ② 발행인 → 투자자 지갑 배정 수량 전송. 이미 전송한 줄은 건너뛴다(같은 요청을 다시 보내면 남은 줄만 — 끊겨도 이어 한다). KYC 완료가 아니거나 지갑이 대기인 줄은 `skipped`.
+
+```json
+{
+  "event": { "…": "" },
+  "lines": [
+    { "subscriptionId": "…", "investor": { "id": "…", "displayName": "데모 투자자 A", "isDemo": true }, "units": 40,
+      "result": { "code": "delivered", "label": "전송 완료" }, "kyc": { "…": "§5.4 chain 꼴 또는 null(이미 승인)" }, "transfer": { "…": "§5.4 chain 꼴" } }
+  ],
+  "summary": { "lines": 2, "delivered": 2, "failed": 0, "skipped": 0, "pending": 0 },
+  "disclosure": { "…": "" }
+}
+```
+
+- `result.code`: `delivered`(전송 완료) · `already`(이미 전송됨) · `failed`(체인 거부 — `transfer.ok: false`, 다시 부르면 새 키로 다시) · `skipped`(KYC · 지갑 문제, `reason`) · `pending`(이번 요청의 체인 시간 예산(§1.5 `CHAIN_TIMEOUT`)이 모자라 시작하지 않은 줄 — **200 이고 `summary.pending > 0` 이면 다시 눌러 남은 줄을 보낸다**). 게이트웨이 장애는 그 자리에서 멈추고 503(§5.4 오류), 예산을 넘기면 504 `CHAIN_TIMEOUT` — 다시 부르면 이어 한다.
+- 한 줄에 devnet 트랜잭션 두 개(3~8초) — 줄이 많으면 오래 걸린다(진행 표시). 청약 없이 발행한 종목은 409.
+
+#### 5.3.6 내 지갑 보내기 — "투자자 쪽에서도 체인이 막는다"
+
+##### `POST /api/v1/me/transfers` — 투자자(KYC 완료만), 하루 상한(계정 20 · 전체 300, KST)
+
+```json
+{ "eventCode": "WAVE-27", "to": "investor-x", "units": 5, "replayScene": "" }
+```
+
+- `replayScene`(선택, 데모 모드 · 라이브가 막혔을 때만): `wallet-transfer-authorized` · `wallet-transfer-unauthorized`(chain-api.md §3.8) — `source: "replay"` 배지.
+
+- `to`: 받는 지갑 — 데모 지갑 이름(`investor-a` · `investor-b` · `investor-x`) 또는 devnet 공개키(base58). 자기 자신은 422. `units` 1 ~ 모집 주수.
+- 백엔드는 막지 않고 보낸다 — **받는 지갑이 그 종목 화이트리스트 밖이면 Transfer Hook 이 거부**(`chain.ok: false`, `error.layer: "hook"`, `RECIPIENT_NOT_WHITELISTED`), 토큰 계정이 동결이면 Token-2022 가 거부(`layer: "token-2022"`). 거부도 200 + 서명.
+- 종목에 mint 가 없으면 409 `STATE_CONFLICT`. KYC 완료가 아니면 403 `KYC_REQUIRED`, 지갑 대기면 409 `WALLET_PENDING`, 상한 → 429 `TRANSFER_LIMIT_REACHED`.
+- 200 + `{ "event": { "id", "code", "name", "status" }, "chain": §5.4 chain 꼴, "disclosure": … }` — 수탁 지갑의 서명 키는 게이트웨이 안에서만 풀리고 응답 · 로그에 없다.
+
+#### 5.3.7 예매 · 공유 링크(STAR Stage, T15)
+
+- `PublicEvent.booking`(§5.1 — 늘 싣는다, 승인 여부 무관):
+
+```json
+"booking": { "mock": true, "provider": "BUSTAR 가상 예매처(모의)", "label": "예매하기", "ticketPrice": 45000, "maxQuantity": 4,
+             "open": true, "notice": "가상 예매 · 모의 연동 — 실제 결제 · 발권 없음" }
+```
+
+  `open: false` 면(소각 · 종료 종목) 예매 단추를 잠근다. 예매는 아래 `POST /public/bookings` 로 한다(외부 주소 없음).
+
+##### `POST /api/v1/me/share-links` — 투자자
+
+```json
+{ "eventCode": "WAVE-27" }
+```
+
+- 계정 · 종목마다 링크 하나 — 처음이면 201, 이미 있으면 200(같은 링크).
+
+```json
+{
+  "shareLink": { "code": "s_7Hq2KxPa4m", "url": "https://bustar.carl-lee.dev/events/WAVE-27?s=s_7Hq2KxPa4m", "event": { "id": "…", "code": "WAVE-27", "name": "…" },
+                 "stats": { "bookings": 3, "tickets": 5 }, "createdAt": "…" },
+  "reward": { "scope": "ticket_or_visit_only", "note": "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다." }
+}
+```
+
+##### `GET /api/v1/me/share-links` — 투자자: 내 링크와 집계(최근 것부터, 쪽 나눔 없음 — 종목 수만큼)
+
+`{ "items": [ shareLink ], "reward": { … } }`
+
+##### `POST /api/v1/public/bookings` — 로그인 없음, IP 당 분당 20회(가상 예매)
+
+```json
+{ "eventCode": "WAVE-27", "quantity": 2, "shareCode": "s_7Hq2KxPa4m" }
+```
+
+- `quantity` 1~4(422). `shareCode` 는 선택 — 모르는 코드 · 다른 종목의 코드면 그냥 공유 경유가 아닌 예매로 센다. 소각 · 종료 종목 → 409.
+- 201: `{ "booking": { "id": "…", "eventCode": "WAVE-27", "quantity": 2, "amount": 90000, "viaShare": true, "createdAt": "…" }, "notice": "가상 예매 데이터 · 모의 연동 — 실제 결제 없음", "reward": { …위와 같음 } }`
+- 공유 경유 예매 수는 **홍보 지표(R4.2 · R4.6)로만** 센다 — 매출 원장 · 판매율(§5.6)과 섞지 않고, 청약과도 잇지 않는다.
+
+##### `GET /api/v1/events/{id}/promotion` — 콘솔 역할: 홍보 지표(R4.6)
+
+```json
+{ "event": { "…": "" },
+  "promotion": { "shareLinks": 3, "bookings": { "total": 7, "tickets": 12, "viaShare": 4, "viaShareTickets": 7 },
+                 "subscribers": 2, "virtual": true, "notice": "가상 예매 · 모의 연동 — 공유 보상은 예매 · 방문에만, 청약 전환 보상 없음" },
+  "disclosure": { "…": "" } }
+```
 
 ### 5.4 체인(STAR Launch, M3) — 구현 · 운영자 전용 초안
 
@@ -910,7 +1176,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 
 #### `POST /api/v1/events/{id}/sales/batch` — 운영자
 
-본문(선택): `{ "batches": 1 }` — 1~4, 남은 배치 수까지(기본 1). 상태 발행 · 청약 · 배정 · 운영에서만. **발행 · 청약 상태에서 부르면 청약 · 배정 → 운영 전이를 같은 트랜잭션에서 기록**한다(배정 결과는 시드 · 모의 — 청약 화면은 1차 범위 밖). 배치가 다 끝났으면 409 `STATE_CONFLICT`. 200 + 아래 `GET` 꼴 + `"added": [ { "batchNo": 3, "label": "…", "entries": [ … ] } ]`.
+본문(선택): `{ "batches": 1 }` — 1~4, 남은 배치 수까지(기본 1). 상태 발행 · 운영에서만(2026-12-06 바뀜 — 청약 · 배정은 발행 전이라 409). **발행 상태에서 부르면 발행 → 운영 전이(`start_ops`)를 같은 트랜잭션에서 기록**한다. 배치가 다 끝났으면 409 `STATE_CONFLICT`. 200 + 아래 `GET` 꼴 + `"added": [ { "batchNo": 3, "label": "…", "entries": [ … ] } ]`.
 
 #### `GET /api/v1/events/{id}/sales` — 콘솔 역할
 
@@ -1016,7 +1282,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 - 체인이 발행인 잔량 소각을 거부하면 200 + `chain`(= 그 소각 결과, `ok: false`) · `preBurn` 같은 값 · `distribution: null`, 상태는 정산 그대로.
 - `distribution.complete` = 게이트웨이 분배가 닫힘(`closed`)까지 갔는가(더함).
 - 게이트웨이 오류는 §5.4 와 같다(502 · 503 `CHAIN_FAILED`, 503 `CHAIN_UNAVAILABLE`). 끊긴 호출은 같은 요청을 다시 보내면 이어 한다(이미 지급한 보유자는 건너뜀).
-- `replayScene: "distribution"`(데모 모드, 라이브가 막혔을 때만) → 미리 실행한 분배 기록(`source: "replay"`, `notice`) — 화면에 "사전 실행" 배지. 이때 `holders` 는 그 기록의 값이다. 보유자 읽기부터 막혔으면 라이브 쓰기 없이(부분 소각도 없이) 대체 기록만 쓴다.
+- `replayScene: "distribution"`(데모 모드, 라이브가 막혔을 때만) → 미리 실행한 분배 기록(`source: "replay"`, `notice`) — 화면에 "사전 실행" 배지. 이때 `holders` 는 그 기록의 값이다(사용자 지갑 보유자는 `label: ""` — `wallet` 공개키로 가른다). 발행인 잔량 부분 소각이 라이브로 막히면 대체 기록 `burn-issuer-remainder` 를 함께 쓴다(2026-12-06). 보유자 읽기부터 막혔으면 라이브 쓰기 없이 부분 소각 · 분배 모두 대체 기록만 쓴다.
 - 체인이 분배를 거부하면(200 + `chain.ok: false`) 상태는 그대로(정산), 다시 누르면 새 키로 다시 한다.
 
 #### `POST /api/v1/events/{id}/close` — 운영자. 본문(선택): `{ "replayScene": "burn" }`
@@ -1273,8 +1539,10 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | `default` | 등록(`registered`) — 채점 기록 없음 | 채점(`scored`) 70점 |
 | `scored` | **채점**(`scored`) — 채점 72(조건부추진) 기록 하나. **녹화용**: 보강 토글 → 78 · 구조 설계부터 앞으로 찍는다 | 채점 70점 |
 | `approved` | **승인**(`approved`) — 채점 72(v1) → 구조 설계 78(v2, 우천 보험 · 협찬 선입금 확정) 기록, 공개 `metrics` 공시(§5.1). 신고서 판 · 홍보 문구 심사 기록은 없음 | 채점 70점 |
+| `subscription` | **청약 · 배정**(`subscription`, 2026-12-06 더함) — `approved` 와 같은 기록 + 청약 열기 + **시드 청약 투자자 A 52주**(§5.3.5). 배정 요청 전. 쓰임: 새 투자자 청약 → 배정 요청 · 승인 → 발행 → 배정분 전송을 바로 | 채점 70점 |
 
 - 모르는 `preset` → 422 `VALIDATION_FAILED`.
+- **(2026-12-06) 계정 · 지갑은 남긴다**: 데모 계정 7개는 시드 값으로 되돌린다(A · B KYC 완료, X 비인가). **Google 투자자 계정 · 수탁 지갑 · KYC 상태(와 신청 기록)는 그대로** 남는다 — 다시 로그인할 필요 없이 새 회차에 청약할 수 있다. 종목에 딸린 것(청약 · 배정 · 배정분 전송 기록의 연결 · 공유 링크 · 가상 예매)은 종목과 함께 지워진다 → 내 지갑의 `holdings` · `distributions` 는 빈다. devnet 의 지난 mint · vKRW 잔고는 그대로(체인은 되돌리지 않음).
 - **체인 참조는 비워진다**: 리셋 뒤 `GET /events/{id}/chain` 의 `mint` 는 `null`, 다음 발행(§5.4)은 새 멱등 키로 **새 mint** 를 만든다(종목 · 리셋 시각마다 한 키).
 - **체인(devnet)은 되돌리지 않는다**: 체인 호출 기록(`chain_ops`)은 남고 종목과의 연결만 끊긴다 → 다음 발행은 새 mint(chain-api.md §3.9).
 
@@ -1327,3 +1595,11 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 2026-12-06 | §6.5 | **더함** `filing.kind` · `statements`, 필수 점검 `salesAssumptionBasis`(8개), 시드 종목 첫 초안 = v1 발행사 원안 + v2 STAR 초안. 요청 `facts` 는 그대로 |
 | 2026-12-06 | §6.6 | **더함(구현)** 정정 diff `GET /events/{id}/filing/diff?from=&to=` |
 | 2026-12-06 | §7 | **더함** `preset: "scored"`(녹화용 72점 상태). 리셋이 홍보 문구 · 심사 · 원장 · 정산도 지움, 체인 참조 비움 명시 |
+| 2026-12-06 | §5.3 | **구현판(초안 대체)** Google 로그인 `POST /auth/google` · `GET /public/config`, 수탁 지갑 `GET`/`POST /me/wallet`, KYC `POST /me/kyc` · `GET /admin/kyc` · `POST /admin/kyc/{userId}/approve` · `/revoke`, 청약 `POST`/`GET /me/subscriptions`(꼴은 초안 + `custody.refund` · `refundStatus` · `token.units` · `isSeed` · `event.status`), 콘솔 `POST /events/{id}/subscription/open` · `GET /events/{id}/subscriptions` · `POST /events/{id}/allocation/request` · `/approve` · `/deliver`, `POST /me/transfers`, `POST`/`GET /me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`. `GET /me/wallet` 꼴 바뀜(초안 대비 `wallet.status` · `custody`, `balances`, `holdings[].source` · `chainUnits` · `ledgerUnits`, `distributions`, `kyc`) |
+| 2026-12-06 | §1.4 · §3 | **더함** `user.authProvider` · `user.email`, `kycStatus: pending`(확인 대기) · `revoked`(철회됨) |
+| 2026-12-06 | §1.5 | **더함** 504 `CHAIN_TIMEOUT` — 한 요청 안의 체인 대기 총합 예산(약 100초, Cloudflare 엣지 125초 아래). `/allocation/deliver` 는 예산이 모자라면 줄을 `pending` 으로 두고 200 |
+| 2026-12-06 | §1.5 | **더함** `KYC_LOCKED` · `WALLET_PENDING` · `SUBSCRIPTION_CLOSED` · `ALLOCATION_NOT_CONFIRMED` · `USER_NOT_FOUND` · `GOOGLE_*` · `SIGNUP_LIMIT_REACHED` · `WALLET_LIMIT_REACHED` · `TRANSFER_LIMIT_REACHED`. `RATE_LIMITED` 에 Google 로그인 · 가상 예매 |
+| 2026-12-06 | §1.7 | **바뀜** 상태 순서 승인 → 청약 · 배정 → 발행 → 운영(7 · 8 자리 바꿈). `open_subscribe` 주소 생김(승인 → 청약), `issue` 는 승인 · 청약에서(청약이면 배정 확정 뒤), `start_ops` 는 발행 → 운영 |
+| 2026-12-06 | §5.1 | **더함** `PublicEvent.booking`(가상 예매처) |
+| 2026-12-06 | §5.6 | **바뀜** 가상 판매 배치는 발행 · 운영에서만(청약 · 배정은 409), 발행에서 부르면 `start_ops` 만 기록 |
+| 2026-12-06 | §7 | **더함** `preset: "subscription"`. 리셋이 Google 계정 · 수탁 지갑 · KYC 를 남김 |

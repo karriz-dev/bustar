@@ -58,7 +58,8 @@ export function ApprovalItem({
       )}
     >
       {code && <code className="w-20 shrink-0 font-mono text-xs text-fg-muted">{code}</code>}
-      <div className="min-w-0 flex-1">
+      {/* 좁은 칸(콘솔 4단 · 모바일)에서는 상태 배지 줄이 다음 줄로 내려가 내용이 한 글자 폭으로 눌리지 않게 */}
+      <div className="min-w-48 flex-1">
         <p className="m-0 text-sm text-fg">{title}</p>
         {(maker || checker) && (
           <p className="m-0 mt-0.5 text-xs text-fg-muted">

@@ -32,6 +32,15 @@ services:
       BUSTAR_AI_USER_DAILY_LIMIT: "0"
       BUSTAR_AI_GLOBAL_DAILY_LIMIT: "0"
       BUSTAR_AI_CACHE_ONLY: "0"
+      # 투자자 M4(D-30, api.md §5.3). GOOGLE_CLIENT_ID(공개 값)는 .env 에 — 없으면 Google 로그인 꺼짐(503 GOOGLE_NOT_CONFIGURED).
+      # 공개 데모라 하루 상한(KST): 지갑 30(게이트웨이와 같은 값, 0 = 만들지 않음) · 새 가입 200 · 보내기 계정 20 / 전체 300.
+      BUSTAR_WALLET_DAILY_LIMIT: "30"
+      BUSTAR_SIGNUP_DAILY_LIMIT: "200"
+      BUSTAR_USER_TRANSFER_DAILY_LIMIT: "20"
+      BUSTAR_TRANSFER_DAILY_LIMIT: "300"
+      BUSTAR_SHARE_BASE_URL: "https://bustar.carl-lee.dev"
+      # 한 요청 안의 체인 대기 총합(재시도 포함) — Cloudflare 엣지 125초 아래(넘으면 504 CHAIN_TIMEOUT).
+      BUSTAR_CHAIN_REQUEST_BUDGET: "100s"
     ports:
       - "127.0.0.1:18400:8080"
     networks:
@@ -65,6 +74,8 @@ services:
       BUSTAR_CLUSTER: "devnet"
       BUSTAR_STEP_DELAY_MS: "1500"
       PORT: "8090"
+      # 사용자 지갑(수탁형, chain-api §3.12) 하루 생성 상한(KST). 0 = 만들지 않음. 열쇠 BUSTAR_WALLET_ENCRYPTION_KEY 는 chain.env 에만.
+      BUSTAR_WALLET_DAILY_LIMIT: "30"
     volumes:
       - /root/.config/bustar/solana:/keys:ro
       - bustar-chain-data:/data

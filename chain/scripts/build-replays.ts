@@ -62,9 +62,11 @@ for (const s of t03.steps) {
 }
 const fromGateway = new Set<string>();
 for (const gwPath of gwPaths) {
-  const gw = JSON.parse(readFileSync(gwPath, 'utf8')) as { recordedAt: string; steps: { id: string; matched: boolean; response: { body: Record<string, unknown> } }[] };
+  const gw = JSON.parse(readFileSync(gwPath, 'utf8')) as { recordedAt: string; steps: { id: string; scene?: string; what: string; matched: boolean; response: { body: Record<string, unknown> } }[] };
+  // 2026-12-06 부터의 기록(wallet-e2e)은 단계마다 scene 을 적는다 — 그 기록은 scene 이 있는 단계만 쓰고, 제목은 단계 설명(what).
+  const usesScene = gw.steps.some((s) => !!s.scene);
   for (const s of gw.steps) {
-    const m = GATEWAY_SCENES[s.id];
+    const m: [string, string] | undefined = usesScene ? (s.scene ? [s.scene, s.what] : undefined) : GATEWAY_SCENES[s.id];
     if (!m || !s.matched || fromGateway.has(m[0])) continue;
     const { idempotency: _drop, ...response } = s.response.body;
     // 장면 시각 = 그 트랜잭션의 체인 blockTime(KST). 없으면 실행 기록의 시각.
@@ -100,7 +102,7 @@ for (const [scene, s] of Object.entries(scenes)) {
 
 const out = {
   generatedAt: at,
-  note: '미리 실행해 devnet 에 남긴 기록. 게이트웨이는 이 장면을 source: "replay" 로만 돌려준다(방금 실행한 것처럼 보이지 않는다). 분배 · 소각(공급량 0)은 가상 원화 토큰(vKRW, 실제 원화 아님)으로 한 기록.',
+  note: '미리 실행해 devnet 에 남긴 기록. 게이트웨이는 이 장면을 source: "replay" 로만 돌려준다(방금 실행한 것처럼 보이지 않는다). 분배 · 소각(공급량 0)은 가상 원화 토큰(vKRW, 실제 원화 아님)으로 한 기록. 2026-12-06 부터 정산 장면은 백엔드 순서(발행인 잔량 부분 소각 → 투자자 보유분만 분배 → 전량 소각)로 남긴 것이다.',
   scenes,
 };
 writeFileSync(new URL('../gateway/replays.json', import.meta.url).pathname, JSON.stringify(out, null, 2) + '\n');

@@ -171,3 +171,113 @@ export const settlement = {
 };
 
 export const txUrl = (_sig: string) => "https://explorer.solana.com/?cluster=devnet";
+
+/**
+ * 투자자 M4 예시 값(D-30 · D-31) — 주소 · 서명은 모양만 맞춘 가짜(DEMo…)다. 실제 값은 백엔드 · 게이트웨이 응답.
+ * 수량 · 금액은 덱 04②(투자자 A 40주 · 40만 원, 초과청약 1.3배 안분)와 api.md §5.3 예시.
+ */
+export const investor = {
+  email: "demo.investor@example.com",
+  name: "데모 투자자 A",
+  wallet: "DEMoWa11etAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxA1",
+  walletB: "DEMoWa11etBxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxB2",
+  walletX: "DEMoWa11etXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxX3",
+  explorer: "https://explorer.solana.com/?cluster=devnet",
+  readAt: "2026.12.06 01:20",
+  slot: 529_812_044,
+  limitWon: 5_000_000,
+  kycRequestedAt: "12.06 01:02",
+  kycDecidedAt: "12.06 01:05",
+  subscription: {
+    units: 52,
+    amount: 520_000,
+    appliedAt: "07.15 10:12",
+    allocation: {
+      units: 40,
+      amount: 400_000,
+      refund: 120_000,
+      ratioPct: 76.9,
+      method: "pro_rata",
+      confirmedAt: "07.20 18:00",
+    },
+  },
+  sigToken:
+    "DEMoSigTokenxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxTk1",
+  sigKyc:
+    "DEMoSigKycxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxKy1",
+  sigDist:
+    "DEMoSigDistxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxDs1",
+  sigReject:
+    "DEMoSigRejectxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxRj1",
+  shareUrl: "https://bustar.carl-lee.dev/events/WAVE-27?s=s_DEMo7q",
+  payout: 456_800,
+};
+
+/** 데모 투자자(D-26) — 로그인 화면 목록 */
+export const demoInvestors = [
+  {
+    id: "investor-a",
+    name: "데모 투자자 A",
+    kyc: "verified" as const,
+    description: "청약 · 배정 · 분배를 받은 투자자",
+  },
+  {
+    id: "investor-b",
+    name: "데모 투자자 B",
+    kyc: "verified" as const,
+    description: "허가 목록에 오른 지갑 — 보내기를 받을 수 있습니다",
+  },
+  {
+    id: "investor-x",
+    name: "데모 투자자 X",
+    kyc: "none" as const,
+    description: "허가 목록 밖 지갑 — 보내면 체인이 거부합니다",
+  },
+];
+
+/** 콘솔 KYC 대기 · 배정 예시(가상) */
+export const kycQueue = [
+  {
+    id: "kyc-1",
+    at: "12.06 01:02",
+    // Google 계정은 콘솔에서 이름 · 이메일을 가린다(api.md §5.3.3 — 데모 비밀번호가 공개라서)
+    who: "데** · de***@example.com",
+    wallet: "DEMoWa11etAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxA1",
+    status: "pending" as const,
+  },
+  {
+    id: "kyc-2",
+    at: "12.06 00:48",
+    who: "데모 투자자 B",
+    wallet: "DEMoWa11etBxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxB2",
+    status: "verified" as const,
+  },
+  {
+    id: "kyc-3",
+    at: "12.06 00:31",
+    who: "데모 투자자 X",
+    wallet: "DEMoWa11etXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxX3",
+    status: "none" as const,
+  },
+];
+
+export const allocationRows = [
+  {
+    who: "데모 투자자 A",
+    wallet: "DEMoWa11etAxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxA1",
+    applied: 52,
+    allocated: 40,
+    amount: 400_000,
+    refund: 120_000,
+    tx: "success" as const,
+  },
+  {
+    who: "가상 청약(다른 채널 · 모의)",
+    wallet: "",
+    applied: 51_948,
+    allocated: 39_960,
+    amount: 399_600_000,
+    refund: 119_880_000,
+    tx: "offchain" as const,
+  },
+];

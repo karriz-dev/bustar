@@ -84,6 +84,17 @@ export type DistributionStoreRec = {
   closeSignature: string | null;
 };
 
+/** 게이트웨이가 만든 사용자 지갑(§3.12) — 하루 상한 · 중복 확인용. 비밀(평문 · 암호문)은 넣지 않는다. */
+export type IssuedWallet = {
+  walletRef: string;
+  publicKey: string;
+  keyVersion: number;
+  createdAt: string;
+  /** KST 날짜(YYYY-MM-DD) — 하루 상한 */
+  day: string;
+  idempotencyKey: string;
+};
+
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 
 function writeAtomic(path: string, data: unknown) {
@@ -154,6 +165,17 @@ export class Store {
     const all = (existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as DistributionStoreRec[]) : []).filter((d) => d.address !== rec.address);
     all.push(rec);
     writeAtomic(p, all);
+  }
+
+  listIssuedWallets(): IssuedWallet[] {
+    const p = join(this.dir, 'wallets-issued.json');
+    return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as IssuedWallet[]) : [];
+  }
+
+  addIssuedWallet(rec: IssuedWallet) {
+    const all = this.listIssuedWallets().filter((w) => w.walletRef !== rec.walletRef);
+    all.push(rec);
+    writeAtomic(join(this.dir, 'wallets-issued.json'), all);
   }
 
   addSecurity(rec: SecurityRec) {

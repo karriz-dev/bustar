@@ -1,6 +1,6 @@
 # BUSTAR 디자인 정본 (design.md)
 
-갱신: 2026-12-06 — M2 · M3 묶음을 api.md 응답 꼴에 맞춰 속성 더함(Checklist · Diff · AdReviewItem · ApprovalItem · TxSignature), `FlagBadge fallback`(대체 응답), M4 최소 — `SellThroughChart`(판매율 시계열 · 기준선) · `SettlementSummary`(정산 → 분배 → 소각) · `VirtualCurrencyNotice`(가상 원화 vKRW), 화면 명세 12.5~12.7(S3~S5 · S8 · S9). 이전: 2026-12-05 — D-24(승인 전 위험 숫자 → "증권신고서와 함께 공시") · D-25(STAR Score 는 투자자 앱에 없음) 반영, 체인 거부 두 겹 표시 · 사전 실행(replay) 표시, 라우터 링크 주입(`UIProvider`), 백오피스 토스트 자리, 지표 점수 내림 표시. 이전: 2026-12-03 최초 작성(피치덱 v2 기준). 작성: bustar-designer
+갱신: 2026-12-06 (2차) — **투자자 M4(D-30 · D-31)** · api.md §5.3 구현판 짝(오류 코드 · 상태 코드 · 이름 가림): 7.6 투자자 계정 · 지갑 · 청약 컴포넌트(`StepList` · `WalletCard` · `CustodialWalletNotice` · `HoldingRow` · `VkrwBalance` · `SignatureLine` · `KycBadge` · `KycStatus` · `SubscriptionForm` · `SubscriptionSheet` · `SubscriptionCard` · `ShareLinkCard` · `TransferForm` · `TransferSheet` · `GoogleSignInSlot` · `AuthDivider` · `DemoAccountList`), 화면 명세 12.8~12.14(Google 로그인 · 첫 지갑 · KYC · 청약 → 배정 · 내 지갑 · 보내기 · 내 투자 · 예매 · 공유 링크 · 콘솔 KYC · 배정), 용어 · 고지 · 체인 · 터치 예외(Google 단추), 7.6 → 7.7. 이전: 2026-12-06 — M2 · M3 묶음을 api.md 응답 꼴에 맞춰 속성 더함(Checklist · Diff · AdReviewItem · ApprovalItem · TxSignature), `FlagBadge fallback`(대체 응답), M4 최소 — `SellThroughChart`(판매율 시계열 · 기준선) · `SettlementSummary`(정산 → 분배 → 소각) · `VirtualCurrencyNotice`(가상 원화 vKRW), 화면 명세 12.5~12.7(S3~S5 · S8 · S9). 이전: 2026-12-05 — D-24(승인 전 위험 숫자 → "증권신고서와 함께 공시") · D-25(STAR Score 는 투자자 앱에 없음) 반영, 체인 거부 두 겹 표시 · 사전 실행(replay) 표시, 라우터 링크 주입(`UIProvider`), 백오피스 토스트 자리, 지표 점수 내림 표시. 이전: 2026-12-03 최초 작성(피치덱 v2 기준). 작성: bustar-designer
 
 > 색 · 글자 · 간격 · 컴포넌트 · 움직임 · 문구 · 접근성의 기준은 이 문서 하나다. 컴포넌트 라이브러리 `@bustar/ui`(`frontend/packages/ui`)와 갤러리(https://bustar-design.carl-lee.dev, `frontend/apps/design`)는 이 문서의 예시이고, 둘이 다르면 이 문서가 맞다.
 > 상품의 사실(용어 · 상태 · 수치)은 `docs/concept.md`, 폴더 · 주소는 `docs/architecture.md`, 일정 · 범위는 `pmo/` 를 따른다.
@@ -36,6 +36,7 @@
 | 위험 숫자 | 승인 전 = "증권신고서와 함께 공시", 승인 뒤 = 숫자(D-24) | 늘 숫자(내부 판단용) |
 | 토스트 | 아래 가운데, 내용 폭(480px) | 오른쪽 아래, 최대 400px |
 | 움직임 | 겹 층(시트) 열림 · 값 변화 | 값 변화만 |
+| 로그인 | **Google 로 로그인**(Google 이 그린 공식 단추) + 데모 투자자 목록(D-31 · D-26), 첫 로그인에 수탁형 지갑 | 데모 계정 고르기(D-26) |
 
 ## 2. 디자인 원칙
 
@@ -218,6 +219,11 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 솔라나 보라 점(표식만) | `sol-purple` | `bg` | 4.35 ✓ | 5.83 ✓ | 3.0:1 큰 글자 · 그림 |
 | 탐색기 링크 (서명 칸) | `sol-purple-text` | `surface-2` | 6.55 ✓ | 5.58 ✓ | 4.5:1 글자 |
 | 솔라나 초록 점(표식만) | `sol-green` | `surface` | 12.29 ✓ | 5.40 ✓ | 3.0:1 큰 글자 · 그림 |
+| 탐색기 링크 (카드 — 근거 서명 줄) | `sol-purple-text` | `surface` | 7.02 ✓ | 6.34 ✓ | 4.5:1 글자 |
+| 계정 상태 · 단계 완료 아이콘 (카드) | `success` | `surface` | 10.30 ✓ | 6.34 ✓ | 3.0:1 큰 글자 · 그림 |
+| 계정 잠김 · 허가 목록 없음 아이콘 (카드) | `warning` | `surface` | 10.69 ✓ | 6.22 ✓ | 3.0:1 큰 글자 · 그림 |
+| 단계 실패 아이콘 · 설명 (카드) | `danger` | `surface` | 6.15 ✓ | 6.03 ✓ | 4.5:1 글자 |
+| 남은 단계 아이콘 (카드) | `line-strong` | `surface` | 3.65 ✓ | 3.65 ✓ | 3.0:1 큰 글자 · 그림 |
 
 - 흰 글자를 `accent`(#fc2088) 원색 위에 두지 않는다(다크 3.68:1). 채움은 `accent-fill`.
 - `fg-disabled` · `line` 은 기준 밖이다 — 비활성 표시와 장식 구분선에만 쓰고 정보를 싣지 않는다.
@@ -422,7 +428,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 - `riskNotice`: **투자 광고(`investment-ad`)에만** 문구 바로 아래 `Alert regulatory` "투자 위험 고지"로 붙는다(9장). 다른 분류에는 주어도 그리지 않는다.
 - `kind="pending"`: 즉석 문구를 분류하는 중 — 분류 배지 자리에 "분류하는 중"(도는 아이콘). `kind="unreviewed"`: 아직 심사 전(api.md §5.5 `review: null`) — neutral Clock "미심사"(승인 409 `ADS_NOT_REVIEWED` 의 원인 줄). `actions`: 줄 끝 행동(준법 심사로 보내기 · 다시 분류).
 - api.md §5.5 와 짝: `toAdClass(review?.category.code)`(event_promo → event-promo · investment_ad → investment-ad · rejected → rejected · 그 밖 · null → unreviewed), `riskNotice={review.requiredNotice}`, `matched={review.matched}`(규칙이 찾은 표현을 원문 안에서 굵게 + 밑줄 — 색을 더하지 않는다), `suggestion={review.suggestion}`(반려 문구 아래 "고쳐 쓴 예 “…”"), 출처 배지는 `review.agent.source` → 7.2 FlagBadge 짝.
-- 배치: 넓은 폭은 접수번호 · 문구 · 배지 한 줄, 좁은 폭(모바일 · 좁은 열)은 첫 줄에 접수번호 + 배지, 문구는 둘째 줄 전체 폭(문구를 한 글자 폭으로 세우지 않는다).
+- 배치(모든 폭): 첫 줄에 접수번호 + 오른쪽 배지 줄(출처 · 분류 · 행동), **문구 · 이유 · 고쳐 쓴 예 · 투자 위험 고지는 둘째 줄 전체 폭**(넓은 폭은 접수번호 칸만큼 92px 들여쓰기). 배지 줄이 문구 · 고지 상자의 폭을 빼앗지 않게 한다(고지 상자는 본문 폭 그대로 — 9장).
 - 하지 않는 것: 반려 문구를 인용부호 없이 큰 글씨로, 행사 홍보에 투자 위험 고지, 분류 결과를 AI 초안 표시 없이.
 
 ### 7.4 체인 · 운영
@@ -437,7 +443,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 - 접근성: 검사 순서는 순서 목록(`<ol>`), 칸마다 낭독기 "1단계 Token-2022 계정 잠김 검사: 거부". 상태는 아이콘 + 글자 + 색.
 - 하지 않는 것: Token-2022 거부(동결)를 "Transfer Hook 거부"라고 말하기, 거부를 토스트로만, 체인 로그를 지우고 번역 문구만 두기.
 
-**ChainAddress · CopyButton · ExplorerLink · NetworkTag** — 주소 줄임 + 복사(복사 결과를 낭독기에) · 탐색기(새 창 표시) · "Solana devnet" 표식.
+**ChainAddress · CopyButton · ExplorerLink · NetworkTag** — 주소 줄임 + 복사(복사 결과를 낭독기에) · 탐색기(새 창 표시) · "Solana devnet" 표식. 복사 단추 `size` sm 32px(기본 — 칸 안 · 백오피스) · md 44px(투자자 앱에서 손가락으로 누르는 자리 — 지갑 주소 · 공유 링크), `ChainAddress copySize` 로 넘긴다.
 
 **ApprovalItem** — 결재 칸(Maker / Checker): 결재 번호 · 내용 · "Maker 기획사 → Checker 증권사" · 상태(Checker 대기 · 승인 · 반려) · Checker 에게만 단추. 요청자와 승인자가 같으면 단추를 보이지 않는다(백엔드 규칙, 화면은 결과만).
 - S5(api.md §5.2)와 짝(더한 것): `code` 선택(결재 번호가 없는 승인 게이트), `detail`(둘째 줄 — "증권신고서 v3 · 필수 점검 8/8 통과"), `time`(요청 · 승인 시각 — 상태 배지 옆 고정폭), `actionNote`(단추가 없을 때 그 이유 — "요청한 사람(Maker)은 승인할 수 없습니다. 증권사(Checker) 계정으로 승인합니다." · 409 `MAKER_CHECKER` 문구도 여기).
@@ -469,9 +475,63 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 **EventCover · EventCard** — 행사 이미지 자리 표시(장면 무늬 + 이니셜, 그림 위에는 불투명 배지만)와 투자자 앱 홈의 종목 카드(그림 · 장면 · D-day · 제목 · 두 칸(모집 · 청산) · 모집률 · 단추 둘).
 
-### 7.6 아직 없는 것 [다음 판]
+### 7.6 투자자 계정 · 지갑 · 청약 (M4)
 
-필요한 화면 순서대로 만든다: 공유 링크 칸(M4) · 쪽 넘김(Pagination) · 단계 진행 표시(발행 ①~⑤ 가로) · 파일 첨부(근거 문서) · 날짜 선택 · 툴팁 · 드롭다운 메뉴 · 검색 입력 · 투자자 혜택 칸.
+D-30 · D-31 의 투자자 흐름(Google 로그인 → 수탁형 지갑 → 데모 KYC → 청약 → 배정 → 토큰 받기 · 보내기 → 분배 받기 · 예매 · 공유 링크)에 쓴다. 값은 모두 백엔드 · 게이트웨이 것이고, 화면은 계산하지 않는다(청약금 **입력 미리보기**만 예외 — 수량 × 1주 가격). 화면 명세는 12.8~12.14.
+
+**StepList** — 세로 단계 표시(지갑 만들기 · KYC · 청약 → 배정 → 토큰 받기 → 환급). 단계 `state` done(success · CheckCircle2 "완료") · current(accent · CircleDot "진행 중", `busy` 면 도는 Loader) · todo(`line-strong` · CircleDashed "남음", 글자 `fg-muted`) · failed(danger · XCircle "실패", 설명 위험색). 오른쪽 `meta`(시각 · 배지 — 없으면 current · failed 는 상태 글자). 단계 사이 1px `line` 세로선(장식).
+- 접근성: `<ol aria-label>`, 지금 단계 `aria-current="step"`, 줄마다 낭독기 "2단계 진행 중: ". 상태는 아이콘 모양 + 글자 + 색.
+- 하지 않는 것: 가로 단계 막대를 모바일에 쓰기(글자가 잘린다), 단계 번호만 색으로 칠하기.
+
+**CustodialWalletNotice** — "수탁형 지갑 — 키는 BUSTAR 가 암호화해 보관합니다 · Solana devnet · 실제 자산 아님"(`CUSTODIAL_WALLET_TEXT`). `variant` line(지갑 칸 안 한 줄 — KeyRound + 14px `fg`) · box(로그인 · 첫 지갑 화면 — `surface-2` + `line-strong` 상자, 제목 "수탁형 지갑 · Solana devnet" + `FlagBadge virtual "실제 자산 아님"` + 쉬운 설명 두 문장: 키는 BUSTAR 가 암호화해 보관하고 서명할 때만 서버에서 쓴다 / 개인키는 보이거나 내보내지 않고, 토큰은 실제 자산이 아니라 돈으로 바꿀 수 없다). 지갑 공개키가 보이는 곳마다 하나. 문장은 바꿀 수 있어도 지울 수 없다.
+
+**WalletCard** — 내 지갑. 머리(지갑 아이콘 · 제목 "내 지갑" · `owner`(Google 이메일 · 데모 투자자 이름) · `meta` · `NetworkTag` "Solana devnet") → 주소 칸(`surface-2`, "지갑 주소(공개키)" + 모노 16px 줄임 4…4 + 복사 **44px** + "탐색기에서 보기") → `CustodialWalletNotice line` → 읽은 곳 · 시각(`basis` chain "체인에서 읽은 값" · ledger "BUSTAR 원장 기준" + `readAt` + `slot`) → 행동(`actions` — "보내기" 등) → `children`(보유 목록 · 받은 분배).
+- `custody`: custodial(기본 — Google 투자자의 수탁형 지갑) · demo(공개 데모 계정 — 고지가 `DEMO_WALLET_TEXT` "데모 지갑 — 공개 데모 계정의 지갑이고 키는 BUSTAR 가 보관합니다 · Solana devnet · 실제 자산 아님"). api `wallet.custody` 를 그대로 넘긴다. 백엔드 `custodyNote` 글 대신 이 고정 문장을 쓴다(화면마다 말이 같게).
+- 상태 코드: api `wallet.status.code` 는 ready · pending 둘뿐 — `toWalletState(code, { busy, errorCode })`: 요청 중(`POST /me/wallet` 대기) → creating, 429 `WALLET_LIMIT_REACHED` · `SIGNUP_LIMIT_REACHED` → limited, pending · 그 밖의 오류(503 `CHAIN_UNAVAILABLE` · `CHAIN_FAILED`) → failed, ready → ready.
+- `state`: ready(기본) · creating("지갑을 만들고 있습니다" + Spinner + Skeleton + "Solana devnet 에 내 지갑을 만들고 키를 암호화해 보관하는 중입니다. 보통 몇 초 걸립니다.") · failed(`Alert danger` "지갑을 만들지 못했습니다" + `error`(백엔드 message) + `onRetry` "다시 시도") · limited(`Alert warning` "지금은 지갑을 더 만들 수 없습니다" + 사유 + 다시 시도). 주소는 ready 일 때만.
+- 하지 않는 것: 개인키 · 시드 문구 · 키 버전 · 암호문을 보이기(받는 속성도 없다), 잔고를 지갑 머리에 큰 숫자로(보유는 `HoldingRow`), 메인넷처럼 보이게(늘 devnet 표식).
+
+**HoldingRow** — 종목 보유 한 줄. 이름(종목 페이지 링크) · 코드(모노) · 오른쪽 `status`(종목 상태 배지) → 수량 22px 고정폭("40주") + 원화 환산 `amount`(백엔드 값, "· 40만 원") → **체인 계정 상태**(아이콘 + 이름 + 값, 12.10): 토큰 계정 "풀림"(success · LockOpen) / "잠김(동결)"(warning · Lock), 허가 목록 "등록"(success · ShieldCheck) / "없음"(warning · ShieldOff), (있으면) 처분 "제한" · 보유 한도 "500주" → 근거 서명(`SignatureLine` — 줄임 + 복사 + 탐색기, replay 면 "사전 실행") → 읽은 곳 · 시각 → `children`(체인 대기 · 실패 `TxSignature`).
+- 계정 상태는 체인 거부 두 겹(`ChainRejection`)과 **같은 순서 · 같은 말**(① 토큰 계정 잠김 → ② 허가 목록)로 둔다 — 보내기가 거부되면 왜인지 이 줄에서 미리 읽힌다.
+- 값: 게이트웨이 `/holders`(chain-api §3.5)의 `accountState`(frozen → `frozen`) · `whitelisted` · `restricted` · `maxBalance`, 또는 백엔드 `/me/wallet` `holdings[]`. 모르는 값은 주지 않으면 그 줄을 그리지 않는다.
+- 하지 않는 것: 평가손익 · 수익률을 보유 줄에(투자자 앱 원칙 ①), 계정 상태를 색 점만으로.
+
+**VkrwBalance** — 받은 분배(가상 원화). 제목 "받은 분배" + 금액 22px `formatVkrw`("456,800 vKRW") + 출처 한 줄(`source` — "WAVE-27 정산 분배 · 1주당 11,420 vKRW") + 분배 서명(`SignatureLine`) + 읽은 시각 + **`VirtualCurrencyNotice`(늘, 지울 수 없음)**. 0 이고 서명이 없으면 `emptyText`("아직 받은 분배가 없습니다. 행사가 끝나고 정산 · 분배가 되면 여기에 들어옵니다.") — 고지는 그대로. 하지 않는 것: "원" · "수익금" · "배당"이라 쓰기.
+
+**SignatureLine** — 근거 서명 한 줄(라벨 "근거 서명" · 줄인 서명 6…6 · 복사 · 탐색기 · replay 면 `FlagBadge pre-executed` · 시각). 결과 칸이 아니라 "이 숫자의 증거"를 붙일 때(보유 · 분배 · 배정). 결과(성공 · 실패)를 말해야 하면 `TxSignature`.
+
+**KycBadge · KycStatus** — 데모 KYC. 배지 `status`: none "KYC 전"(neutral · UserRound) · pending "확인 대기"(warning · Clock) · verified "KYC 완료"(success · ShieldCheck) · rejected "반려"(danger · XCircle) · revoked "철회"(danger · ShieldOff). `toKycStatus(code)` — api `verified` · `pending` · `none` · `n/a`(→ none)에 `requested`/`applied` · `rejected` · `revoked` 도 받고 모르는 값은 none. 지금 백엔드는 반려 · 철회를 모두 `none` 으로 돌린다(api.md §5.3.3) — rejected · revoked 는 백엔드가 나눠 줄 때를 위한 자리.
+- 배지 글은 **라이브러리 기본 글을 쓴다**(백엔드 `label` 을 넘기지 않는다): 백엔드 pending 라벨은 "심사 중"이지만 BUSTAR 에서 "심사"는 증권신고서 · 광고 심사에 쓰는 말이라 KYC 에는 "확인 대기"(8.2).
+- KycStatus(칸): 제목 "투자자 확인(KYC)" + **`FlagBadge mock "데모 KYC · 실제 신원 확인 아님"`(늘)** + 상태 배지 → 상태별 설명(8.4 표) → verified 면 투자한도(데모) → `StepList`(① KYC 신청 → ② 운영자 확인 "데모 KYC — 실제 신원 확인 아님" → ③ 허가 목록 등록 · 계정 잠김 풀림 "종목마다 Solana devnet 에 기록") → `children`(허가 목록 등록 서명 등) → `action`("KYC 신청하기" 등, 쓰는 쪽).
+- 하지 않는 것: 실제 신원 정보(주민번호 · 신분증 · 계좌) 칸을 만들기 — 데모 KYC 신청은 확인 체크 하나로 한다(12.9), "인증 완료"처럼 실제 본인 확인을 한 것으로 읽히는 말.
+
+**SubscriptionForm · SubscriptionSheet** — 청약. 양식 몸통: 종목 이름 · 코드 → 수량(`Field` + −/+ `IconButton` 44px + `Input` 뒤 "주", 도움말 "1주 1만 원 · 1주 단위 · 최대 ○주") → 청약금 칸(`surface-2`, "청약금" 18px 정확한 금액 · "보관 데모 신탁(모의 연동)" + `FlagBadge mock`) → 안내 목록 셋(안분 배정 1주 단위 버림 / 환급 — 모의, 실제 돈이 오가지 않음 / 공유 링크로 들어와도 청약 보상 없음) → `Alert regulatory` "원금이 보장되지 않습니다"(`lossStartText` — 승인된 값 "판매율이 37.5% 아래로 떨어지면 원금 손실이 시작됩니다.") → `Checkbox` "투자 위험과 원금 비보장을 확인했습니다"(**미리 체크 금지**) → 서버 오류(`error` — `Alert danger live`).
+- SubscriptionSheet = `BottomSheet`(제목 "청약하기", 설명 "1주 1만 원 · 청약금은 신탁 보관(모의)") + 양식 + 아래 고정 primary "520,000원 청약하기"(수량이 맞고 확인 체크 뒤에만, 아니면 비활성 + 이유 한 줄) → 접수되면 `result`(제목 "청약을 접수했습니다" + `SubscriptionCard applied`) + `resultActions`("내 투자에서 보기").
+- 수량 검사 `checkSubscriptionUnits(text, { min, max, unitPrice, limitWon })` — 위 한도 = 모집 수량과 투자한도 ÷ 1주 가격 중 작은 쪽, 오류 "1주 이상 500주 이하로 적어 주세요."(투자한도면 앞에 "투자한도(500만 원)를 넘습니다."). 서버가 다시 검사한다(422 · 409).
+- 하지 않는 것: 기대 수익 · 수익률을 시트에(청약 결정 자리에 수익 숫자 금지 — 위험 고지만), 확인 체크를 미리 켜기, 청약금을 "결제 · 구매"라 쓰기.
+
+**SubscriptionCard** — 청약 한 건(내 투자 · 청약 결과). 머리(종목 이름 링크 · 코드 · 상태 배지 `subscriptionStatus`: applied "청약 접수"(neutral · Clock) · allocated "배정 완료"(success · CheckCircle2) · refunded "전액 환급"(neutral · RotateCcw)) → 숫자 칸(`surface-2`: 청약 52주 · 520,000원 / 데모 신탁(모의 연동) 보관 520,000원 / 가름 / **배정 40주 · 400,000원**(굵게) / 환급(모의) 120,000원 / 배정 방식 "안분 배정(1주 단위 버림) · 76.9%") → applied 면 안내 한 줄 → `StepList`(청약 접수 → 배정 확정 "증권사가 요청하고 운영자 · 신탁이 승인" → 토큰 받기(Solana devnet) → 남은 청약금 환급(모의)) → 토큰 전송 `TxSignature`("배정분 토큰 받기", 처리 중 · 성공 · 실패(`rejection` 두 겹) · replay).
+- api.md §5.3 `Subscription` 과 짝: `status.code` → `toSubscriptionStatus`, `allocation.{units, amount, refund, ratio.pct → ratioPct, method, confirmedAt}`, `token.{signature, explorerUrl, source}`, `custody.{label, deposited}`. `allocationMethodLabel(method)`: pro_rata "안분 배정(1주 단위 버림)" · full "전량 배정".
+- 하지 않는 것: 환급 · 배정 금액을 화면에서 빼서 만들기(백엔드 값), "당첨"이라 쓰기, 배정 전 상태에 예상 배정 수량을 지어내기.
+
+**ShareLinkCard** — 공연 알리기 · 공유 링크. 제목 "공연 알리기" → 링크가 있으면 링크 칸(`surface-2` · 모노 · 앞 `https://` 생략 · 끝 줄임 · 복사 44px) + `Button secondary` "친구에게 공연 알리기"(Web Share → 안 되면 복사, 쓰는 쪽), 없으면 "내 공유 링크 만들기"(로그인 전이면 `action` — "로그인하고 링크 만들기") → **고지 한 줄 "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다."(ShieldAlert + 14px `fg`, 늘 — 백엔드 `reward.note` 를 주면 그 글)** → (있으면) "이 링크로 예매 3건 · 5장" + `FlagBadge virtual "가상 예매 데이터"` — api `shareLink.stats.bookings`(건) · `tickets`(장) 그대로(`visits` "방문 ○회"는 백엔드가 세면 쓰는 자리, 지금은 없음).
+- 하지 않는 것: 보상 · 적립 · 포인트 숫자, "친구가 청약하면" 같은 문구, 청약자 수를 공유 성과로 보이기(R4.2 — 예매 · 방문만 센다).
+
+**TransferForm · TransferSheet** — 내 지갑 · 보내기. 첫 줄 안내(Info + 14px `fg`) "받는 지갑이 이 종목의 허가 목록(KYC 화이트리스트)에 없으면 체인(Transfer Hook)이 거부합니다. 거부된 전송도 devnet 에 기록됩니다." → 보낼 종목(`Select`, "WAVE-27 · 보유 40주") → 받는 주소(`Input` 모노, 도움말 "Solana devnet 공개키. 개인키 · 시드 문구는 어디에도 넣지 마세요.") → (데모) "데모 지갑으로 채우기" 단추들(`suggestions` — 이름 + "허가 목록 등록" / "허가 목록 밖", 44px, 고른 것은 `aria-pressed` + 핑크 테두리) → 수량(뒤 "주", 도움말 "보유 40주") → 한 줄 "devnet 시험 전송입니다 — 실제 자산이 아닙니다. 권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다."
+- TransferSheet: 아래 고정 primary "10주 보내기"(입력이 맞을 때만) + 보내는 중 "체인 응답을 기다리는 중입니다. 수십 초 걸릴 수 있습니다." → 결과(`result` — 제목 "보낸 결과"): `TxSignature` 성공 또는 **실패 + `rejection`(① Token-2022 · ② Transfer Hook 두 겹, 8.5 문구 그대로)**, replay 면 "사전 실행". 결과 행동 "다시 보내기" · "닫기".
+- 검사(화면 편의): `isSolanaAddress`(base58 32~44자), `checkTransfer`(자기 지갑으로 · 보유 수량 넘기 막기 · `allowed` — 공개키가 아니어도 받는 이름). api `to` 는 공개키 또는 데모 지갑 이름(`investor-b` · `investor-x`)이라, `suggestions[].address` 에 이름을 넣으면 그 이름은 통과한다(TransferForm · TransferSheet 가 알아서). **허가 목록 밖 주소는 막지 않는다** — 체인이 거부하는 것을 보이는 것이 데모의 중심이다(원칙 ⑦).
+- 하지 않는 것: 거부를 토스트로만, "전송 실패"만 쓰고 누가 거부했는지 빼기, 받는 주소를 줄여서만 보이기(입력은 전체).
+
+**GoogleSignInSlot · AuthDivider · DemoAccountList** — 투자자 로그인(D-31 · D-26).
+- **GoogleSignInSlot**: "Google 로 로그인" 단추 **자리**. 단추는 Google Identity Services(GIS)가 이 자리에 그린다 — **라이브러리 · 앱이 Google 로고 · 단추를 다시 그리거나 색 · 글꼴 · 모서리를 바꾸지 않는다**(Google 브랜드 지침). `renderButton` 값은 `GOOGLE_BUTTON_OPTIONS`(`theme: "outline"` 흰 단추 — 다크 바탕에서 가장 잘 보임, `size: "large"`, `text: "signin_with"`, `shape: "rectangular"`, `locale: "ko"`) + `width` = 자리 폭(최대 400px). 자리 높이 44px, 단추 아래 안내 `GOOGLE_SIGNIN_NOTE` "Google 이 확인한 이메일로 데모 투자자 계정을 만듭니다. Google 비밀번호는 BUSTAR 에 오지 않습니다."(12px 아래로 내리지 않음 — 13px `fg-body`). `state` loading(같은 높이 Skeleton + 낭독기 "Google 로그인 단추를 불러오는 중") · ready · error(`Alert warning` "Google 로그인을 불러오지 못했습니다" + 데모 투자자 안내). `placeholder`: 갤러리 · 시험 전용 점선 자리("Google 로그인 단추 자리 — Google Identity Services 가 그립니다") — Google 단추를 흉내 내지 않는다.
+- **Google 설정이 없으면(`google.enabled: false`) 이 자리를 두지 않는다** — 비활성 단추 · "준비 중" 글을 두지 않고 데모 투자자 목록만.
+- **AuthDivider**: 로그인 방법 사이 "또는"(13px `fg-muted` + 양쪽 1px `line`).
+- **DemoAccountList**: 제목 "데모 투자자로 둘러보기" + 안내 "가입 없이 준비된 가상 투자자로 들어갑니다(공개 데모 계정)." + 줄마다 단추(56px · 테두리 `line-strong`): 사람 아이콘 · 이름 · `KycBadge` · 한 줄 설명(이 계정으로 볼 수 있는 것) · 오른쪽 화살표, 누르면 로그인(`pendingId` 면 도는 아이콘 + "로그인하는 중", 다른 줄은 비활성).
+- 하지 않는 것: Google 단추 옆에 우리 핑크 primary 를 같은 무게로 두기(로그인 화면의 첫 행동은 Google 단추 하나, 데모는 목록), 아이디 · 비밀번호 가입 양식(D-31 로 뺌 — 데모 계정 비밀번호 로그인은 목록 단추 안에서 처리), Google 계정 사진 · 이름을 지갑 증거처럼 쓰기.
+
+### 7.7 아직 없는 것 [다음 판]
+
+필요한 화면 순서대로 만든다: 쪽 넘김(Pagination) · 단계 진행 표시(발행 ①~⑤ 가로) · 파일 첨부(근거 문서) · 날짜 선택 · 툴팁 · 드롭다운 메뉴 · 검색 입력 · 투자자 혜택 칸.
 
 ## 8. 문구와 어조
 
@@ -517,10 +577,22 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 작성완료 · 확인필요 · 근거첨부 · 누락 | 완료 · 에러 | 신고서 항목 상태 |
 | Maker · Checker | 담당자 · 결재자(섞어 쓰기) | 요청한 사람 · 승인할 사람(처리 주체 분리) |
 | 탐색기 | 익스플로러 · 블록 스캔 | Solana Explorer(devnet) |
+| Google 로 로그인 | 구글 연동 · 소셜 가입 | 투자자 로그인(D-31). 단추 글은 Google 이 그린 것 그대로 |
+| 데모 투자자 | 테스트 계정 · 게스트 | 공개 데모 계정(투자자 A · B · X, D-26). "데모 투자자로 둘러보기" |
+| 수탁형 지갑 | 내 코인 지갑 · 전자지갑 · 계좌 | BUSTAR 가 키를 암호화해 보관하는 Solana devnet 개인 지갑(D-31). 늘 "실제 자산 아님"과 함께 |
+| 지갑 주소(공개키) | 지갑 번호 · 계좌번호 | 공개해도 되는 주소. 개인키 · 시드 문구는 어떤 화면에도 없다 |
+| 투자자 확인(KYC) · 데모 KYC | 본인 인증 · 실명 인증 | 데모 KYC — 실제 신원 확인 아님. 운영자가 승인하면 허가 목록에 오른다 |
+| 확인 대기 | 심사 중 · 검토 중(KYC 에) | KYC 신청 뒤 운영자 승인 전 |
+| 청약금 · 신탁 보관(모의) | 입금 · 결제 · 예치금 | 청약할 때 내는 돈 — 데모 신탁에 보관(모의 연동, 실제 돈이 오가지 않음) |
+| 안분 배정 | 추첨 · 당첨 · 비례 분배 | 초과청약이면 청약 수량 비율로 나눠 배정(1주 단위 버림, 덱 04② "1.3배 안분") |
+| 환급 | 환불 · 반환금 | 배정되지 않은 청약금을 돌려줌(모의) |
+| 토큰 받기 | 코인 지급 · 에어드롭 | 배정분을 devnet 에서 내 지갑으로 보냄 |
+| 보내기 | 송금 · 이체 · 출금 | 내 지갑의 종목 토큰을 다른 지갑으로(devnet, 체인이 허가 목록을 검사) |
+| 받은 분배 | 수익금 · 배당금 · 이자 | 정산 뒤 받은 가상 원화(vKRW) |
 
 ### 8.3 단추 문구
 
-동사로 끝내고 2~6자: 청약하기 · 예매하기 · 공유하기 · 승인 · 반려 · 발행하기 · 배정 확정 · 분배 실행 · 소각 실행 · 다시 시도 · 근거 보기. 확인 창의 단추는 "확인" · "예" 단독으로 쓰지 않고 할 일을 적는다.
+동사로 끝내고 2~6자: 청약하기 · 예매하기 · 공유하기 · 승인 · 반려 · 발행하기 · 배정 확정 · 분배 실행 · 소각 실행 · 다시 시도 · 근거 보기 · KYC 신청하기 · 보내기 · 다시 보내기 · 내 공유 링크 만들기 · 승인 · 철회(KYC). 금액 · 수량이 정해진 행동은 앞에 붙인다("520,000원 청약하기" · "10주 보내기"). 확인 창의 단추는 "확인" · "예" 단독으로 쓰지 않고 할 일을 적는다.
 
 ### 8.4 빈 상태 · 불러오는 중 · 오류
 
@@ -534,6 +606,10 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 대체 경로 | 무엇을 대신 보였나 | "LLM 응답이 늦어 저장된 응답(캐시)을 보여 줍니다." + `FlagBadge cached` / "규칙 기반 대체 응답 — AI 응답 시간 초과" + `FlagBadge fallback` / "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다." + `FlagBadge pre-executed` |
 | 빈 차트 · 분배 전 | 무엇이 없다 + 무엇을 하면 생기나 | "아직 판매 기록이 없습니다. 가상 판매 배치를 돌리면 판매율이 쌓입니다." / "아직 분배 전입니다. 정산을 확정한 뒤 분배를 실행합니다." |
 | 공시 전 숫자 | 무엇이 + 언제 공개되나 | "증권신고서와 함께 공시" + 설명 "손익분기 · 원금 손실 시작 판매율과 발행인 후순위 금액은 증권신고서가 승인되면 함께 공시합니다." |
+| 로그인 필요(내 투자 · 내 지갑) | 무엇을 보려면 + 행동 | "로그인하면 내 청약 · 보유를 볼 수 있습니다." [로그인] |
+| 지갑 만들기 | 무엇을 하는 중 / 실패 + 다음 행동 | "지갑을 만들고 있습니다" / "지갑을 만들지 못했습니다" + 백엔드 사유 [다시 시도] / "지금은 지갑을 더 만들 수 없습니다" + 사유 [다시 시도] + 데모 투자자 안내 |
+| KYC 상태 | 지금 상태 + 다음에 무엇이 | 전: "청약하려면 투자자 확인(KYC)을 신청해 주세요. 데모 KYC 라 실제 신원을 확인하지 않고, 운영자가 승인하면 끝납니다." / 대기: "운영자가 확인하고 있습니다. 승인되면 내 지갑이 종목의 허가 목록(KYC 화이트리스트)에 오르고 토큰 계정 잠김이 풀립니다." / 반려 · 철회: 사유 + 다시 신청 |
+| 빈 보유 · 청약 | 무엇이 없다 + 언제 생긴다 | "아직 청약한 종목이 없습니다. 모집중인 종목에서 청약하면 여기에 쌓입니다." / "아직 받은 분배가 없습니다. 행사가 끝나고 정산 · 분배가 되면 여기에 들어옵니다." |
 
 ### 8.5 체인 거부 문구
 
@@ -577,6 +653,10 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | **가상 원화(vKRW)** | vKRW 금액이 보이는 모든 묶음(S9 정산 요약 · 분배 서명 목록 · 투자자 앱 분배 받은 칸) | `VirtualCurrencyNotice` — "가상 원화(vKRW) · 실제 원화 아님". 금액 단위는 "vKRW"("원" 금지) |
 | **가상 판매 데이터** | S8 판매율 차트 · 정산 원장 | `FlagBadge virtual label="가상 예매 데이터"` + `FlagBadge mock label="예매처 · 모의 연동"` |
 | **실제 행사명** | 파이프라인 · 예시 목록 | "예시" 꼬리표(불꽃축제 · BIFF · 부락페) |
+| **데모 서비스(로그인)** | 투자자 로그인 화면 첫 화면 안 | `Alert regulatory` "데모 서비스입니다 — 실제 금융 계정이 아닙니다" + 본문(가상 데이터 · devnet · 원금 비보장) |
+| **수탁형 지갑 · 실제 자산 아님** | 지갑 공개키가 보이는 모든 곳(내 지갑 · 첫 지갑 만들기 · 로그인 설명) | `CustodialWalletNotice`(line 14px `fg` / box). 키는 BUSTAR 가 암호화해 보관 · Solana devnet · 실제 자산 아님 |
+| **데모 KYC** | KYC 칸 · KYC 신청 · 콘솔 KYC 대기 목록 | `FlagBadge mock "데모 KYC · 실제 신원 확인 아님"`. 실제 신원 정보를 받는 칸을 두지 않는다 |
+| **청약금 신탁 보관(모의)** | 청약 시트 · 청약 결과 · 콘솔 배정 | 보관처 이름 + `FlagBadge mock`. 환급 옆 "(모의)" |
 
 하지 않는 것: "연 20% 수익 기대" 같은 수익 강조 문구(반려 예시 PRM-032 를 보여 줄 때만 인용부호 안에), 큰 초록 % · 폭죽 · 반짝임, 수익률을 첫 화면 가장 큰 숫자로, 고지를 바닥에만, 고지 자리에 "자세히" 링크만.
 
@@ -600,14 +680,16 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 - **네트워크:** 늘 "Solana devnet"을 적는다(메인넷처럼 보이지 않게). 보라 · 초록 점은 이 표식에만.
 - **권리의 정본:** 체인 화면 · 발행 화면에 한 줄 — "권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다."(덱 08).
-- **비밀:** 개인키 · 시드 문구 · 키 파일 경로를 어떤 화면에도 보이지 않는다.
+- **비밀:** 개인키 · 시드 문구 · 키 파일 경로 · 암호화된 키 · 키 버전을 어떤 화면에도 보이지 않는다. 수탁형 지갑(D-31)에는 "개인키 보기 · 내보내기" 기능을 두지 않는다. 입력 칸 도움말에 "개인키 · 시드 문구는 어디에도 넣지 마세요."
+- **투자자가 보낸 전송도 두 겹으로.** 내 지갑 · 보내기의 결과는 콘솔과 같은 `TxSignature` + `ChainRejection`(8.5 문구 그대로). 허가 목록 밖 주소로 보내는 것을 화면이 미리 막지 않는다(체인이 거부한다) — 형식이 틀린 주소 · 자기 지갑 · 보유 수량 초과만 화면이 막는다.
+- **읽은 곳 · 시각:** 지갑 · 보유 숫자에는 어디서 읽었는지(체인에서 읽은 값 · BUSTAR 원장 기준)와 시각(· slot)을 붙인다.
 
 ## 11. 모바일 웹뷰 규칙
 
 - `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`. 확대를 막지 않는다(`user-scalable=no` 금지). `theme-color #0b0b0d`.
 - **안전 영역:** 머리말은 위(`pt-safe`), 하단 탭 · 하단 고정 행동 · 시트 · 토스트는 아래(`pb-safe` · `pb-safe-3`)를 비운다.
 - **하단 고정 행동 줄:** 종목 페이지 · 청약 흐름. 불투명 `bg` + 위 1px 선, 좌우 16px, 단추 52px(`size="lg"`) 둘(예매하기 secondary · 청약하기 primary), **단추 바로 위에 원금 비보장 한 줄**. 하단 탭과 함께 두지 않는다. 내용 맨 아래에 이 줄 높이만큼 여백.
-- **터치:** 44px 이상, 터치 사이 8px 이상.
+- **터치:** 44px 이상, 터치 사이 8px 이상. 예외 하나 — Google 이 그리는 "Google 로 로그인" 단추(GIS `size: "large"`)는 40px 로 고정이라 크기를 바꾸지 않고(브랜드 지침) 44px 자리 가운데 두고 위아래 8px 이상 띄운다(WCAG 2.5.8 의 24px 는 넘는다).
 - **글자:** 본문 16px, 입력 글자 16px 이상(iOS 확대 방지), rem 단위.
 - **폭:** 360~480px 기준, 넘으면 가운데 정렬(`max-w-app`). 가로 스크롤 금지(장면 탭 줄 · 표만 예외).
 - **링크:** 바깥 링크(예매처 · 탐색기)는 새 창 아이콘, 웹뷰가 바깥 브라우저로 열 수 있다.
@@ -618,9 +700,12 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 ### 12.1 투자자 앱 — 틀
 
-- 홈: `AppHeader brand` → 장면 `Tabs pill`(전체 · FESTIVAL · STAGE · POP-UP) → `EventCard` 목록(모집중 · 오픈 예정) → `DataNotice` → `BottomNav`(홈 · 내 투자 · 예매 · 내 지갑) [기본안].
+- 홈: `AppHeader brand` → 장면 `Tabs pill`(전체 · FESTIVAL · STAGE · POP-UP) → `EventCard` 목록(모집중 · 오픈 예정) → `DataNotice` → `BottomNav`(홈 · 내 투자 · 예매 · 내 지갑) [확정].
 - 종목 페이지: 아래 명세. 하단 탭 없이 하단 고정 행동 줄.
-- 청약 시트: `BottomSheet` — 수량(Field + Input 뒤 단위 "주", 1주 1만 원), 금액(정확 금액), 원금 비보장 `Alert regulatory` + 확인 `Checkbox`(미리 체크 금지), 행동 "청약하기". 처리 중 · 완료 · 실패 상태.
+- 청약 시트: `SubscriptionSheet`(12.9).
+- **로그인이 필요한 곳**(D-30 · D-31): 내 투자 · 내 지갑 · 청약하기 · KYC 신청 · 내 공유 링크 만들기 · 보내기. 홈 · 종목 페이지 · 예매(가상)는 로그인 없이 연다(api.md §5.1). 로그인 전에 이 탭 · 단추를 누르면 로그인(12.8)으로 보내고, 로그인 뒤 보던 곳으로 돌아온다(`?next=`). 탭 화면에서는 빈 상태 "로그인하면 내 청약 · 보유를 볼 수 있습니다." + [로그인].
+- 머리말 오른쪽(로그인 뒤): 사람 아이콘 `IconButton` "계정" → 시트(이메일 · 데모 표시 · 로그아웃). 홈 머리말에 KYC 배지를 두지 않는다(내 지갑 · 청약 시트에서).
+- 투자자 앱 어디에도 STAR Score(점수 · 판정 · 지표)가 없다(D-25). 계정 · 지갑 · 청약 화면도 같다.
 
 ### 12.2 화면 명세 — 투자자 앱 WAVE-27 종목 페이지(모바일)
 
@@ -635,8 +720,8 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 5 | 판매율 공시 | `Card` + `ProgressBar`(기준선 둘) + `FlagBadge mock` | 티켓 판매율 81.4%(예매처 · 모의 연동), 협찬 확정 2.0억 / 2.0억 원 |
 | 6 | 수시공시 | `Card` + 목록 + `Badge` | 07.14 헤드라이너 확정 |
 | 7 | 혜택(증권과 별도) | `Card` | 선예매 · 굿즈 + 별도 혜택 설명 |
-| 8 | 공연 알리기 | `Card` + `Button secondary` | 친구에게 공연 알리기 + 공유 보상 규칙 |
-| 9 | 내 보유 | `Card` + `ChainAddress` | 보유 40주 · 40만 원, 내 지갑(Solana devnet) |
+| 8 | 공연 알리기 | `ShareLinkCard`(12.13) | 내 공유 링크(로그인 뒤) · 친구에게 공연 알리기 + "청약을 권유한 대가는 없습니다" |
+| 9 | 내 보유(로그인 · 보유가 있을 때만) | `Card` + `HoldingRow` + `ChainAddress copySize="md"` | 보유 40주 · 40만 원, 토큰 계정 풀림 · 허가 목록 등록, 근거 서명, 내 지갑(Solana devnet) → 내 지갑 탭 링크 |
 | 10 | 바닥글 | `DataNotice` | 화면 예시 · 가상 데이터 · 모의 연동 · 원금 비보장 상품 |
 | 고정 | 하단 행동 줄 | 고지 한 줄 + `Button lg` ×2 | 원금 비보장 · 37.5% 미만이면 원금 손실 / 예매하기 · 청약하기 |
 
@@ -652,7 +737,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 ### 12.3 백오피스 — 틀
 
-- `Sidebar`(232px: ISSUE — 행사 등록 · ① STAR Score · ② 구조 설계 · ③ 증권신고서 · ④ 광고 심사 · ⑤ 승인 · 제출 / OPERATE — 청약 · 배정 · 매출 연동 · 정산 · 분배 · 공시) + `AppHeader console`(화면 제목 · 종목 · 오른쪽 행동) + 본문(12단, 최대 1200px) + `DataNotice` 바닥글.
+- `Sidebar`(232px: ISSUE — 행사 등록 · ① STAR Score · ② 구조 설계 · ③ 증권신고서 · ④ 광고 심사 · ⑤ 승인 · 제출 / OPERATE — KYC · 청약 · 배정 · 매출 연동 · 정산 · 분배 · 공시) + `AppHeader console`(화면 제목 · 종목 · 오른쪽 행동) + 본문(12단, 최대 1200px) + `DataNotice` 바닥글.
 - 앞 단계 승인 전의 메뉴는 `status="locked"` + 이유("⑤ 승인 뒤에 열립니다").
 - `ToastViewport placement="console"`(오른쪽 아래, 최대 400px).
 - 화면별 주요 컴포넌트: ③ 신고서 = `Checklist` + 본문 + `DiffBlock` + `FlagBadge ai-draft` + 승인 `ConfirmDialog` / ④ 광고 심사 = `AdReviewItem` 목록 + `Textarea` 즉석 분류 / STAR Launch(S7 · S9, T13) = `TxSignature` 목록(mint · 인가 전송 성공 · **비인가 전송 실패 — `rejection` hook "허가 목록 거부"** · (선택) KYC 전 전송 실패 — `rejection` token-2022 "KYC 전 — 계정 잠김" · 분배 · 소각) + `ChainAddress`, 대체했으면 같은 칸에 `source="replay"` / 운영 = `ApprovalItem` + `ReconcileSummary`.
@@ -711,6 +796,151 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 바닥 | 고지 | `DataNotice` + 9장 가상 원화 | |
 
 상태: 분배 전(③ 빈 상태 + "분배 실행"), 분배 중(`TxSignature pending` "체인 응답을 기다리는 중입니다."), 분배 일부 실패(그 줄 상태 "실패" + 다시 시도 — 같은 요청 키로 이어 한다), 대체 기록(줄마다 "사전 실행"), 소각 전(④ 빈 상태 + "소각 실행").
+
+### 12.8 화면 명세 — 투자자 앱 로그인 · 첫 지갑 만들기(모바일, D-31 · D-26)
+
+목적: Google 로 들어오거나 데모 투자자로 둘러보고, 첫 로그인에 내 수탁형 지갑이 생기는 것을 쉬운 말로 본다. 갤러리 「화면 조합 · 투자자 계정」(`?screen=investor-login` · `?screen=investor-onboard`)이 예시다.
+
+로그인(`/login`, 하단 탭 없음):
+
+| 순서 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 1 | 머리말 | `AppHeader app` + 뒤로 | "로그인" |
+| 2 | 머리 | `Wordmark` + h1 + 한 줄 | "BUSTAR 투자자 로그인" / "부산의 공연 · 행사 종목을 보고 데모로 청약 흐름을 해 볼 수 있습니다." — 수익 · 기회 같은 말 없음 |
+| 3 | 데모 고지 | `Alert regulatory` | 제목 "데모 서비스입니다 — 실제 금융 계정이 아닙니다" / 본문 "종목 · 수치는 가상 데이터이고, 지갑은 Solana devnet(시험용 네트워크)에 만들어집니다. 투자계약증권은 원금이 보장되지 않습니다." |
+| 4 | Google 로 로그인 | `GoogleSignInSlot` | GIS 가 그린 공식 단추(`GOOGLE_BUTTON_OPTIONS`) + 안내 "Google 이 확인한 이메일로 데모 투자자 계정을 만듭니다. Google 비밀번호는 BUSTAR 에 오지 않습니다." **`google.enabled: false` 면 4 · 5 를 통째로 빼고 6 만** |
+| 5 | 가름 | `AuthDivider` | 또는 |
+| 6 | 데모 투자자 | `DemoAccountList` | 데모 투자자 A(KYC 완료 · "청약 · 배정 · 분배를 받은 투자자") · B(KYC 완료 · "보내기를 받을 수 있는 지갑") · X(KYC 전 · "허가 목록 밖 — 보내면 체인이 거부") — 공개 비밀번호로 바로 로그인(D-26) |
+| 7 | 지갑 설명 | `CustodialWalletNotice variant="box"` | 로그인하면 devnet 에 내 지갑이 만들어진다 · 키는 BUSTAR 가 암호화해 보관 · 개인키를 보이거나 내보내지 않음 · 실제 자산 아님 |
+| 8 | 바닥글 | `DataNotice` | 화면 예시 · 가상 데이터 · 모의 연동 · Solana devnet |
+
+- 이 화면의 첫 행동은 Google 단추 하나다. 핑크 primary 를 두지 않는다(Google 단추와 무게를 다투지 않게). 데모 목록 단추는 테두리 줄.
+- 상태: GIS 불러오는 중(같은 높이 `Skeleton`), GIS 실패(`GoogleSignInSlot state="error"` — 데모 목록은 그대로), 데모 로그인 중(줄에 도는 아이콘, 다른 줄 비활성). `POST /auth/google` 오류는 4 위에 `Alert live`(api.md §5.3.1):
+
+| 코드 | 상자 | 글 |
+|---|---|---|
+| 401 `GOOGLE_TOKEN_INVALID` | danger | "Google 계정을 확인하지 못했습니다. 다시 시도해 주세요." |
+| 403 `GOOGLE_EMAIL_UNVERIFIED` | danger | "Google 에서 이메일 확인을 마친 계정만 쓸 수 있습니다." |
+| 503 `GOOGLE_UNAVAILABLE` | warning | "Google 확인 서버에 닿지 못했습니다. 잠시 뒤 다시 시도해 주세요." |
+| 503 `GOOGLE_NOT_CONFIGURED` | — | Google 자리를 빼고 데모 목록만(설정이 없는 것과 같다) |
+| 429 `SIGNUP_LIMIT_REACHED` | warning | "오늘은 새 계정을 더 만들 수 없습니다. 데모 투자자로 둘러볼 수 있습니다." + (`details.resetAt` 있으면) "○시 뒤 다시" — 이미 가입한 계정은 로그인된다 |
+| 429 `RATE_LIMITED` | warning | "요청이 많습니다. ○초 뒤 다시 시도해 주세요."(`Retry-After`) |
+
+첫 지갑 만들기(`/onboarding/wallet`, Google 첫 로그인 직후 — 데모 투자자는 지갑이 이미 있어 건너뛴다):
+
+| 순서 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 1 | 머리 | h1 + 한 줄 | "내 지갑을 만들고 있습니다" → (완료) "내 지갑이 생겼습니다" |
+| 2 | 단계 | `StepList` | ① Google 계정 확인(완료 · 이메일) ② 지갑 키 만들기 · 암호화 보관(진행 중 `busy`) ③ 지갑 주소 받기 |
+| 3 | 지갑 | `WalletCard state` | creating → ready(공개키 줄임 · 복사 44px · 탐색기 · Solana devnet · 수탁형 고지) / failed · limited(사유 + 다시 시도) |
+| 4 | 다음 | `Button primary block`(ready 일 때만) | "KYC 신청하러 가기"(KYC 전) 또는 "홈으로"(완료) + `ButtonLink secondary` "내 지갑 보기" |
+
+- 지갑은 백엔드가 Google 첫 로그인 응답(`created: true` · `wallet`)과 함께 만든다. `wallet.status` 가 ready 면 바로 완료 화면, pending 이면 화면이 `POST /me/wallet` 을 한 번 부르고 그동안 creating(`toWalletState(code, { busy: true })`). 응답 201 · 200 → ready, 429 `WALLET_LIMIT_REACHED` → limited(사유 + `details.resetAt` "○시 뒤 다시" + "데모 투자자로 둘러보기"), 503 `CHAIN_UNAVAILABLE` · `CHAIN_FAILED` → failed(다시 시도). 요청이 30초 넘게 걸리면 "시간이 걸리고 있습니다. 잠시 뒤 내 지갑에서 확인할 수 있습니다." 한 줄을 더한다.
+- 실패 · 상한 초과에서도 로그인은 살아 있다 — 홈 · 종목 보기는 되고, 청약 · 보내기만 지갑이 생긴 뒤에.
+
+### 12.9 화면 명세 — 투자자 앱 KYC 신청 · 대기 · 완료, 청약하기 → 청약 접수 → 배정 결과(모바일)
+
+KYC(내 지갑 탭 위 칸 · 청약하기를 KYC 전에 누르면 이 칸이 있는 시트):
+
+| 상태 | 컴포넌트 | 내용 · 행동 |
+|---|---|---|
+| KYC 전 | `KycStatus status="none"` + `Checkbox` + `Button primary` | 확인 체크 "데모 KYC 임을 확인했습니다 — 실제 신원 정보를 넣지 않습니다"(미리 체크 금지) → "KYC 신청하기". 이름 · 생년월일 · 신분증 칸을 두지 않는다 |
+| 확인 대기 | `KycStatus status="pending" requestedAt` | ② 운영자 확인 진행 중. 청약하기는 비활성 + "KYC 가 승인되면 청약할 수 있습니다." |
+| KYC 완료 | `KycStatus status="verified" limitWon decidedAt` + (있으면) `SignatureLine`(허가 목록 등록 서명) | 투자한도 500만 원(데모). ③ 허가 목록 등록 · 계정 잠김 풀림 완료 |
+| 반려 · 철회 | 지금 백엔드는 둘 다 `none` 으로 돌린다 → "KYC 전" 칸 그대로 + "KYC 신청하기" | 철회면 보유 줄의 허가 목록이 "없음"(`whitelisted: false`)으로 바뀐다. 백엔드가 사유 · 코드를 나눠 주면 `status="rejected" / "revoked" reason` |
+| 신청 불가 | 409 `KYC_LOCKED`(데모 투자자 X) | 확인 체크 · 단추 대신 `Alert info` "이 데모 계정은 허가 목록 밖 시연용이라 KYC 를 신청할 수 없습니다." |
+
+청약하기(종목 페이지 하단 "청약하기" → `SubscriptionSheet`):
+- 로그인 전 → 로그인(12.8, `next` 로 돌아옴). KYC 전 · 대기 → 시트 대신 KYC 칸(위 표). 승인 전 종목(D-24) → 단추 비활성 + "증권신고서 승인 뒤 청약할 수 있습니다." 모집 상태가 아니면(409) → 비활성 + "지금은 청약 기간이 아닙니다."
+- 시트: 7.6 `SubscriptionForm` 순서 그대로. 기본 수량은 빈칸(미리 채우지 않음 — 데모 녹화용 52주는 사람이 친다). `lossStartText` 는 공시된 값이 있을 때만(승인된 종목이라 있다).
+- 보내는 중: 단추 `loading` · 양식 비활성. 오류는 양식 아래 `Alert danger`(api.md §5.3.4): 409 `DUPLICATE` "이 종목에는 이미 청약했습니다. 내 투자에서 확인해 주세요." · 409 `WALLET_PENDING` "지갑이 아직 만들어지지 않았습니다." + [지갑 다시 만들기](`details.retryPath`) · 409 `SUBSCRIPTION_CLOSED` "배정을 시작해 청약을 더 받지 않습니다." · 409 `STATE_CONFLICT` "지금은 청약 기간이 아닙니다." · 403 `KYC_REQUIRED` → KYC 칸으로 · 422 → 백엔드 `message`.
+- **청약 접수(201)**: 시트 제목 "청약을 접수했습니다" + `SubscriptionCard status="applied"`(청약 52주 · 520,000원 · 데모 신탁 보관(모의) · 단계 ① 완료 ② 진행 중) + 행동 "내 투자에서 보기" · 닫기. 토스트 "청약을 접수했습니다"는 덧붙임일 뿐(화면에 남긴다).
+- **배정 결과**: 내 투자의 `SubscriptionCard status="allocated"` — 배정 40주 · 400,000원 / 환급(모의) 120,000원 / 안분 배정 · 76.9% / ③ 토큰 받기 `TxSignature`(처리 중 → 성공 · 실패 두 겹 · 사전 실행). 전액 환급이면 `status="refunded"`.
+- 수익률 · 기대 수익을 시트 · 결과 어디에도 두지 않는다. 결과 화면에 축하 그림 · 폭죽 없음(원칙 ②).
+
+### 12.10 화면 명세 — 투자자 앱 내 지갑 · 보내기(모바일, 하단 탭 "내 지갑")
+
+| 순서 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 1 | 머리말 | `AppHeader app` | "내 지갑" + 오른쪽 `IconButton` "새로 읽기"(RefreshCw) |
+| 2 | 지갑 | `WalletCard` | 이메일(또는 데모 투자자 이름) · 공개키 줄임 + 복사 44px + 탐색기 · Solana devnet · 수탁형 고지 · "체인에서 읽은 값 · 01:20 · slot …" · 행동 `Button secondary` "보내기"(Send — **KYC 완료 + 보유가 있을 때만**, 아니면 비활성 + 이유 한 줄 "KYC 가 승인되면 보낼 수 있습니다." / "보낼 종목 토큰이 없습니다." — api §5.3.6 은 KYC 완료만 받는다. 받는 쪽이 허가 목록 밖인 것은 막지 않는다) · `custody` demo 면 데모 지갑 고지 |
+| 3 | KYC | `KycStatus`(12.9) | KYC 완료면 접어서 한 줄(`KycBadge` + 투자한도)로 둘 수 있다 — 데모 KYC 표시는 남긴다 |
+| 4 | 보유 종목 | `Card` + `HoldingRow` 목록 | WAVE-27 40주 · 40만 원 · 토큰 계정 풀림 · 허가 목록 등록 · 근거 서명. 없으면 `EmptyState` "아직 보유한 종목 토큰이 없습니다. 청약이 배정되면 여기에 들어옵니다." |
+| 5 | 받은 분배 | `Card` + `VkrwBalance` | 456,800 vKRW · 분배 서명 · 가상 원화 고지(늘) |
+| 6 | 정본 한 줄 | 글 | "권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다." |
+| 7 | 바닥글 | `DataNotice` + `BottomNav` | |
+
+보내기(`TransferSheet`):
+- 데모 지갑 빠른 고르기 둘: "데모 투자자 B — 허가 목록 등록" · "데모 투자자 X — 허가 목록 밖"(`address` 는 공개키 또는 데모 지갑 이름 `investor-b` · `investor-x` — api 가 둘 다 받는다). 다른 주소는 붙여 넣기.
+- 결과 셋을 같은 모양으로 남긴다: ① 성공 — `TxSignature success` + 받는 지갑 잔고 전 → 후(있으면 `children`) ② **Hook 거부** — `TxSignature failed rejection={{ layer: "hook", code: "RECIPIENT_NOT_WHITELISTED", log }}` "허가 목록 거부"(① 통과 · ② 거부) ③ 동결 거부 — `layer: "token-2022"` "KYC 전 — 계정 잠김"(① 거부 · ② 가지 않음). 거부도 서명 · 탐색기 링크가 있다.
+- 거부 뒤 보유 줄은 그대로(잔고 변화 없음)임을 다시 읽어 보인다. 결과 행동 "다시 보내기" · 닫기.
+- 상태: 지갑 불러오는 중(`WalletCard` 자리 Skeleton), 체인 읽기 실패(api `balances.source: "ledger"` — `Alert warning` "체인에서 잔고를 읽지 못했습니다. BUSTAR 원장 기준 값을 보여 줍니다." + `basis="ledger"`, `readAt` = `balances.asOf`), 보내는 중(시트 단추 `loading` + 기다림 글), 게이트웨이 503(`rejection layer="rpc"` — "서명 없음"), 429 `TRANSFER_LIMIT_REACHED`(양식 아래 `Alert warning` "오늘 보낼 수 있는 횟수를 넘었습니다. 내일 다시 보낼 수 있습니다."), 409 `WALLET_PENDING`(12.8 다시 만들기로).
+- 값 짝(api.md §5.3.2): `holdings[].units` · `amount` · `whitelisted` · `lastTransfer`(→ `evidence`, `at` → `time`) · `source`(→ `basis`), 토큰 계정 잠김은 api 에 칸이 없으면 `frozen` 을 넘기지 않는다(그 줄을 그리지 않는다). 받은 분배 = `balances.vkrw.amount` + `distributions[]` 의 서명.
+
+### 12.11 화면 명세 — 투자자 앱 내 투자(모바일, 하단 탭 "내 투자")
+
+| 순서 | 블록 | 컴포넌트 | 내용 |
+|---|---|---|---|
+| 1 | 머리말 | `AppHeader app` | "내 투자" |
+| 2 | 고르기 | `Tabs pill` | 보유 · 청약 |
+| 3 | 보유 | `HoldingRow` 목록(종목 링크) | 수량 · 원화 환산 · 계정 상태 · 근거 서명. 평가손익 · 수익률 없음 |
+| 4 | 청약 | `SubscriptionCard` 목록(최근 것부터) | 청약 접수 · 배정 완료 · 전액 환급 |
+| 5 | 위험 고지 | `Alert regulatory` | "원금이 보장되지 않습니다" + "판매율에 따라 손익이 달라집니다. 종목별 손익분기 · 원금 손실 시작 판매율은 종목 페이지에서 확인해 주세요." |
+| 6 | 바닥글 | `DataNotice` + `BottomNav` | |
+
+빈 상태: "아직 청약한 종목이 없습니다. 모집중인 종목에서 청약하면 여기에 쌓입니다." [종목 보러 가기]. 로그인 전: 12.1 빈 상태.
+
+### 12.12 화면 명세 — 투자자 앱 예매(가상 예매처 · 모의 연동, 하단 탭 "예매")
+
+| 순서 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 1 | 머리말 | `AppHeader app` | "예매" + `FlagBadge mock "가상 예매처 · 모의 연동"` |
+| 2 | 고지 | `Alert info` | "가상 예매처입니다. 실제 표가 발권되지 않고 결제도 없습니다. 예매 수는 판매율 공시 데모에 쓰입니다." |
+| 3 | 종목 고르기 | `Card` + 행사 요약(`EventCover` 작은 것 · `SceneBadge` · 이름 · 날짜) | `?event=WAVE-27` 이면 그 행사 |
+| 4 | 매수 | `Field` + −/+ + `Input` 뒤 "장" | 1~4장(가상) |
+| 5 | 공유 경유 | 한 줄(`Link2`) | 공유 링크로 들어왔으면 "공유 링크로 들어왔습니다 — 이 예매는 공유한 분의 예매 · 방문 집계에만 쓰이고, 청약 보상은 없습니다." |
+| 6 | 행동 | `Button primary block lg` | "2장 예매하기" |
+| 7 | 결과 | `Alert success` + 예매 번호(모노) + `FlagBadge virtual "가상 예매 데이터"` | "가상 예매를 마쳤습니다." |
+
+- 예매는 로그인 없이 된다(api.md §5.3 `POST /public/bookings`). 예매 화면에 청약 · 수익 · 원금 문구를 섞지 않는다(행사 홍보와 투자 광고를 나눈다 — D-11).
+
+### 12.13 화면 명세 — 공유 링크(종목 페이지 블록 8 · 내 투자)
+
+- `ShareLinkCard`: 로그인 전 = `action` "로그인하고 링크 만들기"(secondary) + 고지, 로그인 뒤 = "내 공유 링크 만들기" → 링크 칸(복사 44px) + "친구에게 공연 알리기"(Web Share, 안 되면 복사 + 토스트 "링크를 복사했습니다") + 고지 + "이 링크로 예매 3건 · 5장"(가상 — `stats.bookings` · `tickets`).
+- 고지 문장은 늘 보인다: "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다."(백엔드 `reward.note` 가 오면 그 글). 공유되는 글(Web Share `text`)에도 수익 · 청약 권유를 넣지 않는다 — 행사 이름 · 날짜 · 장소만.
+- 공유 링크로 들어온 종목 페이지는 보통 종목 페이지와 같다(보상 · 추천인 배지를 보이지 않는다).
+
+### 12.14 화면 명세 — 콘솔 KYC 대기 · 승인/철회, 청약 · 배정(Maker/Checker)(데스크톱)
+
+목적: 데모 KYC 신청을 운영자가 승인(체인 허가 목록 + 동결 해제)하거나 철회하고, 모집이 끝나면 증권사가 배정을 요청 → 운영자 · 신탁이 승인해 배정분을 devnet 으로 보낸다(R4.9 · R4.10). 갤러리 「화면 조합 · 콘솔 KYC · 배정」(`?screen=console-kyc` · `?screen=console-allocation`)이 예시다.
+
+KYC 대기(OPERATE · KYC, 운영자):
+
+| 자리 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 머리 | 제목 · 종목 | `AppHeader console` + 종목 고르기 | "KYC · 허가 목록" · WAVE-27 · `FlagBadge mock "데모 KYC · 실제 신원 확인 아님"` |
+| 본문 8단 | 대기 목록 | `Table density="compact"` | 신청 시각 · 투자자 · 지갑(한 칸 — 이름 위, `ChainAddress` 아래. **Google 계정은 백엔드가 가린 그대로 "홍** · gi***@gmail.com"**, 데모 계정은 이름) · 상태(`KycBadge`) · 투자한도(원) · 행동(`Button sm` "KYC 승인" primary + "반려" secondary — 반려도 api 는 revoke). 승인된 줄: "철회"(danger) · 비인가(데모 투자자 X): 단추 없이 "신청 없음 · 비인가 지갑" |
+| 본문 4단 | 체인 결과 | `TxSignature` 목록 | KYC 승인(허가 목록 추가 · 계정 잠김 풀림) · 철회(허가 목록 제거 · 다시 잠금) 서명. 처리 중 "체인 응답을 기다리는 중입니다." |
+
+- 승인 · 철회는 체인에 쓰므로 `ConfirmDialog`: "이 투자자의 KYC 를 승인할까요?" / 본문 "승인하면 발행된 종목마다 이 지갑이 허가 목록에 오르고 토큰 계정 잠김이 풀립니다(Solana devnet). 청약 중인 종목은 배정분을 보낼 때 올립니다." + 투자한도(데모) `Input sm` 뒤 "원"(기본 5,000,000 → api 본문 `limitWon`) / 단추 "KYC 승인" · 취소(처음 초점은 취소). 철회는 `tone="danger"`, "KYC 철회"(api `freeze` 는 고르지 않고 기본).
+- 표 아래 한 줄: "Google 계정의 이름 · 이메일은 가려서 보입니다(데모 비밀번호가 공개라서)."
+- 화면당 primary 하나 — 표 안의 승인 단추는 `sm` 으로 하고, 표 밖에 primary 를 따로 두지 않는다.
+- 상태: 대기 없음(`EmptyState` "확인을 기다리는 KYC 신청이 없습니다."), 비인가 지갑 승인 422 → 줄 아래 `Alert danger` 백엔드 글.
+
+청약 · 배정(OPERATE · 청약 · 배정):
+
+| 자리 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 머리 | 숫자 칸 ×4 | `StatTile` | 청약 합계 52,000주(5.2억 원) · 모집 수량 40,000주 · 경쟁률 1.3배 · 배정 비율 76.9% — 모두 백엔드 값 |
+| 본문 8단 | 청약자 표 | `Table density="compact"` | 투자자 · 청약(주) · 배정(주) · 배정 금액(원) · 환급(원) · 토큰(전송 상태 배지). 숫자 칸 오른쪽 정렬, 열 머리에 단위. 실제 청약(`items[]`) 줄 아래 **"가상 청약(다른 채널 · 모의)" 한 줄**(api `book.virtual` — 체인 밖, `FlagBadge mock "계좌부 · 모의"`) |
+| 본문 4단 | 결재 | `ApprovalItem`(`code` APR-0419 · "배정 확정 · 초과청약 1.3배 안분" · Maker 증권사 → Checker 운영자 · 신탁 · `detail` "청약 52,000주 → 배정 40,000주 · 환급 1.2억 원(모의)") + `ConfirmDialog tone="danger"` "배정 확정" | 증권사 로그인: "배정 확정 요청"(primary) / 운영자 · 신탁 로그인: "승인" · "반려" / 요청자와 같은 계정: `actionNote` |
+| 아래 12단 | 배정분 전송 | `TxSignature` 목록(투자자마다) + `ReconcileSummary` | 체인 위 배정분 전송 서명(성공 · 실패 두 겹 · 사전 실행), 그 뒤 3자 대사(계좌부 · Solana 공급량 · 신탁 청약금) |
+
+- 배정 결과는 데모 반드시 경로에서 시드다(R4.10, api.md §5.3.5 — A 52주 시드 청약 + 가상 청약으로 52,000주) — 시드여도 같은 화면, 시드 표시는 `FlagBadge virtual`.
+- 장부 상태(api `book.status`): not_open "청약 전" · open "청약 접수 중"(증권사: "배정 요청" primary) · requested "배정 요청 — Checker 승인 대기"(운영자 · 신탁: 승인 · 반려) · confirmed "배정 확정"(운영자: 발행 뒤 "배정분 보내기" primary). 상태 배지는 결재 칸 머리에.
+- 배정분 보내기(`POST /allocation/deliver`): 줄마다 KYC 승인 + 전송 두 트랜잭션(3~8초) — 진행 "○/○줄 보냄" + 줄마다 `TxSignature`. 줄 결과 `delivered` "전송 완료"(success) · `already` "이미 전송됨"(neutral) · `failed` "체인 거부"(danger, 두 겹 · 다시 부르면 남은 줄만) · `skipped` "건너뜀"(warning + `reason`). 503 이면 그 자리에서 멈추고 "다시 보내기"(이어서).
+- 신탁 금액 · 환급은 모의 — 금액 옆 `FlagBadge mock "신탁 · 모의 연동"`.
+- 하지 않는 것: 화면에서 안분 수량을 계산하기, 운영자 혼자 요청 · 승인하기(백엔드 409 `MAKER_CHECKER` 를 `actionNote` 로).
 
 ## 13. 쓰는 법
 
@@ -927,3 +1157,7 @@ function RouterLink({ href, ref, ...rest }: LinkComponentProps) {
 | 2026-12-06 | **더하기만**(기존 속성 그대로): `FlagBadge kind="fallback"` "대체 응답", `ChecklistItem no · meta` · `ChecklistSummary total · failed` · `toChecklistStatus`, `DiffBlock from · to · counts · emptyText` · `DiffSection` · `DiffMark`, `AdReviewItem format · quote · riskNotice · actions · kind="pending"`, `ApprovalItem code 선택 · detail · time · actionNote`, `TxSignature commitment · slot · repeated · children`, `ProgressBar markersWithheld` | api.md §5.2 · §5.4 · §6.1 · §6.5 응답 꼴과 맞추려고(fe 가 앱 안에 임시로 둔 FallbackBadge 를 없애려고), 9장 — 투자 광고에만 위험 고지 · 반려 문구는 인용 | 콘솔 ③ 신고서 · ④ 광고 심사 · ⑤ 승인 · STAR Launch, 투자자 앱 판매율 카드 |
 | 2026-12-06 | **새 컴포넌트** `SellThroughChart`(판매율 시계열 · 기준선, 승인 전 선 없음) · `SettlementSummary`(정산 → 배분 → 분배 서명 → 소각 · 공급량) · `VirtualCurrencyNotice`, `formatVkrw`, 4.5 vKRW 표기 · 9장 가상 원화 · 가상 판매 데이터 줄, 용어(대체 응답 · 가상 원화 · 정산 원장 · 가상 판매 배치), 대비 표 차트 4줄, 화면 명세 12.5 · 12.6 · 12.7, 7.6 에서 차트 · 정산 요약 뺌 | 1차 제출(12-08) 범위 A 의 S8 · S9(plan §1.1) — 백엔드 값만 그리고, 가상 원화가 실제 원화로 읽히지 않게 | 콘솔 S8 판매율 공시 · S9 정산 · 분배 · 소각, 투자자 앱 판매율 · 분배 받은 칸 |
 | 2026-12-06 | api.md §5.5 · §5.6 · §5.7 · §6.6 응답 꼴에 다시 맞춤(**더하기만**): `ZoneBadge` · `sellThroughZone`(판매율 구간 — profit 은 neutral), `SellThroughPoint.shortLabel`, 차트 기준선 글자를 선 위 · 오른쪽(md)으로, `DiffBlock fromLabel · toLabel · counts.changed · added · removed` · `DiffLine kind` 에 op(added · removed · same) · `DiffSection meta`, `AdReviewItem kind="unreviewed" · matched · suggestion` · `toAdClass`(좁은 폭 2줄 배치), `ChecklistItem meta` 자리를 이름 아래로, `SettlementRow.deduct` · `SettlementSummary perUnit · preBurn · offChain`(vKRW 표 밖 한 줄) · `SettlementTx` · `burn.supplyExplorerUrl` | 백엔드가 준 이름 그대로 넘기게(화면에서 바꿔 적는 코드 줄이기), 체인 밖 배정분(원)과 vKRW 를 한 표에 섞지 않으려고, 좁은 폭에서 문구가 세로로 세워지던 것 | 콘솔 ③ 신고서 diff · ④ 광고 심사 · S8 · S9 |
+| 2026-12-06 | **투자자 M4 — 새 컴포넌트(더하기만)**: `StepList` · `WalletCard`(ready · creating · failed · limited) · `CustodialWalletNotice` · `HoldingRow`(토큰 계정 · 허가 목록 두 겹 상태) · `VkrwBalance` · `SignatureLine` · `KycBadge` · `KycStatus` · `toKycStatus` · `SubscriptionForm` · `SubscriptionSheet` · `SubscriptionCard` · `checkSubscriptionUnits` · `toSubscriptionStatus` · `allocationMethodLabel` · `ShareLinkCard` · `TransferForm` · `TransferSheet` · `checkTransfer` · `isSolanaAddress` · `GoogleSignInSlot` · `GOOGLE_BUTTON_OPTIONS` · `AuthDivider` · `DemoAccountList`. 기존에 더함: `CopyButton size` · `ChainAddress copySize`(md 44px). 7.6 신설 · "아직 없는 것" 7.7 로(공유 링크 칸 뺌). 1장 로그인 줄, 3.7 대비 5줄(카드 위 계정 상태 · 단계 아이콘 · 근거 서명 탐색기), 8.2 용어 13개, 8.3 · 8.4, 9장 4줄(데모 서비스 · 수탁형 지갑 · 데모 KYC · 신탁 보관 모의), 10장(키 비공개 · 투자자 보내기 두 겹 · 읽은 곳 · 시각), 11장 Google 단추 40px 예외, 12.1 로그인 필요한 곳 · 12.2 블록 8 · 9, 화면 명세 12.8~12.14 | 사용자 결정 D-30(투자자 로그인 · 지갑 · KYC · 청약 · 배정 · 예매 · 공유까지 1차) · D-31(Google 로그인 · 수탁형 개인 지갑 · 키 암호화 보관 — 아이디 · 비밀번호 가입 양식은 뺌). 지갑 · KYC · 신탁이 실제 금융 계정 · 신원 확인 · 실제 돈으로 읽히지 않게, 투자자가 보낸 전송의 거부도 콘솔과 같은 두 겹으로, Google 단추는 Google 이 그린 그대로 | 투자자 앱 로그인 · 첫 지갑 · 내 지갑 · 보내기 · 내 투자 · 예매 · 종목 페이지(공유 · 내 보유 · 청약 시트), 콘솔 KYC · 청약 · 배정 |
+| 2026-12-06 | `AdReviewItem` 배치: 넓은 폭에서도 배지 줄은 첫 줄(접수번호 옆), 문구 · 이유 · 투자 위험 고지는 둘째 줄 전체 폭(들여쓰기 92px). 속성 그대로 | 첫 관통(S4) 결함 — 배지 셋(AI 초안 · 캐시 응답 · 분류)이 폭을 차지해 PRM-033 의 투자 위험 고지 상자가 약 230px 로 눌림(규제 고지가 장식에 지면 안 된다 — 9장) | 콘솔 ④ 광고 심사, STAR Stage 홍보 센터 |
+| 2026-12-06 | api.md §5.3 구현판에 맞춤(**더하기만**): `WalletCard custody`("demo" → `DEMO_WALLET_TEXT`) · `toWalletState`(ready · pending + 오류 코드), `checkTransfer allowed`(데모 지갑 이름 받기 — TransferForm · TransferSheet 가 `suggestions` 주소를 넘김), `ShareLinkCard tickets`(예매 "건" · 표 "장"). 화면 명세 12.8 Google 오류 코드 표 · 지갑 만들기 흐름, 12.9 KYC 반려 · 철회 = none · `KYC_LOCKED` · 청약 오류 코드, 12.10 보내기는 KYC 완료만 · 값 짝, 12.13 집계, 12.14 이름 가림 · 가상 청약 줄 · 장부 상태 · 배정분 보내기. KYC 배지 글은 "확인 대기" 그대로(백엔드 "심사 중"을 넘기지 않음) | 백엔드가 §5.3 을 구현판으로 고침 — 응답 꼴 · 오류 코드를 화면 글과 짝지으려고. "심사"는 증권신고서 · 광고 심사의 말이라 KYC 와 섞지 않는다(8.2) | 투자자 앱 로그인 · 첫 지갑 · 내 지갑 · 보내기 · 청약 시트 · 공유 링크, 콘솔 KYC · 청약 · 배정 |
+| 2026-12-06 | 결함 고침(속성 그대로): `Input` 이 flex 줄에서 줄어들지 않던 것(`min-w-0` — 청약 · 예매 수량 칸이 360px 에서 + 단추를 밀어냄), `ApprovalItem` 내용 칸 `min-w-48`(좁은 4단에서 글이 한 글자 폭으로 세로로 서던 것 — 배지 줄이 다음 줄로 내려감), `ConfirmDialog` 처음 초점을 "취소"로(`showModal` 이 닫기 X 로 옮기던 것 — 7.x "초점은 처음에 취소") | 갤러리 M4 스크린샷 확인 중 발견 | 모든 수량 입력, 콘솔 결재 칸, 모든 확인 창 |
