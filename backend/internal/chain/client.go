@@ -30,6 +30,8 @@ const (
 	PathKYCRevoke     = "/v1/kyc/revoke"
 	PathTokenAccounts = "/v1/token-accounts"
 	PathTransfers     = "/v1/transfers"
+	PathDistributions = "/v1/distributions"
+	PathBurns         = "/v1/burns"
 )
 
 // ErrUnconfigured 는 게이트웨이 주소 · 토큰이 없을 때다.
@@ -131,6 +133,8 @@ type Result struct {
 	Transfer     json.RawMessage `json:"transfer"`
 	Before       json.RawMessage `json:"before"`
 	After        json.RawMessage `json:"after"`
+	Distribution json.RawMessage `json:"distribution"`
+	Burn         json.RawMessage `json:"burn"`
 }
 
 // Mint 는 발행 응답의 security.mint 다(없으면 "").
@@ -318,6 +322,51 @@ type TransferRequest struct {
 	To                     string `json:"to"`
 	Amount                 string `json:"amount"`
 	CreateRecipientAccount bool   `json:"createRecipientAccount"`
+}
+
+// DistributionRequest 는 POST /v1/distributions 본문이다(§3.5). TotalAmount 는 vKRW 최소 단위(1원, 가상) 정수 문자열.
+type DistributionRequest struct {
+	Mint         string `json:"mint"`
+	TotalAmount  string `json:"totalAmount"`
+	Funding      string `json:"funding"`
+	PayBatchSize int    `json:"payBatchSize"`
+}
+
+// BurnItem 은 부분 소각 한 줄이다.
+type BurnItem struct {
+	Wallet string `json:"wallet"`
+	Amount int64  `json:"amount"`
+}
+
+// BurnRequest 는 POST /v1/burns 본문이다. Burns 가 없으면 전량(scope all).
+type BurnRequest struct {
+	Mint  string     `json:"mint"`
+	Burns []BurnItem `json:"burns,omitempty"`
+}
+
+// Holder 는 GET /v1/securities/{mint}/holders 의 보유자 한 줄이다(필요한 칸만).
+type Holder struct {
+	Label   string `json:"label"`
+	Wallet  string `json:"wallet"`
+	Balance string `json:"balance"`
+}
+
+// Holders 는 보유자 응답이다.
+type Holders struct {
+	OK      bool     `json:"ok"`
+	Mint    string   `json:"mint"`
+	Supply  string   `json:"supply"`
+	Holders []Holder `json:"holders"`
+	Error   *Error   `json:"error"`
+}
+
+// Supply 는 GET /v1/securities/{mint}/supply 응답이다.
+type Supply struct {
+	OK          bool   `json:"ok"`
+	Mint        string `json:"mint"`
+	Supply      string `json:"supply"`
+	ExplorerURL string `json:"explorerUrl"`
+	Error       *Error `json:"error"`
 }
 
 // TruncateBytes 는 s 를 n 바이트 이하로 자른다(UTF-8 글자 경계에서). 메타데이터 길이 제한용.

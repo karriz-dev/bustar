@@ -16,7 +16,7 @@ type resetRequest struct {
 }
 
 // demoReset 은 POST /api/v1/admin/demo/reset — 데모 모드에서 운영자만. 종목을 시드 상태로 되돌린다.
-// 본문(선택): {"preset": "default" | "approved"}. 계정 · 세션 · STAR Agent 캐시는 그대로다.
+// 본문(선택): {"preset": "default" | "scored" | "approved"}. 계정 · 세션 · STAR Agent 캐시는 그대로다.
 // 체인(devnet)은 되돌리지 않는다 — 종목의 체인 기록 연결이 끊겨 다음 발행이 새 mint 를 만든다(chain-api.md §3.9).
 func (s *server) demoReset(c fiber.Ctx) error {
 	if !s.Config.Demo {
@@ -33,7 +33,7 @@ func (s *server) demoReset(c fiber.Ctx) error {
 	}
 	n, err := s.Store.ResetDemo(c.Context(), s.DemoPasswordHash, seed.Preset(req.Preset))
 	if errors.Is(err, store.ErrUnknownPreset) {
-		return validationErr([]score.FieldError{{Field: "preset", Message: "preset 은 default 또는 approved 로 적어 주세요."}})
+		return validationErr([]score.FieldError{{Field: "preset", Message: "preset 은 default · scored · approved 중 하나로 적어 주세요."}})
 	}
 	if err != nil {
 		return err

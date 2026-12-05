@@ -19,6 +19,8 @@ type Filing struct {
 	Checks     JSONB     `gorm:"column:checks"`
 	Summary    JSONB     `gorm:"column:summary"`
 	Agent      JSONB     `gorm:"column:agent"`
+	Kind       string    `gorm:"column:kind"`       // draft(STAR 초안) · issuer_original(발행사 원안)
+	Statements JSONB     `gorm:"column:statements"` // 기재 사항 줄(정정 diff 가 비교)
 	CreatedBy  *string   `gorm:"column:created_by;type:uuid"`
 	CreatedAt  time.Time `gorm:"column:created_at"`
 }
@@ -41,6 +43,12 @@ func InsertFiling(tx *gorm.DB, f *Filing) error {
 	}
 	if len(f.Facts) == 0 {
 		f.Facts = JSONB("{}")
+	}
+	if f.Kind == "" {
+		f.Kind = "draft"
+	}
+	if len(f.Statements) == 0 {
+		f.Statements = JSONB("[]")
 	}
 	return tx.Create(f).Error
 }

@@ -32,6 +32,8 @@ var signerWallets = []string{"issuer", "investor-a", "investor-b", "investor-x"}
 var replayScenes = map[string][]string{
 	"security.create": {"security-create"},
 	"transfer":        {"transfer-authorized", "transfer-unauthorized", "transfer-frozen", "transfer-sender-not-whitelisted"},
+	"distribution":    {"distribution"},
+	"burn":            {"burn"},
 }
 
 type chainErrorDTO struct {
@@ -78,7 +80,7 @@ func toChainErr(e *chain.Error) *chainErrorDTO {
 func chainDetail(r *chain.Result) json.RawMessage {
 	m := map[string]json.RawMessage{}
 	for k, v := range map[string]json.RawMessage{"security": r.Security, "kyc": r.KYC, "tokenAccount": r.TokenAccount,
-		"transfer": r.Transfer, "before": r.Before, "after": r.After} {
+		"transfer": r.Transfer, "before": r.Before, "after": r.After, "distribution": r.Distribution, "burn": r.Burn} {
 		if len(v) > 0 && string(v) != "null" {
 			m[k] = v
 		}
@@ -98,6 +100,7 @@ type chainCall struct {
 	mint        string
 	wallet      string
 	replayScene string
+	replayOnly  bool // 라이브를 부를 수 없는 경우(앞선 읽기가 실패) — 대체 기록만(데모 모드 · replayScene 필수)
 }
 
 func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.ChainOp, error) {
@@ -106,7 +109,11 @@ func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.Chai
 	}
 	start := time.Now()
 	ctx := context.WithoutCancel(c.Context()) // 화면이 끊겨도 체인 쓰기 · 기록은 끝까지(같은 키라 다시 불러도 안전)
-	res, err := s.Chain.Write(ctx, cc.path, cc.key, cc.body)
+	var res *chain.Result
+	err := chain.ErrUnreachable
+	if !cc.replayOnly {
+		res, err = s.Chain.Write(ctx, cc.path, cc.key, cc.body)
+	}
 	live := err == nil && res != nil && res.HTTPStatus < 500
 	if !live && cc.replayScene != "" && s.Config.Demo {
 		if rep, rerr := s.Chain.Replay(ctx, cc.replayScene); rerr == nil && rep.HTTPStatus == http.StatusOK && rep.Source == "replay" {
@@ -256,7 +263,7 @@ func (s *server) issueEvent(c fiber.Ctx) error {
 				"unit": fmt.Sprintf("1 token = 1주 = %s원", commaInt(in.UnitPrice))},
 			Decimals: 0, Supply: strconv.FormatInt(in.Units, 10), Issuer: "issuer",
 		}
-		key := fmt.Sprintf("bustar.issue.%s.%d", ev.ID, ev.CreatedAt.Unix())
+		key := fmt.Sprintf("bustar.issue.%s.%d", ev.ID, ev.CreatedAt.UnixMilli()) // 리셋마다 새 키 → 새 mint
 		res, op, err = s.runChain(c, chainCall{ev: ev, operation: "security.create", path: chain.PathSecurities, key: key,
 			body: body, wallet: "issuer", replayScene: req.ReplayScene})
 		if err != nil {

@@ -18,21 +18,23 @@ import (
 // 뺀 칸: input(채점 입력 — 협상 중 상태 · 내부 판단), latestScore(내부 심사 점수 · 판정 — D-25 투자자 앱에 안 보임),
 // allowedActions(콘솔 업무 흐름), inputVersion · isSeed(내부 관리 값).
 type publicEventDTO struct {
-	ID            string           `json:"id"`
-	Code          string           `json:"code"`
-	Name          string           `json:"name"`
-	Scene         string           `json:"scene"`
-	VenueName     string           `json:"venueName"`
-	StartsOn      *string          `json:"startsOn"`
-	EndsOn        *string          `json:"endsOn"`
-	LiquidationOn *string          `json:"liquidationOn"`
-	Summary       string           `json:"summary"`
-	Status        labeled          `json:"status"`
-	Offering      offeringDTO      `json:"offering"`
-	Metrics       publicMetricsDTO `json:"metrics"`
-	Disclosure    Disclosure       `json:"disclosure"`
-	CreatedAt     time.Time        `json:"createdAt"`
-	UpdatedAt     time.Time        `json:"updatedAt"`
+	ID            string               `json:"id"`
+	Code          string               `json:"code"`
+	Name          string               `json:"name"`
+	Scene         string               `json:"scene"`
+	VenueName     string               `json:"venueName"`
+	StartsOn      *string              `json:"startsOn"`
+	EndsOn        *string              `json:"endsOn"`
+	LiquidationOn *string              `json:"liquidationOn"`
+	Summary       string               `json:"summary"`
+	Status        labeled              `json:"status"`
+	Offering      offeringDTO          `json:"offering"`
+	Metrics       publicMetricsDTO     `json:"metrics"`
+	Sales         *publicSalesDTO      `json:"sales"`      // 승인 뒤 · 매출 원장이 있을 때만(S8, 가상)
+	Settlement    *publicSettlementDTO `json:"settlement"` // 정산 뒤에만(S9)
+	Disclosure    Disclosure           `json:"disclosure"`
+	CreatedAt     time.Time            `json:"createdAt"`
+	UpdatedAt     time.Time            `json:"updatedAt"`
 }
 
 // publicMetricsDTO 는 공개 종목의 투자 정보(위험 숫자 · 수익률)다(D-24).
@@ -103,12 +105,34 @@ func publicMetrics(ev *store.Event, in score.Input, run *store.ScoreRun) publicM
 	}
 }
 
-func toPublicEventDTO(ev *store.Event, run *store.ScoreRun) (publicEventDTO, error) {
+// publicExtras 는 공개 종목에 싣는 원장 · 정산 기록이다(투자 정보를 싣는 종목만 한 번에 읽는다).
+type publicExtras struct {
+	runs        map[string]store.ScoreRun
+	sales       map[string][]store.SalesEntry
+	settlements map[string]store.Settlement
+}
+
+func toPublicEventDTO(ev *store.Event, x publicExtras) (publicEventDTO, error) {
 	in, err := decodeInput(ev)
 	if err != nil {
 		return publicEventDTO{}, err
 	}
+	run := runPtr(x.runs, ev.ID)
+	var sales *publicSalesDTO
+	var stl *publicSettlementDTO
+	if domain.InvestmentInfoDisclosed(domain.Status(ev.Status)) && run != nil {
+		if rows := x.sales[ev.ID]; len(rows) > 0 {
+			var res score.Result
+			if json.Unmarshal(run.Result, &res) == nil {
+				sales = toPublicSales(buildSales(in, res.KeyFigures, rows))
+			}
+		}
+		if st, ok := x.settlements[ev.ID]; ok {
+			stl = toPublicSettlement(&st)
+		}
+	}
 	return publicEventDTO{
+		Sales: sales, Settlement: stl,
 		ID: ev.ID, Code: ev.Code, Name: ev.Name, Scene: ev.Scene, VenueName: ev.VenueName,
 		StartsOn: dateStr(ev.StartsOn), EndsOn: dateStr(ev.EndsOn), LiquidationOn: dateStr(ev.LiquidationOn),
 		Summary: ev.Summary, Status: statusLabeled(ev.Status),
@@ -118,15 +142,29 @@ func toPublicEventDTO(ev *store.Event, run *store.ScoreRun) (publicEventDTO, err
 	}, nil
 }
 
-// disclosedRuns 는 투자 정보를 싣는 종목만 채점 기록을 한 번에 읽는다(N+1 없음).
-func (s *server) disclosedRuns(c fiber.Ctx, evs []store.Event) (map[string]store.ScoreRun, error) {
+func disclosedIDs(evs []store.Event) []string {
 	var ids []string
 	for i := range evs {
 		if domain.InvestmentInfoDisclosed(domain.Status(evs[i].Status)) {
 			ids = append(ids, evs[i].ID)
 		}
 	}
-	return s.Store.LatestScoreRuns(c.Context(), ids)
+	return ids
+}
+
+// publicExtrasFor 는 채점 기록 · 원장 · 정산을 종목 묶음으로 한 번씩 읽는다(N+1 없음).
+func (s *server) publicExtrasFor(c fiber.Ctx, evs []store.Event) (publicExtras, error) {
+	ids := disclosedIDs(evs)
+	var x publicExtras
+	var err error
+	if x.runs, err = s.Store.LatestScoreRuns(c.Context(), ids); err != nil {
+		return x, err
+	}
+	if x.sales, err = s.Store.SalesEntriesFor(c.Context(), ids); err != nil {
+		return x, err
+	}
+	x.settlements, err = s.Store.SettlementsFor(c.Context(), ids)
+	return x, err
 }
 
 func runPtr(m map[string]store.ScoreRun, id string) *store.ScoreRun {
@@ -150,13 +188,13 @@ func (s *server) publicListEvents(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	runs, err := s.disclosedRuns(c, evs)
+	x, err := s.publicExtrasFor(c, evs)
 	if err != nil {
 		return err
 	}
 	items := make([]publicEventDTO, 0, len(evs))
 	for i := range evs {
-		d, err := toPublicEventDTO(&evs[i], runPtr(runs, evs[i].ID))
+		d, err := toPublicEventDTO(&evs[i], x)
 		if err != nil {
 			return err
 		}
@@ -179,11 +217,11 @@ func (s *server) publicGetEvent(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	runs, err := s.disclosedRuns(c, []store.Event{*ev})
+	x, err := s.publicExtrasFor(c, []store.Event{*ev})
 	if err != nil {
 		return err
 	}
-	d, err := toPublicEventDTO(ev, runPtr(runs, ev.ID))
+	d, err := toPublicEventDTO(ev, x)
 	if err != nil {
 		return err
 	}

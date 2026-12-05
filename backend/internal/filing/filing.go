@@ -14,10 +14,31 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/score"
 )
 
-// Facts 는 S3 에서 발행사가 신고서에 적는 기재 사항이다(점수 입력이 아님). nil 은 "입력값 그대로".
+// Facts 는 S3 에서 발행사가 신고서에 적는 기재 사항이다(점수 입력이 아님). nil 은 "입력값 · M1 값 그대로".
+//
+// SalesAssumptionBp · LossStartStated 는 발행사 원안(issuer_original) 판에만 있다 — STAR 초안은 늘 M1 저장 값
+// (기본 판매율 · 원금 손실 시작)을 쓰고 이 두 칸을 이어받지 않는다(정정 diff 의 "정정" 이 그것이다).
 type Facts struct {
-	ConflictDisclosed *bool `json:"conflictDisclosed,omitempty"` // 이해상충 · 발행인 후순위 투자 기재
+	ConflictDisclosed *bool  `json:"conflictDisclosed,omitempty"` // 이해상충 · 발행인 후순위 투자 기재
+	SalesAssumptionBp *int64 `json:"salesAssumptionBp,omitempty"` // 신고서에 적은 기본 판매율 가정(bp)
+	LossStartStated   *bool  `json:"lossStartStated,omitempty"`   // 원금 손실 시작 판매율 문구를 요약 첫 장에 적었나
 }
+
+// SalesAssumption 은 신고서에 적은 기본 판매율 가정이다(없으면 M1 기본 판매율).
+func (f Facts) SalesAssumption(kf score.KeyFigures) score.Rate {
+	if f.SalesAssumptionBp != nil {
+		return score.RateFromBp(*f.SalesAssumptionBp)
+	}
+	return kf.BaseSellThrough
+}
+
+// LossStartWritten 은 원금 손실 시작 판매율 문구를 적었나(입력의 위험 고지 + 원안 값).
+func (f Facts) LossStartWritten(in score.Input) bool {
+	return in.RiskDisclosureWritten && (f.LossStartStated == nil || *f.LossStartStated)
+}
+
+// DraftFacts 는 STAR 초안이 이어받는 기재 사항이다 — 이해상충 기재만(판매율 가정 · 손실 문구는 M1 값으로 정정).
+func (f Facts) DraftFacts() Facts { return Facts{ConflictDisclosed: f.ConflictDisclosed} }
 
 // Merge 는 prev 위에 next 의 칸을 덮어쓴다(새 판은 이전 판의 기재 사항을 이어받는다).
 func (f Facts) Merge(next Facts) Facts {
@@ -145,11 +166,19 @@ type Result struct {
 // Evaluate 는 입력 · 저장된 M1 핵심값 · 기재 사항으로 목차 상태와 필수 기재 점검표를 만든다.
 func Evaluate(in score.Input, kf score.KeyFigures, f Facts) Result {
 	conflictOK := in.SubordinatedAmount == 0 || ConflictDisclosed(in, f)
+	assumed := f.SalesAssumption(kf)
+	assumptionOK := assumed.Bp == kf.BaseSellThrough.Bp
+	basis := fmtRate(kf.BaseSellThrough)
+	if in.PrevYearSellThroughBp > 0 {
+		basis += "(전년 동급 행사 판매율 " + fmtRate(score.RateFromBp(in.PrevYearSellThroughBp)) + ")"
+	}
 	checks := []Check{
 		{Key: "conflictDisclosure", Label: "이해상충 · 발행인 후순위 투자 기재", OK: conflictOK, Severity: "required",
 			Section: "conflictSubordination", Fix: &Fix{Field: "facts.conflictDisclosed"}},
-		{Key: "lossStartStated", Label: "원금 손실 시작 판매율을 요약 첫 장에 기재", OK: in.RiskDisclosureWritten,
+		{Key: "lossStartStated", Label: "원금 손실 시작 판매율을 요약 첫 장에 기재", OK: f.LossStartWritten(in),
 			Severity: "required", Section: "summaryRisk", Fix: &Fix{Field: "input.riskDisclosureWritten"}},
+		{Key: "salesAssumptionBasis", Label: "기본 판매율 가정이 STAR Score 근거와 같음", OK: assumptionOK,
+			Severity: "required", Section: "summaryRisk", Fix: &Fix{Field: "facts.salesAssumptionBp"}},
 		{Key: "thirdPartyCustody", Label: "청약금 · 매출금 제3자(신탁) 보관", OK: in.ThirdPartyCustody,
 			Severity: "required", Section: "custody", Fix: &Fix{Field: "input.thirdPartyCustody"}},
 		{Key: "contractReality", Label: "사업 실재성(출연 · 대관 계약)", OK: in.ArtistContractSigned && in.VenueContractSigned,
@@ -166,6 +195,8 @@ func Evaluate(in score.Input, kf score.KeyFigures, f Facts) Result {
 			"발행인 후순위 자기투자와 이해상충 내용을 기재해야 합니다."},
 		"lossStartStated": {"원금 손실 시작 판매율(" + fmtRate(kf.LossStart.SellThrough) + ")을 요약 첫 장에 적습니다.",
 			"원금 비보장 · 손실 시작 판매율 위험 고지가 없습니다."},
+		"salesAssumptionBasis": {"기본 판매율 가정 " + fmtRate(assumed) + "은 STAR Score 근거 " + basis + "와 같습니다.",
+			"기본 판매율 가정 " + fmtRate(assumed) + "이 STAR Score 근거 " + basis + "와 다릅니다 — " + fmtRate(kf.BaseSellThrough) + "로 정정해야 합니다."},
 		"thirdPartyCustody":   {"청약금 · 매출금을 신탁에 보관합니다(모의).", "청약금 · 매출금 제3자 보관 구조가 없습니다."},
 		"contractReality":     {"출연 · 대관 계약을 근거로 첨부합니다(가상).", "출연 또는 대관 계약이 체결되지 않았습니다."},
 		"perksSeparated":      {"투자자 혜택은 증권 권리와 분리되어 있습니다.", "투자자 혜택을 증권 권리와 분리해야 합니다."},
@@ -184,7 +215,14 @@ func Evaluate(in score.Input, kf score.KeyFigures, f Facts) Result {
 	}
 
 	st := map[string]StatusCode{}
-	st["summaryRisk"] = pick(in.RiskDisclosureWritten, StatusDone, StatusMissing)
+	switch {
+	case !in.RiskDisclosureWritten:
+		st["summaryRisk"] = StatusMissing
+	case !f.LossStartWritten(in) || !assumptionOK:
+		st["summaryRisk"] = StatusCheck // 발행사 원안: 손실 시작 문구 없음 · 판매율 가정이 근거와 다름
+	default:
+		st["summaryRisk"] = StatusDone
+	}
 	st["offering"] = pick(in.UnitPrice > 0 && in.Units > 0, StatusDone, StatusMissing)
 	st["businessDistribution"] = pick(in.PrincipalFirst && in.InvestorProfitShareBp > 0, StatusDone, StatusCheck)
 	riskOpen := in.Venue == score.VenueOutdoor && (!in.RainInsurance || !in.HeadlinerConfirmed)
@@ -277,16 +315,25 @@ func Templates(ev EventInfo, in score.Input, kf score.KeyFigures, f Facts) map[s
 		}
 		return n
 	}
+	assumed, ret := kf.BaseSellThrough, kf.BaseReturn
+	if f.SalesAssumptionBp != nil && *f.SalesAssumptionBp != kf.BaseSellThrough.Bp { // 발행사 원안의 가정 — 룰 엔진으로 그 판매율의 수익률
+		assumed, ret = score.RateFromBp(*f.SalesAssumptionBp), score.RowAt(in, *f.SalesAssumptionBp).InvestorReturn
+	}
+	lossClause := fmt.Sprintf(" 판매율이 기본 가정(%s)보다 낮으면 수익률이 떨어지고 %s 미만에서는 원금 손실이 납니다.",
+		fmtRate(assumed), fmtRate(kf.LossStart.SellThrough))
+	if !f.LossStartWritten(in) {
+		lossClause = " 판매율이 기본 가정(" + fmtRate(assumed) + ")보다 낮으면 수익률이 떨어질 수 있습니다."
+	}
 	out := map[string][]string{
 		"summaryRisk": {fmt.Sprintf("%s(%s)은 %s에서 열리는 행사의 티켓 · 협찬 · F&B/MD 매출에서 사업비를 뺀 이익을 투자자와 나누는 공동사업입니다. 기본 판매율 가정은 %s이며 이때 투자자 수익률은 %s입니다.",
-			ev.Name, ev.Code, ev.VenueName, fmtRate(kf.BaseSellThrough), fmtSigned(kf.BaseReturn))},
+			ev.Name, ev.Code, ev.VenueName, fmtRate(assumed), fmtSigned(ret))},
 		"offering": {fmt.Sprintf("1주 %s, %s주, 모집 총액 %s을 모집합니다. 청약금은 신탁에 보관합니다(모의 연동).",
 			Won(in.UnitPrice), comma(in.Units), Won(in.Offering()))},
 		"businessDistribution": {fmt.Sprintf("사업비 %s을 투자자 모집 · 발행인 후순위 · 협찬 선입금으로 조달합니다. 영업이익이 나면 투자자 원금을 먼저 돌려준 뒤 이익의 %s를 투자자에게 배분하고, 영업손실은 발행인 후순위가 먼저 부담합니다.",
 			Won(in.ProjectCost), fmtRate(score.RateFromBp(in.InvestorProfitShareBp)))},
-		"investmentRisk": {fmt.Sprintf("%s 행사로 판매 부진 · 우천 · 출연 취소 위험이 있습니다. 우천 · 취소 보험 %s, 핵심 콘텐츠(헤드라이너) %s입니다. 판매율이 기본 가정(%s)보다 낮으면 수익률이 떨어지고 %s 미만에서는 원금 손실이 납니다.",
+		"investmentRisk": {fmt.Sprintf("%s 행사로 판매 부진 · 우천 · 출연 취소 위험이 있습니다. 우천 · 취소 보험 %s, 핵심 콘텐츠(헤드라이너) %s입니다.%s",
 			yesNo(in.Venue == score.VenueOutdoor, "야외", "실내"), yesNo(in.RainInsurance, "가입", "미가입"),
-			yesNo(in.HeadlinerConfirmed, "확정", "미확정"), fmtRate(kf.BaseSellThrough), fmtRate(kf.LossStart.SellThrough))},
+			yesNo(in.HeadlinerConfirmed, "확정", "미확정"), lossClause)},
 		"businessReality": {fmt.Sprintf("출연 계약 %s, 대관 계약 %s. 계약서 사본을 근거로 첨부합니다(가상 데이터).",
 			yesNo(in.ArtistContractSigned, "체결", "미체결"), yesNo(in.VenueContractSigned, "체결", "미체결"))},
 		"custody": {fmt.Sprintf("청약금과 매출금은 제3자(신탁)에 보관하고%s 사업비를 인출합니다(모의 연동).",
@@ -369,3 +416,72 @@ func fmtSigned(r score.Rate) string {
 
 // FmtRate 는 Rate 를 "65.3%" 꼴로 적는다(끝의 .0 빼기).
 func FmtRate(r score.Rate) string { return fmtRate(r) }
+
+// StatementSource 는 기재 사항 줄의 근거다.
+type StatementSource struct {
+	Field string `json:"field"`
+	Label string `json:"label"`
+	From  string `json:"from"` // scoreRun(구조 설계 확정 채점 기록) · facts(신고서 기재 사항) · issuer(발행사 원안 값)
+}
+
+// Statement 는 정정 diff 가 비교하는 기재 사항 한 줄이다(규칙 문장 — 숫자는 저장된 M1 값 · 기재 사항에서).
+type Statement struct {
+	Key     string          `json:"key"`
+	Section string          `json:"section"`
+	Label   string          `json:"label"`
+	Text    string          `json:"text"`
+	Value   *score.Rate     `json:"value"`
+	Source  StatementSource `json:"source"`
+}
+
+// Statements 는 한 판의 기재 사항 줄이다. 적지 않은 줄은 목록에 없다.
+func Statements(in score.Input, kf score.KeyFigures, f Facts) []Statement {
+	var out []Statement
+	assumed := f.SalesAssumption(kf)
+	sa := Statement{Key: "salesAssumption", Section: "summaryRisk", Label: "기본 판매율 가정",
+		Text: "기본 판매율 가정 " + fmtRate(assumed), Value: &assumed,
+		Source: StatementSource{Field: "baseSellThroughBp", Label: score.FieldLabel("baseSellThroughBp"), From: "scoreRun"}}
+	if assumed.Bp == kf.BaseSellThrough.Bp {
+		if in.PrevYearSellThroughBp > 0 {
+			sa.Text += "(근거: 전년 동급 행사 판매율 " + fmtRate(score.RateFromBp(in.PrevYearSellThroughBp)) + ")"
+		} else {
+			sa.Text += "(근거: STAR Score 기본 판매율)"
+		}
+	} else {
+		sa.Source.From = "issuer"
+	}
+	out = append(out, sa)
+	if f.LossStartWritten(in) && kf.LossStart.Exists {
+		ls := kf.LossStart.SellThrough
+		text := "판매율 " + fmtRate(ls) + " 미만이면 투자자 원금 손실이 시작됩니다"
+		if kf.BreakEven.Exists {
+			text += "(손익분기 판매율 " + fmtRate(kf.BreakEven.SellThrough) + ")"
+		}
+		out = append(out, Statement{Key: "lossStart", Section: "summaryRisk", Label: "원금 손실 시작 판매율", Text: text + ".",
+			Value: &ls, Source: StatementSource{Field: "lossStart", Label: "원금 손실 시작", From: "scoreRun"}})
+	}
+	if in.SubordinatedAmount > 0 && ConflictDisclosed(in, f) {
+		out = append(out, Statement{Key: "conflictSubordination", Section: "conflictSubordination", Label: "이해상충 · 발행인 후순위 투자",
+			Text:   "발행인 후순위 자기투자 " + Won(in.SubordinatedAmount) + "과 이해상충 관리 방법(신탁 보관 · 매출 연동 공시)을 기재합니다.",
+			Source: StatementSource{Field: "conflictDisclosed", Label: score.FieldLabel("conflictDisclosed"), From: "facts"}})
+	}
+	return out
+}
+
+// OriginalSections 는 발행사 원안 판의 목차 문단이다(LLM 없음 — 규칙 문단, origin "issuer").
+// 원금 손실 시작 문구를 적지 않은 원안은 요약정보 첫 문단(KeyRiskLine)도 없다.
+func OriginalSections(ev EventInfo, in score.Input, kf score.KeyFigures, f Facts) []Section {
+	res := Evaluate(in, kf, f)
+	tpl := Templates(ev, in, kf, f)
+	out := make([]Section, 0, len(res.Sections))
+	for _, sec := range res.Sections {
+		if sec.Status.Code != StatusMissing {
+			sec.Paragraphs, sec.Origin = append([]string{}, tpl[sec.Key]...), "issuer"
+			if sec.Key == "summaryRisk" && f.LossStartWritten(in) {
+				sec.Paragraphs = append([]string{KeyRiskLine(in, kf)}, sec.Paragraphs...)
+			}
+		}
+		out = append(out, sec)
+	}
+	return out
+}

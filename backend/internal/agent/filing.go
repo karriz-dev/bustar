@@ -42,7 +42,7 @@ type FilingOutput struct {
 
 var filingTask = Task{
 	Name:          "filing",
-	PromptVersion: "filing-v1",
+	PromptVersion: "filing-v2",
 	System:        SystemBase,
 	Schema: json.RawMessage(`{"type":"object","properties":{"sections":{"type":"array","items":{"type":"object","properties":{` +
 		`"key":{"type":"string","description":"목차 key(입력의 <목차> 에 있는 것)"},` +
@@ -73,7 +73,8 @@ func filingPrompt(in FilingInput) string {
 	b.WriteString("- <목차> 의 항목마다 증권신고서 문체(~합니다)로 문단 1~2개. 항목 제목의 내용만 다룬다.\n")
 	b.WriteString("- <입력> · <핵심값> 에 있는 사실과 숫자만 쓴다. 숫자를 새로 계산하거나 반올림하지 않는다.\n")
 	b.WriteString("- 원금 보장 · 확정 수익 · 투자 권유로 읽힐 표현을 쓰지 않는다. 외부 기관 연동은 모의 연동이라고 적는다.\n")
-	b.WriteString("- 상태가 '확인필요'인 항목은 무엇을 확인해야 하는지 함께 적는다.\n\n")
+	b.WriteString("- 상태가 '확인필요'인 항목은 무엇을 확인해야 하는지 함께 적는다.\n")
+	b.WriteString("- <입력> 의 '예' · '아니오' 값을 '(아니오)'처럼 괄호로 옮겨 적지 말고 '적용하지 않습니다' · '체결했습니다'처럼 문장으로 풀어 쓴다.\n\n")
 	b.WriteString(in.Event.block())
 	b.WriteString(factsBlock(in.Facts))
 	kf := in.KeyFigures
@@ -86,7 +87,7 @@ func filingPrompt(in FilingInput) string {
 	if kf.LossStart.Exists {
 		fmt.Fprintf(&b, "원금 손실 시작: 판매율 %s 미만\n", filing.FmtRate(kf.LossStart.SellThrough))
 	}
-	fmt.Fprintf(&b, "이해상충 · 발행인 후순위 투자 기재: %s\n", map[bool]string{true: "예", false: "아니오"}[filing.ConflictDisclosed(in.Input, in.Filing)])
+	fmt.Fprintf(&b, "이해상충 · 발행인 후순위 투자: %s\n", map[bool]string{true: "신고서에 기재함", false: "아직 기재하지 않음"}[filing.ConflictDisclosed(in.Input, in.Filing)])
 	b.WriteString("</핵심값>\n<목차>\n")
 	for _, s := range in.writable() {
 		fmt.Fprintf(&b, "%s %d. %s — 상태 %s\n", s.Key, s.No, s.Title, s.Status.Label)

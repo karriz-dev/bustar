@@ -221,3 +221,12 @@ func ChainActive(s Status) bool {
 	}
 	return false
 }
+
+// PromoReviewOpen 은 홍보 문구를 더하고 3분류(광고 심사, T10)를 할 수 있는 상태인가: 신고서 작성 · 광고 심사.
+// 승인 뒤에는 문구 · 심사 기록을 바꾸지 않는다(승인이 그 기록을 확정한다).
+func PromoReviewOpen(s Status) bool { return s == StatusFilingDraft || s == StatusAdReview }
+
+// SalesOpen 은 가상 판매 배치(S8)를 돌릴 수 있는 상태인가: 발행 · 청약 · 운영(발행 · 청약이면 운영으로 넘긴다).
+func SalesOpen(s Status) bool {
+	return s == StatusIssued || s == StatusSubscription || s == StatusOperating
+}

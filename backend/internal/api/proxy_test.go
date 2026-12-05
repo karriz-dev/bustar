@@ -151,7 +151,7 @@ func TestPublicRoutes(t *testing.T) {
 func TestPublicEventShape(t *testing.T) {
 	ev := &store.Event{ID: "e0000000-0000-4000-8000-000000000027", Code: "WAVE-27", Name: "n", Scene: "FESTIVAL",
 		Status: "scored", Input: store.JSONB(`{"unitPrice":10000,"units":40000}`), InputVersion: 3, IsSeed: true}
-	d, err := toPublicEventDTO(ev, nil)
+	d, err := toPublicEventDTO(ev, publicExtras{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestPublicEventShape(t *testing.T) {
 		}
 	}
 	want := []string{"id", "code", "name", "scene", "venueName", "startsOn", "endsOn", "liquidationOn", "summary",
-		"status", "offering", "metrics", "disclosure", "createdAt", "updatedAt"}
+		"status", "offering", "metrics", "sales", "settlement", "disclosure", "createdAt", "updatedAt"}
 	if len(m) != len(want) {
 		t.Errorf("칸 %d개, want %d: %v", len(m), len(want), m)
 	}

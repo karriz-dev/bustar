@@ -30,8 +30,19 @@ const pgGatewayToken = "PG-TEST-CHAIN-TOKEN-0123456789"
 
 // fakeGateway 는 체인 게이트웨이(docs/chain-api.md §3)를 흉내 낸다 — devnet 을 부르지 않는다.
 type fakeGateway struct {
-	mu    sync.Mutex
-	calls []string // "path key"
+	mu       sync.Mutex
+	calls    []string         // "path key"
+	balances map[string]int64 // 지갑 → 보유(mint 하나)
+}
+
+var fakeWallets = []string{"issuer", "investor-a", "investor-b", "investor-x"}
+
+func (g *fakeGateway) supply() int64 {
+	var n int64
+	for _, v := range g.balances {
+		n += v
+	}
+	return n
 }
 
 func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
@@ -48,8 +59,66 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 	var body map[string]any
 	_ = json.Unmarshal(b, &body)
 	idem := fmt.Sprintf(`"idempotency":{"key":%q,"repeated":false,"stored":true}`, r.Header.Get("Idempotency-Key"))
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.balances == nil {
+		g.balances = map[string]int64{}
+	}
+	switch r.URL.Path {
+	case "/v1/securities/FakeMint1111/holders":
+		var hs []string
+		for _, wl := range fakeWallets {
+			hs = append(hs, fmt.Sprintf(`{"label":%q,"wallet":"W-%s","balance":"%d"}`, wl, wl, g.balances[wl]))
+		}
+		_, _ = fmt.Fprintf(w, `{"ok":true,"mint":"FakeMint1111","supply":"%d","holders":[%s]}`, g.supply(), strings.Join(hs, ","))
+		return
+	case "/v1/securities/FakeMint1111/supply":
+		_, _ = fmt.Fprintf(w, `{"ok":true,"mint":"FakeMint1111","supply":"%d","explorerUrl":"x"}`, g.supply())
+		return
+	case "/v1/burns":
+		before := g.supply()
+		var hs []string
+		if items, ok := body["burns"].([]any); ok {
+			for _, it := range items {
+				m := it.(map[string]any)
+				wl, amt := m["wallet"].(string), int64(m["amount"].(float64))
+				g.balances[wl] -= amt
+				hs = append(hs, fmt.Sprintf(`{"label":%q,"amount":"%d","signature":"SigBurnP"}`, wl, amt))
+			}
+		} else {
+			for _, wl := range fakeWallets {
+				if g.balances[wl] > 0 {
+					hs = append(hs, fmt.Sprintf(`{"label":%q,"amount":"%d","signature":"SigBurnA"}`, wl, g.balances[wl]))
+					g.balances[wl] = 0
+				}
+			}
+		}
+		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"burn","signature":"SigBurn","explorerUrl":"x","commitment":"confirmed","slot":20,"error":null,"burn":{"mint":"FakeMint1111","holders":[%s],"supplyBefore":"%d","supplyAfter":"%d","complete":%t},%s}`,
+			strings.Join(hs, ","), before, g.supply(), g.supply() == 0, idem)
+		return
+	case "/v1/distributions":
+		total := int64(0)
+		_, _ = fmt.Sscan(body["totalAmount"].(string), &total)
+		sup := g.supply()
+		var hs []string
+		var paid int64
+		for _, wl := range fakeWallets {
+			if b := g.balances[wl]; b > 0 {
+				amt := total * b / sup
+				paid += amt
+				hs = append(hs, fmt.Sprintf(`{"label":%q,"wallet":"W-%s","balance":"%d","amount":"%d","signature":"SigPay-%s","explorerUrl":"x"}`, wl, wl, b, amt, wl))
+			}
+		}
+		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"distribution","signature":"SigDistOpen","explorerUrl":"x","commitment":"confirmed","slot":21,"error":null,"distribution":{"complete":true,"address":"DistAddr1","explorerUrl":"x","totalAmount":"%d","dust":"%d","holders":[%s]},"transactions":[{"step":"distribution-open","ok":true,"signature":"SigDistOpen"}],%s}`,
+			total, total-paid, strings.Join(hs, ","), idem)
+		return
+	}
 	switch r.URL.Path {
 	case "/v1/securities":
+		g.balances = map[string]int64{"issuer": 0}
+		var sup int64
+		_, _ = fmt.Sscan(fmt.Sprint(body["supply"]), &sup)
+		g.balances["issuer"] = sup
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"security.create","signature":"SigMint1","explorerUrl":"https://explorer.solana.com/tx/SigMint1?cluster=devnet","commitment":"confirmed","slot":10,"error":null,"security":{"mint":"FakeMint1111","supply":%q,"complete":true},"transactions":[{"step":"mint-create","ok":true,"signature":"SigMint1"}],%s}`, body["supply"], idem)
 	case "/v1/kyc/approve":
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"kyc.approve","signature":"SigKyc1","explorerUrl":"https://explorer.solana.com/tx/SigKyc1?cluster=devnet","commitment":"confirmed","slot":11,"error":null,"kyc":{"wallet":%q,"maxBalance":"%v"},%s}`, body["wallet"], body["maxBalance"], idem)
@@ -58,6 +127,10 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 			_, _ = fmt.Fprintf(w, `{"ok":false,"source":"live","operation":"transfer","signature":"SigRej1","explorerUrl":"https://explorer.solana.com/tx/SigRej1?cluster=devnet","commitment":"confirmed","slot":12,"error":{"layer":"hook","code":"RECIPIENT_NOT_WHITELISTED","message":"받는 지갑이 화이트리스트에 없습니다","customCode":6001},"transfer":{"amount":%q},%s}`, body["amount"], idem)
 			return
 		}
+		var amt int64
+		_, _ = fmt.Sscan(fmt.Sprint(body["amount"]), &amt)
+		g.balances[body["from"].(string)] -= amt
+		g.balances[body["to"].(string)] += amt
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","operation":"transfer","signature":"SigTx1","explorerUrl":"https://explorer.solana.com/tx/SigTx1?cluster=devnet","commitment":"confirmed","slot":13,"error":null,"transfer":{"amount":%q},%s}`, body["amount"], idem)
 	default:
 		w.WriteHeader(404)
@@ -458,7 +531,8 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	}
 	f := m["filing"].(map[string]any)
 	sum := f["summary"].(map[string]any)
-	if f["version"] != float64(1) || sum["done"] != float64(5) || sum["check"] != float64(1) || sum["evidence"] != float64(1) ||
+	// 시드 종목의 첫 초안: v1 발행사 원안 + v2 STAR 초안(T09).
+	if f["version"] != float64(2) || f["kind"] != "draft" || sum["done"] != float64(5) || sum["check"] != float64(1) || sum["evidence"] != float64(1) ||
 		sum["missing"] != float64(1) || sum["failedChecks"] != float64(1) || m["event"].(map[string]any)["status"].(map[string]any)["code"] != "filing_draft" {
 		t.Errorf("초안 1 = %v", m)
 	}
@@ -474,9 +548,33 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/ads/submit", "", iss); st != 409 || errorOf(t, m) != "FILING_INCOMPLETE" {
 		t.Errorf("누락 상태 광고 심사 = %d %v", st, m)
 	}
-	// 기재하면 누락 해소(판 2). 빈 본문으로 다시 만들면 기재 사항을 이어받는다(판 3).
+	// T09 정정 diff: v1 원안(95%, 손실 문구 없음) → v2 STAR(85% · 37.5%).
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/filing/diff", "", iss)
+	if st != 200 || m["from"].(map[string]any)["kind"] != "issuer_original" || m["to"].(map[string]any)["version"] != float64(2) {
+		t.Fatalf("diff = %d %v", st, m)
+	}
+	chg := m["changes"].([]any)
+	if len(chg) != 2 || chg[0].(map[string]any)["before"] != "기본 판매율 가정 95%" ||
+		chg[0].(map[string]any)["afterValue"].(map[string]any)["bp"] != float64(8500) ||
+		chg[1].(map[string]any)["op"] != "added" || !strings.Contains(chg[1].(map[string]any)["after"].(string), "37.5%") {
+		t.Errorf("diff changes = %v", chg)
+	}
+	if b := m["basis"].(map[string]any); b["kind"] != "structured" || b["lossStart"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 37.5 {
+		t.Errorf("diff basis = %v", b)
+	}
+	if st, _, _ := a.do("GET", "/api/v1/events/"+id+"/filing/diff?from=2&to=2", "", iss); st != 400 {
+		t.Errorf("from=to = %d", st)
+	}
+	if st, m, _ := a.do("GET", "/api/v1/events/"+id+"/filing/diff?to=9", "", iss); st != 404 || errorOf(t, m) != "FILING_NOT_FOUND" {
+		t.Errorf("없는 판 = %d %v", st, m)
+	}
+	// 판매율 가정은 요청으로 바꿀 수 없다(STAR 초안은 M1 값).
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/filing/draft", `{"facts":{"salesAssumptionBp":9500}}`, iss); st != 400 {
+		t.Errorf("판매율 가정 요청 = %d", st)
+	}
+	// 기재하면 누락 해소(판 3). 빈 본문으로 다시 만들면 기재 사항을 이어받는다(판 4).
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/filing/draft", `{"facts":{"conflictDisclosed":true}}`, iss)
-	if st != 200 || m["filing"].(map[string]any)["version"] != float64(2) ||
+	if st != 200 || m["filing"].(map[string]any)["version"] != float64(3) ||
 		m["filing"].(map[string]any)["summary"].(map[string]any)["missing"] != float64(0) {
 		t.Errorf("초안 2 = %d %v", st, m)
 	}
@@ -485,7 +583,8 @@ func TestPGFilingAndEvidence(t *testing.T) {
 		t.Errorf("기재 사항 이어받기 = %v", m["filing"])
 	}
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/filing?version=1", "", a.login("broker"))
-	if st != 200 || m["filing"].(map[string]any)["summary"].(map[string]any)["missing"] != float64(1) {
+	if st != 200 || m["filing"].(map[string]any)["summary"].(map[string]any)["failedChecks"] != float64(3) ||
+		m["filing"].(map[string]any)["kindLabel"] != "발행사 원안" {
 		t.Errorf("판 1 읽기 = %d %v", st, m)
 	}
 	if err := db.Exec(`UPDATE filings SET version = 9`).Error; err == nil {
@@ -518,12 +617,24 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if metricsOf(t, w)["disclosed"] != false {
 		t.Error("승인 전 공개")
 	}
+	// T10: 홍보 문구 심사 전 승인 409.
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/approve", "", brk)
+	if st != 409 || errorOf(t, m) != "ADS_NOT_REVIEWED" {
+		t.Fatalf("문구 심사 전 승인 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/promos/review", "", iss); st != 200 ||
+		m["summary"].(map[string]any)["pending"] != float64(0) {
+		t.Fatalf("문구 심사 = %d %v", st, m)
+	}
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/approve", "", brk)
 	if st != 200 || m["event"].(map[string]any)["status"].(map[string]any)["code"] != "approved" {
 		t.Fatalf("승인 = %d %v", st, m)
 	}
+	if ads := m["ads"].(map[string]any); ads["total"] != float64(3) || ads["rejected"] != float64(1) {
+		t.Errorf("승인 ads = %v", ads)
+	}
 	ap := m["approval"].(map[string]any)
-	if ap["filingVersion"] != float64(3) || ap["makerId"] == ap["checkerId"] || m["metrics"].(map[string]any)["disclosed"] != true {
+	if ap["filingVersion"] != float64(4) || ap["makerId"] == ap["checkerId"] || m["metrics"].(map[string]any)["disclosed"] != true {
 		t.Errorf("승인 응답 = %v", m)
 	}
 	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
@@ -533,5 +644,195 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 || m["chain"].(map[string]any)["mint"] != "FakeMint1111" {
 		t.Errorf("승인 뒤 발행 = %d %v", st, m)
+	}
+}
+
+func statusOf(m map[string]any) any {
+	return m["event"].(map[string]any)["status"].(map[string]any)["code"]
+}
+
+// S8 · S9: 승인 → 발행 → KYC · 인가 전송 → 가상 판매 배치(85%) → 정산(= 시뮬 85% 행) → 발행인 잔량 부분 소각 →
+// 분배(1주당 11,420 vKRW) → 전량 소각 → 공급량 0 → 종료. 리셋 프리셋 scored 는 72 · 보강 전.
+func TestPGSalesSettlementFlow(t *testing.T) {
+	a, g, db := pgApp(t)
+	op, tr, inv := a.login("operator"), a.login("trustee"), a.login("investor-a")
+	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
+		t.Fatal("리셋")
+	}
+	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	id := w["id"].(string)
+	if w["sales"] != nil || w["settlement"] != nil {
+		t.Errorf("원장 전 공개 sales = %v", w["sales"])
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
+		t.Errorf("발행 전 판매 배치 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 {
+		t.Fatalf("발행 = %d %v", st, m)
+	}
+	a.do("POST", "/api/v1/events/"+id+"/chain/kyc", `{"wallet":"investor-a","action":"approve"}`, op)
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/chain/transfers", `{"from":"issuer","to":"investor-a","amount":40}`, op); st != 200 {
+		t.Fatalf("전송 = %d %v", st, m)
+	}
+
+	// S8: 배치 3회 → 운영, 72.25%(손익분기 65.3% 넘음).
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", inv); st != 403 {
+		t.Errorf("투자자 판매 배치 = %d", st)
+	}
+	st, m, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", `{"batches":3}`, op)
+	if st != 200 || statusOf(m) != "operating" {
+		t.Fatalf("배치 3 = %d %v", st, m)
+	}
+	sl := m["sales"].(map[string]any)
+	if sl["sellThrough"].(map[string]any)["bp"] != float64(7225) || sl["revenue"].(map[string]any)["total"] != float64(720_200_000) ||
+		sl["batchesDone"] != float64(3) || sl["complete"] != false || sl["zone"] != "profit" ||
+		sl["breakEven"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 65.3 || len(m["added"].([]any)) != 3 {
+		t.Errorf("판매 = %v", sl)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", op); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
+		t.Errorf("배치 중 정산 = %d %v", st, m)
+	}
+	if st, m, _ = a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 200 || m["sales"].(map[string]any)["complete"] != true {
+		t.Fatalf("배치 4 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 409 {
+		t.Errorf("끝난 뒤 배치 = %d %v", st, m)
+	}
+	var trans int64
+	db.Raw(`SELECT count(*) FROM event_transitions WHERE event_id = ? AND action IN ('open_subscribe','start_ops')`, id).Scan(&trans)
+	if trans != 2 {
+		t.Errorf("청약 · 운영 전이 기록 %d", trans)
+	}
+	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	if ps, ok := w["sales"].(map[string]any); !ok || ps["sellThrough"].(map[string]any)["bp"] != float64(8500) ||
+		ps["virtual"] != true || len(ps["history"].([]any)) != 4 {
+		t.Errorf("공개 sales = %v", w["sales"])
+	}
+	assertNoScore(t, "공개 종목(판매 뒤)", a.raw("GET", "/api/v1/public/events/WAVE-27", ""))
+
+	// S9 정산: 시뮬 85% 행과 같다.
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/settle", "", tr)
+	if st != 200 || statusOf(m) != "settled" {
+		t.Fatalf("정산 = %d %v", st, m)
+	}
+	inv0 := m["settlement"].(map[string]any)["investor"].(map[string]any)
+	if inv0["payout"] != float64(456_800_000) || inv0["perUnitPayout"] != float64(11_420) ||
+		inv0["return"].(map[string]any)["pct"] != 14.2 || m["settlement"].(map[string]any)["check"].(map[string]any)["matchesSimulation"] != true {
+		t.Errorf("정산 = %v", m["settlement"])
+	}
+	if err := db.Exec(`UPDATE settlements SET investor_payout = 1`).Error; err == nil {
+		t.Error("settlements 를 고쳤다")
+	}
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/close", "", op); st != 409 {
+		t.Errorf("분배 전 소각 = %d", st)
+	}
+
+	// 분배: 발행인 잔량 39,960 부분 소각 → 40주 × 11,420 = 456,800 vKRW.
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/distribute", "", op)
+	if st != 200 || statusOf(m) != "distributed" {
+		t.Fatalf("분배 = %d %v", st, m)
+	}
+	d := m["distribution"].(map[string]any)
+	if d["totalAmount"] != float64(456_800) || d["onChainUnits"] != float64(40) || d["perUnitPayout"] != float64(11_420) ||
+		d["offChain"].(map[string]any)["units"] != float64(39_960) || d["payoutToken"].(map[string]any)["symbol"] != "vKRW" {
+		t.Errorf("분배 = %v", d)
+	}
+	if h := d["holders"].([]any); len(h) != 1 || h[0].(map[string]any)["amount"] != float64(456_800) || h[0].(map[string]any)["signature"] != "SigPay-investor-a" {
+		t.Errorf("분배 보유자 = %v", h)
+	}
+	if pb, ok := m["preBurn"].(map[string]any); !ok || pb["operation"] != "burn" || pb["ok"] != true {
+		t.Errorf("부분 소각 = %v", m["preBurn"])
+	}
+
+	// 소각 · 종료: 공급량 0.
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/close", "", op)
+	if st != 200 || statusOf(m) != "closed" || m["supply"].(map[string]any)["supply"] != "0" {
+		t.Fatalf("소각 = %d %v", st, m)
+	}
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/settlement", "", a.login("broker"))
+	if st != 200 || m["distribution"] == nil || m["preBurn"] == nil || m["burn"] == nil ||
+		m["supply"].(map[string]any)["supply"] != "0" {
+		t.Errorf("정산 기록 = %d %v", st, m)
+	}
+	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	if ps, ok := w["settlement"].(map[string]any); !ok || ps["investor"].(map[string]any)["perUnitPayout"] != float64(11_420) {
+		t.Errorf("공개 settlement = %v", w["settlement"])
+	}
+	if g.count("/v1/burns") != 2 || g.count("/v1/distributions") != 1 {
+		t.Errorf("소각 %d · 분배 %d", g.count("/v1/burns"), g.count("/v1/distributions"))
+	}
+
+	// 리셋(scored): 72 · 보강 전, 원장 · 정산 · 심사 기록은 지워지고 시드 문구 3개가 다시.
+	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"scored"}`, op); st != 200 {
+		t.Fatal("리셋 scored")
+	}
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/score", "", op)
+	if st != 200 || m["result"].(map[string]any)["total"] != float64(72) || statusOf(m) != "scored" {
+		t.Errorf("scored 프리셋 = %d %v", st, m["result"])
+	}
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/promos", "", op)
+	if st != 200 || m["summary"].(map[string]any)["pending"] != float64(3) {
+		t.Errorf("리셋 뒤 문구 = %d %v", st, m["summary"])
+	}
+	if st, m, _ := a.do("GET", "/api/v1/events/"+id+"/settlement", "", op); st != 404 || errorOf(t, m) != "SETTLEMENT_NOT_FOUND" {
+		t.Errorf("리셋 뒤 정산 = %d %v", st, m)
+	}
+}
+
+// T10: 3분류 정답(PRM-031 행사 홍보 · 032 반려 · 033 투자 광고 · 준법 심사) · 즉석 문구 · 상태 · 역할.
+func TestPGPromoReview(t *testing.T) {
+	a, _, db := pgApp(t)
+	iss, op := a.login("issuer"), a.login("operator")
+	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	id := w["id"].(string)
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/promos/review", "", iss); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
+		t.Errorf("등록 상태 심사 = %d %v", st, m)
+	}
+	a.do("POST", "/api/v1/events/"+id+"/score", "", iss)
+	a.do("POST", "/api/v1/events/"+id+"/structure", "", iss)
+	a.do("POST", "/api/v1/events/"+id+"/filing/draft", "", iss)
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/promos/review", `{"codes":["PRM-999"]}`, iss); st != 404 || errorOf(t, m) != "PROMO_NOT_FOUND" {
+		t.Errorf("없는 문구 = %d %v", st, m)
+	}
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/promos/review", "", a.login("investor-a")); st != 403 {
+		t.Errorf("투자자 심사 = %d", st)
+	}
+	st, m, _ := a.do("POST", "/api/v1/events/"+id+"/promos/review", "", iss)
+	if st != 200 {
+		t.Fatalf("심사 = %d %v", st, m)
+	}
+	want := map[string][2]string{"PRM-031": {"event_promo", "publish"}, "PRM-032": {"rejected", "reject"},
+		"PRM-033": {"investment_ad", "compliance_review"}}
+	for _, it := range m["items"].([]any) {
+		x := it.(map[string]any)
+		r := x["review"].(map[string]any)
+		wc := want[x["code"].(string)]
+		if r["category"].(map[string]any)["code"] != wc[0] || r["handling"].(map[string]any)["code"] != wc[1] ||
+			r["agent"].(map[string]any)["source"] != "fallback" || r["reason"] == "" {
+			t.Errorf("%s = %v", x["code"], r)
+		}
+		if x["code"] == "PRM-033" && !strings.Contains(r["requiredNotice"].(string), "37.5%") {
+			t.Errorf("위험 고지 = %v", r["requiredNotice"])
+		}
+		if x["code"] == "PRM-033" && r["handling"].(map[string]any)["label"] != "준법 심사" {
+			t.Errorf("처리 상태 = %v", r["handling"])
+		}
+	}
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/promos", `{"text":"원금 보장 페스티벌 투자","format":"SNS"}`, op)
+	if st != 201 || m["item"].(map[string]any)["code"] != "PRM-034" ||
+		m["item"].(map[string]any)["review"].(map[string]any)["category"].(map[string]any)["code"] != "rejected" ||
+		m["summary"].(map[string]any)["total"] != float64(4) {
+		t.Errorf("즉석 문구 = %d %v", st, m)
+	}
+	// 같은 글이면 새 문구를 만들지 않는다.
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/promos", `{"text":"원금 보장 페스티벌 투자"}`, op); st != 201 ||
+		m["item"].(map[string]any)["code"] != "PRM-034" || m["summary"].(map[string]any)["total"] != float64(4) {
+		t.Errorf("같은 글 = %d %v", st, m)
+	}
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/promos", `{"text":""}`, op); st != 422 {
+		t.Errorf("빈 문구 = %d", st)
+	}
+	if err := db.Exec(`UPDATE ad_reviews SET category = 'event_promo'`).Error; err == nil {
+		t.Error("ad_reviews 를 고쳤다")
 	}
 }

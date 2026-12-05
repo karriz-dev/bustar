@@ -57,10 +57,48 @@ const (
 	// 구조 설계 78(입력 판 2) → 승인. 신고서 · 광고 심사 기록은 넣지 않는다(시드는 그 단계를 흉내 내지 않는다).
 	// 쓰임: 투자자 앱 공개 종목의 승인 뒤 투자 정보(D-24) · 발행(S7) 이후 단계를 바로 리허설할 때.
 	PresetApproved Preset = "approved"
+	// PresetScored 는 WAVE-27 을 채점(72 · 조건부추진) 상태로 둔다 — 기본 채점 기록 하나(입력 판 1), 보강 전.
+	// 쓰임: 녹화(영상이 S2 의 72 → 78 을 앞으로 찍는다).
+	PresetScored Preset = "scored"
 )
 
 // Presets 는 고를 수 있는 시작 상태다.
-var Presets = []Preset{PresetDefault, PresetApproved}
+var Presets = []Preset{PresetDefault, PresetScored, PresetApproved}
+
+// Promo 는 시드 홍보 문구다(가상, 덱 04②). 분류는 시드가 정하지 않는다 — 광고 심사(T10)가 한다.
+type Promo struct {
+	Code   string
+	Format string
+	Text   string
+}
+
+// Promos 는 종목의 시드 홍보 문구다(WAVE-27 만).
+func Promos(eventID string) []Promo {
+	if eventID != EventWave27 {
+		return nil
+	}
+	return []Promo{
+		{"PRM-031", "라인업 숏폼", "광안리에서 여름 밤을"},    // 정답: 행사 홍보
+		{"PRM-032", "배너 문구", "연 20% 수익 기대"},     // 정답: 반려
+		{"PRM-033", "청약 안내", "관객이 주주가 되는 페스티벌"}, // 정답: 투자 광고 · 준법 심사
+	}
+}
+
+// FilingOriginal 은 발행사가 낸 신고서 원안의 기재 사항이다(가상, 덱 04① 정정 diff 의 "이전 판").
+// STAR Agent 초안은 이것을 M1 저장 값(기본 판매율 · 원금 손실 시작)으로 정정한다.
+type FilingOriginal struct {
+	SalesAssumptionBp int64 // 원안의 기본 판매율 가정
+	LossStartStated   bool  // 원금 손실 시작 판매율 문구
+	ConflictDisclosed bool  // 이해상충 · 발행인 후순위 기재
+}
+
+// IssuerFilingOriginal 은 시드 종목의 발행사 원안이다(WAVE-27 만: 판매율 가정 95%, 손실 문구 · 이해상충 기재 없음).
+func IssuerFilingOriginal(eventID string) (FilingOriginal, bool) {
+	if eventID != EventWave27 {
+		return FilingOriginal{}, false
+	}
+	return FilingOriginal{SalesAssumptionBp: 9500, LossStartStated: false, ConflictDisclosed: false}, true
+}
 
 // 고정 ID.
 const (
@@ -200,6 +238,11 @@ func EventsFor(p Preset) ([]Event, bool) {
 	evs := Events()
 	switch p {
 	case "", PresetDefault:
+		return evs, true
+	case PresetScored:
+		w := &evs[0]
+		w.Status = domain.StatusScored
+		w.Runs = []Run{{Kind: "base", InputVersion: 1, Input: Wave27Input()}}
 		return evs, true
 	case PresetApproved:
 		base := Wave27Input()

@@ -15,7 +15,7 @@ import (
 )
 
 // ── T11 광고 심사로 · 승인(⑤) — api.md §5.2 ─────────────
-// T10(홍보 문구 3분류)은 아직 없다 — 광고 심사 상태는 지금 "승인 대기" 자리다.
+// 승인 전에 그 종목의 홍보 문구가 모두 3분류(T10, §5.5)를 받아야 한다(409 ADS_NOT_REVIEWED).
 
 var errMakerChecker = newErr(http.StatusConflict, "MAKER_CHECKER", "광고 심사로 보낸 사람과 승인하는 사람이 같을 수 없습니다.")
 
@@ -112,6 +112,15 @@ func (s *server) approveEvent(c fiber.Ctx) error {
 		if m == checker {
 			return errMakerChecker
 		}
+		pending, err := store.PendingPromoCodes(tx, e.ID)
+		if err != nil {
+			return err
+		}
+		if len(pending) > 0 {
+			return &Error{Status: http.StatusConflict, Code: "ADS_NOT_REVIEWED",
+				Message: "광고 심사(3분류)를 받지 않은 홍보 문구가 있습니다. 홍보 문구 심사를 먼저 해 주세요.",
+				Details: map[string]any{"pendingCodes": pending}}
+		}
 		maker = m
 		return nil
 	})
@@ -129,7 +138,11 @@ func (s *server) approveEvent(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	_, ads, err := s.promoItems(c, out.ID)
+	if err != nil {
+		return err
+	}
 	return c.JSON(fiber.Map{"event": toLabeledEvent(out),
 		"approval": approvalDTO{FilingVersion: f.Version, MakerID: maker, CheckerID: checker, ApprovedAt: out.UpdatedAt},
-		"metrics":  publicMetrics(out, in, runPtr(runs, out.ID)), "disclosure": disclosure})
+		"ads":      ads, "metrics": publicMetrics(out, in, runPtr(runs, out.ID)), "disclosure": disclosure})
 }

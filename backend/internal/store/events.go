@@ -104,41 +104,55 @@ func (s *Store) Transition(ctx context.Context, eventID string, action domain.Ac
 	}
 	var out Event
 	err = db.Transaction(func(tx *gorm.DB) error {
-		var ev Event
-		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", eventID).Take(&ev).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return ErrNotFound
-			}
+		ev, err := lockEvent(tx, eventID)
+		if err != nil {
 			return err
 		}
-		from := domain.Status(ev.Status)
-		next, err := domain.Next(from, action)
+		next, err := domain.Next(domain.Status(ev.Status), action)
 		if err != nil {
 			return err
 		}
 		if fn != nil {
-			if err := fn(tx, &ev); err != nil {
+			if err := fn(tx, ev); err != nil {
 				return err
 			}
 		}
-		now := time.Now().UTC()
-		ev.Status, ev.UpdatedAt = string(next), now
-		if err := tx.Model(&Event{}).Where("id = ?", ev.ID).Updates(map[string]any{
-			"status": ev.Status, "input": ev.Input, "input_version": ev.InputVersion, "updated_at": now,
-		}).Error; err != nil {
+		if err := applyTransition(tx, ev, action, next, actorID); err != nil {
 			return err
 		}
-		if err := tx.Create(&EventTransition{EventID: ev.ID, Action: string(action), FromStatus: string(from),
-			ToStatus: ev.Status, ActorID: &actorID, CreatedAt: now}).Error; err != nil {
-			return err
-		}
-		out = ev
+		out = *ev
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	return &out, nil
+}
+
+// lockEvent 는 tx 안에서 종목 줄을 잠그고 읽는다.
+func lockEvent(tx *gorm.DB, eventID string) (*Event, error) {
+	var ev Event
+	if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", eventID).Take(&ev).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return &ev, nil
+}
+
+// applyTransition 은 잠근 종목의 상태를 next 로 바꾸고(입력 · 입력 판도 저장) 전이 기록을 덧붙인다.
+func applyTransition(tx *gorm.DB, ev *Event, action domain.Action, next domain.Status, actorID string) error {
+	from := ev.Status
+	now := time.Now().UTC()
+	ev.Status, ev.UpdatedAt = string(next), now
+	if err := tx.Model(&Event{}).Where("id = ?", ev.ID).Updates(map[string]any{
+		"status": ev.Status, "input": ev.Input, "input_version": ev.InputVersion, "updated_at": now,
+	}).Error; err != nil {
+		return err
+	}
+	return tx.Create(&EventTransition{EventID: ev.ID, Action: string(action), FromStatus: from,
+		ToStatus: ev.Status, ActorID: &actorID, CreatedAt: now}).Error
 }
 
 // InsertScoreRun 은 채점 기록을 덧붙인다(tx 안에서).

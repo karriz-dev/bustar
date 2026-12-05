@@ -120,5 +120,6 @@ func (ScoreRun) TableName() string { return "score_runs" }
 
 // Models 는 마이그레이션과 맞는지 시험이 보는 모델 목록이다.
 func Models() []any {
-	return []any{&User{}, &Session{}, &Event{}, &EventTransition{}, &ScoreRun{}, &AICache{}, &AICall{}, &Filing{}, &ChainOp{}}
+	return []any{&User{}, &Session{}, &Event{}, &EventTransition{}, &ScoreRun{}, &AICache{}, &AICall{}, &Filing{}, &ChainOp{},
+		&Promo{}, &AdReview{}, &SalesEntry{}, &Settlement{}}
 }

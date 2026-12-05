@@ -121,6 +121,11 @@ func New(d Deps) *fiber.App {
 	v1.Post("/events/:id/filing/draft", aiLimit, authn, requireRoles(domain.RolesFor(domain.ActionDraftFiling)...), s.draftFiling)
 	v1.Get("/events/:id/filing", authn, requireRoles(console...), s.getFiling)
 	v1.Get("/events/:id/filing/checks", authn, requireRoles(console...), s.filingChecks)
+	v1.Get("/events/:id/filing/diff", authn, requireRoles(console...), s.filingDiff)
+	// T10 홍보 문구 3분류(§5.5)
+	v1.Get("/events/:id/promos", authn, requireRoles(console...), s.listPromos)
+	v1.Post("/events/:id/promos/review", aiLimit, authn, requireRoles(domain.RoleIssuer, domain.RoleOperator), s.reviewPromosHandler)
+	v1.Post("/events/:id/promos", aiLimit, authn, requireRoles(domain.RoleIssuer, domain.RoleOperator), s.createPromo)
 
 	// T11 광고 심사로(Maker) · 승인(Checker) — 승인 뒤에만 발행 · 공개 투자 정보.
 	v1.Post("/events/:id/ads/submit", authn, requireRoles(domain.RolesFor(domain.ActionSubmitAds)...), s.submitAds)
@@ -133,6 +138,13 @@ func New(d Deps) *fiber.App {
 	v1.Post("/events/:id/chain/transfers", authn, requireRoles(domain.RoleOperator), s.chainTransfer)
 	v1.Get("/events/:id/chain", authn, requireRoles(console...), s.eventChain)
 	v1.Get("/admin/chain/status", authn, requireRoles(domain.RoleOperator), s.chainStatus)
+	// S8 매출 연동(§5.6, 가상) · S9 정산 · 분배 · 소각(§5.7)
+	v1.Post("/events/:id/sales/batch", authn, requireRoles(domain.RoleOperator), s.salesBatch)
+	v1.Get("/events/:id/sales", authn, requireRoles(console...), s.getSales)
+	v1.Post("/events/:id/settle", authn, requireRoles(domain.RolesFor(domain.ActionSettle)...), s.settleEvent)
+	v1.Get("/events/:id/settlement", authn, requireRoles(console...), s.getSettlement)
+	v1.Post("/events/:id/distribute", authn, requireRoles(domain.RoleOperator), s.distributeEvent)
+	v1.Post("/events/:id/close", authn, requireRoles(domain.RoleOperator), s.closeEvent)
 
 	v1.Post("/admin/demo/reset", authn, requireRoles(domain.RoleOperator), s.demoReset)
 

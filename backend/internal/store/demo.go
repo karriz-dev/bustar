@@ -102,6 +102,12 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 				ActorID: &operator, CreatedAt: now}).Error; err != nil {
 				return err
 			}
+			for k, pr := range seed.Promos(ev.ID) {
+				if err := tx.Create(&Promo{ID: NewID(), EventID: ev.ID, Code: pr.Code, Format: pr.Format, Text: pr.Text,
+					IsSeed: true, CreatedBy: &operator, CreatedAt: now.Add(time.Duration(k) * time.Millisecond)}).Error; err != nil {
+					return err
+				}
+			}
 			for j, r := range e.Runs {
 				run, err := NewScoreRun(ev.ID, r.Kind, r.InputVersion, r.Input, r.Reinforcement, score.Score(r.Input), &operator)
 				if err != nil {

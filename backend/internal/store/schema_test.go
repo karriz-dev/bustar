@@ -38,9 +38,20 @@ func migrationColumns(t *testing.T) map[string][]string {
 				out[table] = append(out[table], name)
 			}
 		}
+		// ALTER TABLE … ADD COLUMN 으로 더한 칸.
+		for _, mt := range alterRe.FindAllStringSubmatch(m.SQL, -1) {
+			for _, ac := range addColRe.FindAllStringSubmatch(mt[2], -1) {
+				out[mt[1]] = append(out[mt[1]], ac[1])
+			}
+		}
 	}
 	return out
 }
+
+var (
+	alterRe  = regexp.MustCompile(`(?s)ALTER TABLE (\w+)\s(.*?);`)
+	addColRe = regexp.MustCompile(`ADD COLUMN (\w+)`)
+)
 
 // GORM 모델이 마이그레이션(스키마 정본)과 같은 칸을 갖는가.
 func TestModelsMatchMigrations(t *testing.T) {

@@ -77,43 +77,65 @@ func RowAt(in Input, s int64) Row {
 	if s > BpOne {
 		s = BpOne
 	}
-	offering := in.Offering()
 	tickets := in.TicketCapacity * s / BpOne // 장 단위 버림
 	ticketRev := tickets * in.TicketPrice
 	total := ticketRev + in.SponsorRevenue + in.FnbMdRevenue
-	op := total - in.ProjectCost
 
-	r := Row{
-		SellThrough:     RateFromBp(s),
-		TicketsSold:     tickets,
-		TicketRevenue:   ticketRev,
-		SponsorRevenue:  in.SponsorRevenue,
-		FnbMdRevenue:    in.FnbMdRevenue,
-		TotalRevenue:    total,
-		ProjectCost:     in.ProjectCost,
-		OperatingProfit: op,
-		Markers:         []string{},
+	a := Allocate(in, total)
+	return Row{
+		SellThrough:          RateFromBp(s),
+		TicketsSold:          tickets,
+		TicketRevenue:        ticketRev,
+		SponsorRevenue:       in.SponsorRevenue,
+		FnbMdRevenue:         in.FnbMdRevenue,
+		TotalRevenue:         total,
+		ProjectCost:          in.ProjectCost,
+		OperatingProfit:      a.OperatingProfit,
+		SubordinatedAbsorbed: a.SubordinatedAbsorbed,
+		InvestorProfit:       a.InvestorProfit,
+		InvestorPayout:       a.InvestorPayout,
+		InvestorReturn:       a.InvestorReturn,
+		Zone:                 a.Zone,
+		Markers:              []string{},
 	}
+}
+
+// Allocation 은 총매출에서 투자자 배분까지다(판매율 시뮬과 정산 원장이 같은 계산을 쓴다).
+type Allocation struct {
+	OperatingProfit      int64 // 총매출 − 사업비(음수면 영업손실)
+	SubordinatedAbsorbed int64 // 후순위가 흡수한 손실
+	InvestorProfit       int64 // 투자자 손익(이익 배분 또는 −원금 손실)
+	InvestorPayout       int64 // 투자자가 돌려받는 돈(원금 포함)
+	InvestorReturn       Rate
+	Zone                 Zone
+}
+
+// Allocate 는 총매출(원)로 투자자 배분을 계산한다: 이익이면 원금 + 이익 × 투자자 몫(원 단위 버림),
+// 손실이면 후순위가 먼저 흡수하고 남은 손실이 투자자 원금에서 빠진다.
+func Allocate(in Input, totalRevenue int64) Allocation {
+	offering := in.Offering()
+	op := totalRevenue - in.ProjectCost
+	a := Allocation{OperatingProfit: op}
 	switch {
 	case op >= 0:
-		r.InvestorProfit = op * in.InvestorProfitShareBp / BpOne // 원 단위 버림
-		r.Zone = ZoneProfit
+		a.InvestorProfit = op * in.InvestorProfitShareBp / BpOne // 원 단위 버림
+		a.Zone = ZoneProfit
 	default:
 		loss := -op
-		r.SubordinatedAbsorbed = min(loss, in.SubordinatedAmount)
-		investorLoss := min(loss-r.SubordinatedAbsorbed, offering)
-		r.InvestorProfit = -investorLoss
+		a.SubordinatedAbsorbed = min(loss, in.SubordinatedAmount)
+		investorLoss := min(loss-a.SubordinatedAbsorbed, offering)
+		a.InvestorProfit = -investorLoss
 		if investorLoss > 0 {
-			r.Zone = ZoneLoss
+			a.Zone = ZoneLoss
 		} else {
-			r.Zone = ZoneAbsorbed
+			a.Zone = ZoneAbsorbed
 		}
 	}
-	r.InvestorPayout = offering + r.InvestorProfit
+	a.InvestorPayout = offering + a.InvestorProfit
 	if offering > 0 {
-		r.InvestorReturn = NewRate(r.InvestorProfit, offering)
+		a.InvestorReturn = NewRate(a.InvestorProfit, offering)
 	}
-	return r
+	return a
 }
 
 // variableDen 은 판매율 1(=100%)당 티켓 매출(원)이다.
