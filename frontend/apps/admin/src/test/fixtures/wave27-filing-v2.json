@@ -1,0 +1,332 @@
+{
+  "event": {
+    "id": "e0000000-0000-4000-8000-000000000027",
+    "code": "WAVE-27",
+    "status": {
+      "code": "filing_draft",
+      "label": "신고서 작성"
+    },
+    "inputVersion": 2,
+    "allowedActions": ["draft_filing", "submit_ads"]
+  },
+  "filing": {
+    "version": 2,
+    "scoreRunId": "ba2d30b0-4c4b-4e87-aaff-d9d8d15504ea",
+    "createdAt": "2026-12-05T14:21:27.854562Z",
+    "createdBy": "b0000000-0000-4000-8000-000000000002",
+    "facts": {
+      "conflictDisclosed": true
+    },
+    "sections": [
+      {
+        "key": "summaryRisk",
+        "no": 1,
+        "title": "요약정보 · 핵심투자위험",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "이 증권은 원금이 보장되지 않는 사업형 투자계약증권입니다. 판매율 37.5% 미만이면 투자자 원금 손실이 시작됩니다(손익분기 판매율 65.3%). 발행인 후순위 자기투자 200,000,000원(2억 원)이 영업손실을 먼저 흡수합니다.",
+          "광안리 썸머 웨이브 페스티벌 2027(WAVE-27)은 2027-08-07부터 2027-08-08까지 광안리 해변 특설무대에서 열리는 2일간의 야외 음악 페스티벌입니다. 티켓, 협찬, F&B·MD 매출에서 비용을 뺀 이익을 투자자와 나누는 사업형 투자계약증권이며, 본 문서의 모든 수치는 데모용 가상 데이터입니다.",
+          "기본 판매율 가정 85%에서 투자자 수익률은 14.2%이고 손익분기 판매율은 65.3%입니다. 판매율이 37.5% 미만이면 원금 손실이 시작됩니다. 본 증권은 원금이 보장되지 않으며 수익도 확정되지 않습니다."
+        ],
+        "sources": [
+          {
+            "field": "baseSellThroughBp",
+            "label": "기본 판매율 가정"
+          },
+          {
+            "field": "subordinatedAmount",
+            "label": "발행인 후순위 자기투자"
+          },
+          {
+            "field": "riskDisclosureWritten",
+            "label": "원금 비보장 · 손실 시작 판매율 위험 고지"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "offering",
+        "no": 2,
+        "title": "모집 또는 매출에 관한 사항",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "1주 가격은 10,000원이며 모집 주수는 40,000주로 모집 총액은 400,000,000원(4억 원)입니다. 사업비는 750,000,000원(7.5억 원)입니다. 발행부터 청산까지의 기간은 4개월이며 청산 예정일은 2027-09-22입니다.",
+          "모집 미달 시 전액 반환 조건은 적용되지 않습니다(아니오). 투자자는 이 점을 청약 전에 확인하셔야 합니다."
+        ],
+        "sources": [
+          {
+            "field": "unitPrice",
+            "label": "1주 가격"
+          },
+          {
+            "field": "units",
+            "label": "모집 주수"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "businessDistribution",
+        "no": 3,
+        "title": "공동사업의 내용 · 수익 배분 순서",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "판매 가능 티켓은 16,000장, 티켓 평균 단가는 45,000원입니다. 협찬 매출 총액은 200,000,000원(2억 원), F&B·MD 매출은 80,000,000원(0.8억 원)입니다. 기본 판매율은 85%로 가정하였고 전년 동급 행사 판매율도 85%입니다.",
+          "매출에서 비용을 뺀 이익 중 투자자 몫은 40%입니다. 투자자 원금 우선 회수 순서가 적용되며, 발행인은 200,000,000원(2억 원)을 후순위로 자기투자합니다. 협찬 선입금은 150,000,000원(1.5억 원)이며 확정 상태입니다."
+        ],
+        "sources": [
+          {
+            "field": "principalFirst",
+            "label": "투자자 원금 우선 회수 순서"
+          },
+          {
+            "field": "investorProfitShareBp",
+            "label": "이익 중 투자자 몫"
+          },
+          {
+            "field": "projectCost",
+            "label": "사업비"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "investmentRisk",
+        "no": 4,
+        "title": "투자위험(판매 부진 · 우천 · 출연 취소)",
+        "status": {
+          "code": "check",
+          "label": "확인필요"
+        },
+        "paragraphs": [
+          "주요 위험은 티켓 판매 부진, 우천, 출연 취소입니다. 행사는 야외에서 2일간 진행되어 날씨 영향을 받을 수 있으며 우천·취소 보험에 가입되어 있습니다. 판매율이 손익분기 판매율 65.3%에 못 미치면 투자자 수익이 줄고, 37.5% 미만이면 원금 손실이 시작됩니다.",
+          "이 항목은 확인필요 상태입니다. 핵심 콘텐츠(헤드라이너)가 아직 확정되지 않았으므로 확정 여부와 시점, 변경 시 판매율에 미치는 영향을 확인해 기재해야 합니다. 보험의 보장 범위와 조건도 함께 확인해야 합니다."
+        ],
+        "sources": [
+          {
+            "field": "venue",
+            "label": "장소"
+          },
+          {
+            "field": "rainInsurance",
+            "label": "우천 · 취소 보험"
+          },
+          {
+            "field": "headlinerConfirmed",
+            "label": "핵심 콘텐츠 확정"
+          },
+          {
+            "field": "baseSellThroughBp",
+            "label": "기본 판매율 가정"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "businessReality",
+        "no": 5,
+        "title": "사업 실재성(공연장 대관 · 출연 계약)",
+        "status": {
+          "code": "evidence",
+          "label": "근거첨부"
+        },
+        "paragraphs": [
+          "출연·입점 계약과 대관(장소) 계약은 모두 체결되었으며 근거 자료를 첨부합니다. 발행인의 동급 행사 개최 실적은 2회이고 정례 개최 및 부산 관광·지역 연계 사업으로 추진합니다.",
+          "협찬사 구분은 일반 기업이며 협찬 선입금은 확정되었습니다. 다만 핵심 콘텐츠는 아직 확정되지 않았습니다."
+        ],
+        "sources": [
+          {
+            "field": "artistContractSigned",
+            "label": "출연 · 입점 계약 체결"
+          },
+          {
+            "field": "venueContractSigned",
+            "label": "대관(장소) 계약 체결"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "custody",
+        "no": 6,
+        "title": "청약금 · 매출금 제3자 보관(신탁)",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "청약금과 매출금은 제3자(신탁)에 보관하며, 사업비는 신탁 보관 하에 마일스톤별로 인출합니다. 예매처·PG 매출은 연동하여 공시합니다.",
+          "증권사(계좌관리기관)와 신탁은 현재 협의 중이며, 본 문서의 예탁원·증권사·신탁·예매처·PG 연동은 모두 모의 연동입니다."
+        ],
+        "sources": [
+          {
+            "field": "thirdPartyCustody",
+            "label": "청약금 · 매출금 제3자(신탁) 보관"
+          },
+          {
+            "field": "milestoneDrawdown",
+            "label": "신탁 보관 · 마일스톤별 사업비 인출"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "conflictSubordination",
+        "no": 7,
+        "title": "이해상충 · 발행인 후순위 투자",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "발행인은 200,000,000원(2억 원)을 후순위로 자기투자하며, 이 내용을 이해상충 사항으로 본 증권신고서에 기재합니다. 투자자 원금 우선 회수 순서가 적용됩니다.",
+          "투자자 혜택(Perk)은 증권 수익과 분리하여 운영하고, 공유 보상은 예매·방문에만 제공합니다."
+        ],
+        "sources": [
+          {
+            "field": "subordinatedAmount",
+            "label": "발행인 후순위 자기투자"
+          },
+          {
+            "field": "conflictDisclosed",
+            "label": "이해상충 · 발행인 후순위 투자 기재"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "disclosureSettlement",
+        "no": 8,
+        "title": "수시공시 사유 · 정산 · 청산 절차",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "예매처·PG 매출 연동 공시를 통해 판매 현황을 알리며, 행사 취소, 핵심 콘텐츠 변경 등 중요한 사유가 발생하면 수시공시합니다. 원금 비보장과 손실 시작 판매율에 대한 위험 고지는 문서로 작성되어 있습니다.",
+          "행사 종료 후 정산, 분배, 소각 절차를 진행하며 청산 예정일은 2027-09-22입니다. 분배는 원금 우선 회수 순서와 이익 중 투자자 몫 40%에 따릅니다."
+        ],
+        "sources": [
+          {
+            "field": "salesDataLinked",
+            "label": "예매처 · PG 매출 연동 공시"
+          },
+          {
+            "field": "settlementProcedure",
+            "label": "정산 · 분배 · 소각 절차"
+          },
+          {
+            "field": "termMonths",
+            "label": "발행부터 청산까지"
+          }
+        ],
+        "origin": "llm"
+      }
+    ],
+    "checks": [
+      {
+        "key": "conflictDisclosure",
+        "label": "이해상충 · 발행인 후순위 투자 기재",
+        "ok": true,
+        "severity": "required",
+        "message": "발행인 후순위 자기투자와 이해상충 내용이 기재되었습니다.",
+        "section": "conflictSubordination",
+        "fix": null
+      },
+      {
+        "key": "lossStartStated",
+        "label": "원금 손실 시작 판매율을 요약 첫 장에 기재",
+        "ok": true,
+        "severity": "required",
+        "message": "원금 손실 시작 판매율(37.5%)을 요약 첫 장에 적습니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "thirdPartyCustody",
+        "label": "청약금 · 매출금 제3자(신탁) 보관",
+        "ok": true,
+        "severity": "required",
+        "message": "청약금 · 매출금을 신탁에 보관합니다(모의).",
+        "section": "custody",
+        "fix": null
+      },
+      {
+        "key": "contractReality",
+        "label": "사업 실재성(출연 · 대관 계약)",
+        "ok": true,
+        "severity": "required",
+        "message": "출연 · 대관 계약을 근거로 첨부합니다(가상).",
+        "section": "businessReality",
+        "fix": null
+      },
+      {
+        "key": "perksSeparated",
+        "label": "투자자 혜택(Perk)을 증권 권리와 분리",
+        "ok": true,
+        "severity": "required",
+        "message": "투자자 혜택은 증권 권리와 분리되어 있습니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "referralTicketOnly",
+        "label": "공유 보상은 예매 · 방문에만(청약 전환 보상 없음)",
+        "ok": true,
+        "severity": "required",
+        "message": "공유 보상은 예매 · 방문에만 연결됩니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "settlementProcedure",
+        "label": "정산 · 분배 · 소각 절차",
+        "ok": true,
+        "severity": "required",
+        "message": "정산 · 분배 · 소각 절차가 있습니다.",
+        "section": "disclosureSettlement",
+        "fix": null
+      }
+    ],
+    "summary": {
+      "sections": 8,
+      "done": 6,
+      "check": 1,
+      "evidence": 1,
+      "missing": 0,
+      "failedChecks": 0
+    }
+  },
+  "agent": {
+    "source": "live",
+    "task": "filing",
+    "model": "claude-sonnet-5-5",
+    "promptVersion": "filing-v1",
+    "generatedAt": "2026-12-05T14:21:27.845308624Z",
+    "latencyMs": 12227,
+    "usage": {
+      "inputTokens": 2747,
+      "outputTokens": 1823
+    }
+  },
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다."
+    ]
+  }
+}

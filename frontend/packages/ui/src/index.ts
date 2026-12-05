@@ -58,6 +58,14 @@ export {
   buttonClass,
 } from "./components/Button/Button";
 export { Card, CardHeader, type CardHeaderProps, type CardProps } from "./components/Card/Card";
+export {
+  type ChainCheckState,
+  type ChainErrorLayer,
+  ChainRejection,
+  type ChainRejectionProps,
+  type ChainRejectionText,
+  describeChainRejection,
+} from "./components/ChainRejection/ChainRejection";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox/Checkbox";
 export {
   Checklist,
@@ -95,6 +103,7 @@ export {
   type ToastProps,
   type ToastTone,
   ToastViewport,
+  type ToastViewportProps,
 } from "./components/Feedback/Feedback";
 export {
   Field,
@@ -113,8 +122,25 @@ export {
   IndicatorGroup,
   type IndicatorGroupProps,
 } from "./components/IndicatorBar/IndicatorBar";
+export {
+  AppLink,
+  type AppLinkProps,
+  isPlainHref,
+  type LinkComponent,
+  type LinkComponentProps,
+  UIProvider,
+  type UIProviderProps,
+  useLinkComponent,
+} from "./components/Link/Link";
 export { ProgressBar, type ProgressBarProps } from "./components/ProgressBar/ProgressBar";
 export { ReconcileSummary, type ReconcileSummaryProps } from "./components/Reconcile/Reconcile";
+export {
+  type RiskDisclosureState,
+  RiskSummary,
+  type RiskSummaryDisclosedProps,
+  type RiskSummaryPendingProps,
+  type RiskSummaryProps,
+} from "./components/RiskSummary/RiskSummary";
 export { ScoreDial, type ScoreDialProps, type ScoreGrade } from "./components/ScoreDial/ScoreDial";
 export {
   Sidebar,
@@ -123,7 +149,7 @@ export {
   type SidebarProps,
 } from "./components/Sidebar/Sidebar";
 export { Slider, type SliderProps } from "./components/Slider/Slider";
-export { StatTile, type StatTileProps } from "./components/StatTile/StatTile";
+export { StatTile, type StatTileProps, WITHHELD_TEXT } from "./components/StatTile/StatTile";
 export {
   Table,
   type TableProps,
@@ -153,8 +179,10 @@ export {
   type CopyButtonProps,
   ExplorerLink,
   NetworkTag,
+  REPLAY_NOTICE,
   TxSignature,
   type TxSignatureProps,
+  type TxSource,
   type TxStatus,
   txStatus,
 } from "./components/TxSignature/TxSignature";

@@ -21,6 +21,8 @@ const TOKEN = process.env.BUSTAR_CHAIN_TOKEN ?? '';
 if (TOKEN.length < 32) throw new Error('BUSTAR_CHAIN_TOKEN 이 필요하다');
 const RUN = process.env.BUSTAR_E2E_RUN ?? new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
 const DISCLOSURE = process.env.BUSTAR_DISCLOSURE_URL ?? 'https://bustar.carl-lee.dev/disclosures/WAVE-27';
+/** 분배 시험 정산액(가상 원화 최소 단위 = 1원). 기본 4.56억 = WAVE-27 판매율 85% 시나리오의 투자자 몫(원금 4억 + 이익 0.56억). */
+const DIST_TOTAL = process.env.BUSTAR_E2E_DIST_TOTAL ?? '456000000';
 
 type Resp = { status: number; body: Record<string, unknown> & { ok?: boolean; signature?: string | null; error?: { layer?: string; code?: string; reason?: string } | null } };
 type Expect = { status?: number; ok?: boolean; layer?: string; code?: string; hasSignature?: boolean; check?: (r: Resp) => string | null };
@@ -226,15 +228,152 @@ try {
   await step('tx-lookup', '비인가 전송 서명 조회', 'GET', `/v1/tx/${unauth.body.signature}`, {
     ok: true, check: (r) => r.body.txOk === false && (r.body.error as { code: string }).code === 'RECIPIENT_NOT_WHITELISTED' ? null : 'lookup mismatch',
   });
-  await step('distributions-501', '분배(T12 전) → 501', 'POST', '/v1/distributions', { status: 501, ok: false, code: 'NOT_IMPLEMENTED' }, { key: k('dist'), body: {} });
   await step('unknown-wallet', '모르는 지갑 → 422', 'POST', '/v1/kyc/approve', { status: 422, ok: false, code: 'UNKNOWN_WALLET' },
     { key: k('bad-wallet'), body: { mint, wallet: 'nobody' } });
+
+  // ── 관리 주소를 게이트웨이로(한도 · 처분제한 · 동결 철회) ──────────────
+  const kycAfter = (r: Resp) => (r.body.kyc as { after: { accountState: string; whitelisted: boolean; maxBalance: string | null; restricted: boolean | null }; changes?: string[] });
+  await step('kyc-limit-b', 'investor-b 수신 한도 100주', 'POST', '/v1/kyc/limit', {
+    ok: true, hasSignature: true, check: (r) => kycAfter(r).after.maxBalance === '100' ? null : JSON.stringify(kycAfter(r).after),
+  }, { key: k('limit-b'), body: { mint, wallet: 'investor-b', maxBalance: 100 } });
+  await step('transfer-over-limit', '한도 초과 issuer → investor-b 60주(전송 뒤 110 > 100) → Hook 거부', 'POST', '/v1/transfers', {
+    ok: false, hasSignature: true, layer: 'hook', code: 'RECIPIENT_LIMIT_EXCEEDED',
+    check: (r) => /max_balance=100/.test(String((r.body.error as { hookLog?: string }).hookLog)) ? null : 'hookLog 에 max_balance 없음',
+  }, { key: k('t-over-limit'), body: { mint, from: 'issuer', to: 'investor-b', amount: 60 } });
+  await step('kyc-limit-b-off', 'investor-b 한도 해제(0)', 'POST', '/v1/kyc/limit', {
+    ok: true, hasSignature: true, check: (r) => kycAfter(r).after.maxBalance === '0' ? null : 'maxBalance',
+  }, { key: k('limit-b-off'), body: { mint, wallet: 'investor-b', maxBalance: 0 } });
+  await step('limit-not-whitelisted', '화이트리스트 밖 지갑에 한도 → 409', 'POST', '/v1/kyc/limit', { status: 409, ok: false, code: 'NOT_WHITELISTED' },
+    { key: k('limit-x'), body: { mint, wallet: 'investor-x', maxBalance: 10 } });
+  await step('kyc-restrict-a', 'investor-a 처분제한 켜기', 'POST', '/v1/kyc/restriction', {
+    ok: true, hasSignature: true, check: (r) => kycAfter(r).after.restricted === true ? null : 'restricted',
+  }, { key: k('restrict-a'), body: { mint, wallet: 'investor-a', restricted: true } });
+  await step('transfer-restricted', '처분제한 investor-a → investor-b 10주 → Hook 거부', 'POST', '/v1/transfers', {
+    ok: false, hasSignature: true, layer: 'hook', code: 'SENDER_RESTRICTED',
+  }, { key: k('t-restricted'), body: { mint, from: 'investor-a', to: 'investor-b', amount: 10 } });
+  await step('kyc-unrestrict-a', 'investor-a 처분제한 끄기', 'POST', '/v1/kyc/restriction', {
+    ok: true, hasSignature: true, check: (r) => kycAfter(r).after.restricted === false ? null : 'restricted',
+  }, { key: k('unrestrict-a'), body: { mint, wallet: 'investor-a', restricted: false } });
+  await step('kyc-revoke-b-freeze', 'investor-b KYC 철회 + 동결(freeze: true)', 'POST', '/v1/kyc/revoke', {
+    ok: true, hasSignature: true,
+    check: (r) => {
+      const kyc = kycAfter(r);
+      return kyc.changes?.join(',') === 'whitelist-remove,freeze' && kyc.after.accountState === 'frozen' && !kyc.after.whitelisted ? null : JSON.stringify(kyc);
+    },
+  }, { key: k('revoke-b-freeze'), body: { mint, wallet: 'investor-b', freeze: true } });
+  await step('transfer-revoked-frozen', '동결 철회된 investor-b → investor-a 10주 → Token-2022 거부(보내는 계정 동결)', 'POST', '/v1/transfers', {
+    ok: false, hasSignature: true, layer: 'token-2022', code: 'ACCOUNT_FROZEN',
+    check: (r) => (r.body.error as unknown as { frozen?: { sender: boolean } }).frozen?.sender ? null : 'frozen.sender',
+  }, { key: k('t-revoked-frozen'), body: { mint, from: 'investor-b', to: 'investor-a', amount: 10 } });
+  await step('kyc-reapprove-b', 'investor-b 재승인(동결 해제 + 화이트리스트)', 'POST', '/v1/kyc/approve', {
+    ok: true, hasSignature: true,
+    check: (r) => kycAfter(r).changes?.join(',') === 'thaw,whitelist-add' && kycAfter(r).after.accountState === 'initialized' ? null : JSON.stringify(kycAfter(r)),
+  }, { key: k('kyc-b-re'), body: { mint, wallet: 'investor-b' } });
+
+  // ── T12 분배 ─────────────────────────────────────────────
+  const st = await call('GET', '/v1/status');
+  const payout = st.body.payoutToken as { mint: string; decimals: number } | null;
+  const walletPk = (l: string) => new PublicKey((st.body.wallets as { label: string; publicKey: string }[]).find((w) => w.label === l)!.publicKey);
+  steps.push({ id: 'status-t12', what: '상태 — 분배 프로그램 배포 · 가상 원화 mint', request: { method: 'GET', path: '/v1/status', auth: true },
+    expect: { ok: true }, matched: !!payout && (st.body.distributionProgram as { deployed: boolean }).deployed,
+    mismatch: payout ? null : 'payoutToken 없음', response: st, ms: 0 });
+  console.log(`[${payout ? 'PASS' : 'MISMATCH'}] status-t12 — payout=${payout?.mint} dist=${JSON.stringify(st.body.distributionProgram)}`);
+  const conn = connect();
+  const payoutBal = async (labels: string[]) => {
+    const pm = new PublicKey(payout!.mint);
+    const res = await conn.getMultipleParsedAccounts(labels.map((l) => sec.ata(pm, walletPk(l))), { commitment: 'confirmed' });
+    return Object.fromEntries(labels.map((l, i) => {
+      const d = res.value[i]?.data as { parsed?: { info: { tokenAmount: { amount: string } } } } | undefined;
+      return [l, BigInt(d?.parsed?.info.tokenAmount.amount ?? '0')];
+    }));
+  };
+  const LABELS = ['issuer', 'investor-a', 'investor-b', 'treasury'];
+  const before = await payoutBal(LABELS);
+  const distBody = { mint, totalAmount: DIST_TOTAL, funding: 'mint' };
+  await step('distribution-no-key', '멱등 키 없이 분배 → 400', 'POST', '/v1/distributions', { status: 400, ok: false, code: 'IDEMPOTENCY_KEY_REQUIRED' }, { body: distBody });
+  type DistHolder = { label: string; balance: string; amount: string; paid: boolean; signature: string | null };
+  type DistView = { complete: boolean; status: string; address: string; totalAmount: string; snapshotSupply: string; dust: string; paidAmount: string;
+    holderCount: number; holders: DistHolder[]; check: Record<string, boolean> };
+  const distOut = await step('distribution', `정산 분배 — 가상 원화 ${DIST_TOTAL} 을 보유 비율대로(보유자별 지급 서명)`, 'POST', '/v1/distributions', {
+    ok: true, hasSignature: true,
+    check: (r) => {
+      const d = r.body.distribution as DistView;
+      const total = BigInt(d.totalAmount);
+      const supply = BigInt(d.snapshotSupply);
+      const wrong = d.holders.filter((h) => BigInt(h.amount) !== (total * BigInt(h.balance)) / supply || !h.paid || !h.signature);
+      const sum = d.holders.reduce((s, h) => s + BigInt(h.amount), 0n);
+      const p: string[] = [];
+      if (!d.complete || d.status !== 'closed') p.push(`status ${d.status} complete=${d.complete}`);
+      if (d.holderCount !== 3) p.push(`holders ${d.holderCount}`);
+      if (wrong.length) p.push(`wrong ${JSON.stringify(wrong)}`);
+      if (sum + BigInt(d.dust) !== total || BigInt(d.paidAmount) !== sum) p.push(`sum ${sum} dust ${d.dust} paid ${d.paidAmount}`);
+      if (!Object.values(d.check).every(Boolean)) p.push(`check ${JSON.stringify(d.check)}`);
+      return p.length ? p.join('; ') : null;
+    },
+  }, { key: k('dist'), body: distBody });
+  const dv = distOut.body.distribution as DistView;
+  const afterBal = await payoutBal(LABELS);
+  {
+    const want: Record<string, bigint> = {};
+    for (const h of dv.holders) want[h.label] = BigInt(h.amount);
+    // treasury: +total(가상 정산 대금 발행) −total(금고로) +dust(환급) = +dust
+    want.treasury = BigInt(dv.dust);
+    const got = Object.fromEntries(LABELS.map((l) => [l, afterBal[l] - before[l]]));
+    const same = LABELS.every((l) => got[l] === (want[l] ?? 0n));
+    steps.push({ id: 'distribution-balances', what: '가상 원화 잔고 변화(RPC) = 지급액, treasury = 단수', request: { method: 'RPC', path: 'getMultipleParsedAccounts', auth: false },
+      expect: { ok: true }, matched: same, mismatch: same ? null : `got ${JSON.stringify(got, (_, v) => typeof v === 'bigint' ? v.toString() : v)}`,
+      response: { status: 0, body: { ok: same, delta: Object.fromEntries(Object.entries(got).map(([l, v]) => [l, v.toString()])) } }, ms: 0 });
+    console.log(`[${same ? 'PASS' : 'MISMATCH'}] distribution-balances — ${LABELS.map((l) => `${l}+${got[l]}`).join(' ')}`);
+  }
+  await step('distribution-repeat', '같은 키로 분배 다시 → 같은 결과(체인에 쓰지 않음)', 'POST', '/v1/distributions', {
+    ok: true, check: (r) => r.body.signature === distOut.body.signature && (r.body.idempotency as { repeated: boolean }).repeated ? null : 'not same',
+  }, { key: k('dist'), body: distBody });
+  await step('distribution-get', '분배 기록 조회(체인 Distribution 계정 + 지급 서명)', 'GET', `/v1/distributions/${dv.address}`, {
+    ok: true,
+    check: (r) => {
+      const d = r.body.distribution as DistView;
+      return d.status === 'closed' && d.holders.every((h, i) => h.signature === dv.holders[i].signature && h.paid) ? null : JSON.stringify(d).slice(0, 300);
+    },
+  });
+
+  // ── T12 소각 ─────────────────────────────────────────────
+  await step('kyc-revoke-a-freeze', 'investor-a 철회 + 동결(청산 동결 — 소각이 동결 계정도 처리하는지)', 'POST', '/v1/kyc/revoke', { ok: true, hasSignature: true },
+    { key: k('revoke-a-freeze'), body: { mint, wallet: 'investor-a', freeze: true } });
+  type BurnView = { complete: boolean; supplyBefore: string; supplyAfter: string; totalBurned: string; alreadyEmpty: boolean;
+    holders: { label: string; amount: string; refrozen: boolean; signature: string | null }[] };
+  const burnOut = await step('burn-all', 'PermanentDelegate 로 보유분 전량 소각 → 공급량 0', 'POST', '/v1/burns', {
+    ok: true, hasSignature: true,
+    check: (r) => {
+      const b = r.body.burn as BurnView;
+      const a = b.holders.find((h) => h.label === 'investor-a');
+      return b.complete && b.supplyAfter === '0' && b.supplyBefore === '40000' && b.totalBurned === '40000' && b.holders.length === 3 && a?.refrozen
+        ? null : JSON.stringify(b).slice(0, 400);
+    },
+  }, { key: k('burn'), body: { mint } });
+  await step('burn-repeat', '같은 키로 소각 다시 → 같은 결과', 'POST', '/v1/burns', {
+    ok: true, check: (r) => r.body.signature === burnOut.body.signature && (r.body.idempotency as { repeated: boolean }).repeated ? null : 'not same',
+  }, { key: k('burn'), body: { mint } });
+  await step('supply-zero', '소각 뒤 공급량 0', 'GET', `/v1/securities/${mint}/supply`, { ok: true, check: (r) => r.body.supply === '0' ? null : `supply ${r.body.supply}` });
+  await step('holders-after-burn', '소각 뒤 보유자 잔고 모두 0, investor-a 는 다시 동결', 'GET', `/v1/securities/${mint}/holders`, {
+    ok: true,
+    check: (r) => {
+      const hs = r.body.holders as { label: string; balance: string | null; accountState: string | null }[];
+      const nonzero = hs.filter((h) => h.balance && h.balance !== '0');
+      const a = hs.find((h) => h.label === 'investor-a');
+      return nonzero.length === 0 && a?.accountState === 'frozen' ? null : JSON.stringify(hs);
+    },
+  });
+  await step('burn-empty', '공급량 0 에서 소각(새 키) → 할 일 없음, 서명 없음', 'POST', '/v1/burns', {
+    ok: true, hasSignature: false, check: (r) => (r.body.burn as BurnView).alreadyEmpty ? null : 'alreadyEmpty false',
+  }, { key: k('burn-empty'), body: { mint } });
+  await step('distribution-after-burn', '공급량 0 에서 분배(새 키) → 409', 'POST', '/v1/distributions', { status: 409, ok: false, code: 'NOTHING_TO_DISTRIBUTE' },
+    { key: k('dist-empty'), body: distBody });
 } catch (e) {
   aborted = e instanceof Error ? e.message : String(e);
   console.error(`중단: ${aborted}`);
 }
 
-const record = { task: 'T01-gateway', cluster: CLUSTER, gateway: BASE, run: RUN, recordedAt: nowKst(), aborted, mint, steps };
+const record = { task: 'gateway-e2e(T01 · T12)', cluster: CLUSTER, gateway: BASE, run: RUN, recordedAt: nowKst(), aborted, mint, steps };
 const dir = CLUSTER === 'devnet' ? new URL('../records/', import.meta.url).pathname : new URL('../target/records/', import.meta.url).pathname;
 mkdirSync(dir, { recursive: true });
 const file = `${dir}${CLUSTER}-gateway-${record.recordedAt.replace(/[:+]/g, '').slice(0, 15)}.json`;

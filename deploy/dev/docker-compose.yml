@@ -25,11 +25,12 @@ services:
       # 호스트의 Vite 프록시(127.0.0.1:18400)는 컨테이너 안에서 cws-shared 게이트웨이(172.19.0.1)로 보인다.
       BUSTAR_TRUSTED_PROXIES: "127.0.0.0/8,::1/128,172.19.0.0/16"
       BUSTAR_PUBLIC_PER_MINUTE: "300"
-      # STAR Agent(LLM) — 키는 ai.env. 상한은 사용자가 숫자를 정하기 전까지 작게(D-20).
+      # STAR Agent(LLM) — 키는 ai.env. 하루 상한 없음(D-20): 0 = 상한 없음, 숫자를 넣으면 다시 걸린다.
+      # 캐시 · 로그인 필수 · IP 분당 제한(BUSTAR_AI_IP_PER_MINUTE)은 그대로.
       BUSTAR_AI_MODEL: "claude-sonnet-5-5"
       BUSTAR_AI_EFFORT: "low"
-      BUSTAR_AI_USER_DAILY_LIMIT: "20"
-      BUSTAR_AI_GLOBAL_DAILY_LIMIT: "50"
+      BUSTAR_AI_USER_DAILY_LIMIT: "0"
+      BUSTAR_AI_GLOBAL_DAILY_LIMIT: "0"
       BUSTAR_AI_CACHE_ONLY: "0"
     ports:
       - "127.0.0.1:18400:8080"
@@ -48,9 +49,10 @@ services:
 
   # ── bustar-chain (bustar-solanadev) ─────────────────────
   # 체인 게이트웨이(chain/gateway, 계약 docs/chain-api.md §3). 밖에 열지 않는다 — 백엔드가 http://bustar-chain:8090 로만
-  # 부르고, 모든 /v1 주소(health 빼고)는 Authorization: Bearer <BUSTAR_CHAIN_TOKEN>(.env) 를 요구한다.
-  # 지갑 키는 읽기 전용으로만 건다(프로그램 키쌍 디렉터리는 걸지 않는다). 대체 RPC: .env 에 SOLANA_RPC_URL 을 두면
-  # 그 값을 쓴다(유료 키가 들어 있을 수 있으니 출력 금지). 띄우기: docker compose up -d --no-deps --build bustar-chain
+  # 부르고, 모든 /v1 주소(health 빼고)는 Authorization: Bearer <BUSTAR_CHAIN_TOKEN> 를 요구한다(게이트웨이는 chain.env, 백엔드는 .env — 같은 값).
+  # 지갑 키는 읽기 전용으로만 건다(프로그램 키쌍 디렉터리는 걸지 않는다). 띄우기: docker compose up -d --no-deps --build bustar-chain
+  # 최소 권한(2026-12-05): env 는 chain.env(600 · git 제외)만 — 내부 토큰(BUSTAR_CHAIN_TOKEN, .env 의 값과 같아야 함)과
+  # 대체 RPC(SOLANA_RPC_URL, 비우면 공용 devnet). DB 접속 주소 · JWT · AI 키는 이 컨테이너에 들어가지 않는다.
   bustar-chain:
     build:
       context: ../../chain
@@ -58,10 +60,9 @@ services:
     image: bustar-chain:dev
     container_name: bustar-chain
     env_file:
-      - .env
+      - chain.env
     environment:
       BUSTAR_CLUSTER: "devnet"
-      SOLANA_RPC_URL: "${SOLANA_RPC_URL:-https://api.devnet.solana.com}"
       BUSTAR_STEP_DELAY_MS: "1500"
       PORT: "8090"
     volumes:

@@ -1,6 +1,6 @@
-import { Alert, AppHeader, Button, Spinner, Toast, ToastViewport } from "@bustar/ui";
+import { Alert, AppHeader, Button, Spinner, Toast, ToastViewport, UIProvider } from "@bustar/ui";
 import { Outlet, ScrollRestoration, useRouteError } from "react-router";
-import { useSpaLinks } from "../../lib/spaLinks";
+import { RouterLink } from "../../lib/RouterLink";
 import { useToasts } from "../../stores/toast";
 import { NoticeFooter } from "./NoticeFooter";
 
@@ -18,15 +18,14 @@ function ToastHost() {
   );
 }
 
-/** 모든 화면의 뿌리: 링크 가로채기 · 스크롤 복원 · 토스트 자리 */
+/** 모든 화면의 뿌리: 라우터 링크 주입(라이브러리 링크도 SPA 이동) · 스크롤 복원 · 토스트 자리 */
 export function RootLayout() {
-  useSpaLinks();
   return (
-    <>
+    <UIProvider linkComponent={RouterLink}>
       <Outlet />
       <ScrollRestoration />
       <ToastHost />
-    </>
+    </UIProvider>
   );
 }
 

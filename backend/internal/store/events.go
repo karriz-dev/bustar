@@ -208,3 +208,16 @@ func (s *Store) LatestScoreSummaries(ctx context.Context, eventIDs []string) (ma
 	}
 	return out, nil
 }
+
+// LastTransitionActor 는 그 종목에서 action 을 마지막으로 한 사람이다(없으면 ErrNotFound). Maker/Checker 확인용.
+func (s *Store) LastTransitionActor(ctx context.Context, tx *gorm.DB, eventID string, action domain.Action) (string, error) {
+	var t EventTransition
+	err := tx.WithContext(ctx).Where("event_id = ? AND action = ?", eventID, string(action)).Order("id DESC").Take(&t).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && t.ActorID == nil) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	return *t.ActorID, nil
+}

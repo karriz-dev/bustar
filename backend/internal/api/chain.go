@@ -1,0 +1,522 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/requestid"
+
+	"github.com/karriz-dev/bustar/backend/internal/chain"
+	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/score"
+	"github.com/karriz-dev/bustar/backend/internal/store"
+)
+
+// ── 체인(STAR Launch) — 게이트웨이 경유(docs/chain-api.md §3), 운영자 전용 초안(api.md §5.3) ──
+//
+// 업무 규칙은 여기(백엔드)에: 승인 전 발행 금지(T11, 전이 표), 누구를 KYC 승인하나(KYC 완료 계정 · 발행인만),
+// 원화 투자한도 → 토큰 수량 환산, 전송 수량. 체인 규칙(화이트리스트 · 동결)은 프로그램이 판정하고 그 결과를 그대로 싣는다.
+
+// 게이트웨이가 키를 가진 지갑(§1.1) — 서명이 필요한 자리(from)는 이 이름만.
+var signerWallets = []string{"issuer", "investor-a", "investor-b", "investor-x"}
+
+// 대체 기록 장면(§3.8) — 데모 모드에서 라이브가 막혔을 때만, 요청에 적힌 경우에만 쓴다.
+var replayScenes = map[string][]string{
+	"security.create": {"security-create"},
+	"transfer":        {"transfer-authorized", "transfer-unauthorized", "transfer-frozen", "transfer-sender-not-whitelisted"},
+}
+
+type chainErrorDTO struct {
+	Layer      string `json:"layer"`
+	Code       string `json:"code"`
+	Message    string `json:"message"`
+	Reason     string `json:"reason,omitempty"`
+	CustomCode *int   `json:"customCode,omitempty"`
+	HookLog    string `json:"hookLog,omitempty"`
+	Preflight  bool   `json:"preflight,omitempty"`
+}
+
+type chainResultDTO struct {
+	Operation   string          `json:"operation"`
+	OK          bool            `json:"ok"`
+	Source      string          `json:"source"` // live · replay
+	Signature   string          `json:"signature"`
+	ExplorerURL string          `json:"explorerUrl"`
+	Commitment  string          `json:"commitment"`
+	Slot        int64           `json:"slot"`
+	Mint        string          `json:"mint"`
+	Error       *chainErrorDTO  `json:"error"`
+	Repeated    bool            `json:"repeated"`
+	RequestKey  string          `json:"requestKey"`
+	Notice      string          `json:"notice,omitempty"` // replay 일 때 "사전 실행" 안내
+	RecordedAt  string          `json:"recordedAt,omitempty"`
+	Detail      json.RawMessage `json:"detail"` // security · kyc · tokenAccount · transfer(+ before · after) — 게이트웨이 꼴 그대로
+}
+
+type chainResponse struct {
+	Event      labeledEvent   `json:"event"`
+	Chain      chainResultDTO `json:"chain"`
+	Disclosure Disclosure     `json:"disclosure"`
+}
+
+func toChainErr(e *chain.Error) *chainErrorDTO {
+	if e == nil {
+		return nil
+	}
+	return &chainErrorDTO{Layer: e.Layer, Code: e.Code, Message: e.Message, Reason: e.Reason, CustomCode: e.CustomCode,
+		HookLog: e.HookLog, Preflight: e.Preflight}
+}
+
+func chainDetail(r *chain.Result) json.RawMessage {
+	m := map[string]json.RawMessage{}
+	for k, v := range map[string]json.RawMessage{"security": r.Security, "kyc": r.KYC, "tokenAccount": r.TokenAccount,
+		"transfer": r.Transfer, "before": r.Before, "after": r.After} {
+		if len(v) > 0 && string(v) != "null" {
+			m[k] = v
+		}
+	}
+	b, _ := json.Marshal(m)
+	return b
+}
+
+// chainCall 은 게이트웨이 쓰기 한 번 + 기록이다. 라이브가 막히고(닿지 못함 · 5xx) 데모 모드이고 replayScene 이
+// 있으면 대체 기록을 쓴다(source: replay). 게이트웨이 4xx 는 502 CHAIN_FAILED.
+type chainCall struct {
+	ev          *store.Event
+	operation   string // security.create · kyc.approve · kyc.revoke · token-account.open · transfer
+	path        string
+	key         string
+	body        any
+	mint        string
+	wallet      string
+	replayScene string
+}
+
+func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.ChainOp, error) {
+	if !s.Chain.Configured() {
+		return nil, nil, errChainDown
+	}
+	start := time.Now()
+	ctx := context.WithoutCancel(c.Context()) // 화면이 끊겨도 체인 쓰기 · 기록은 끝까지(같은 키라 다시 불러도 안전)
+	res, err := s.Chain.Write(ctx, cc.path, cc.key, cc.body)
+	live := err == nil && res != nil && res.HTTPStatus < 500
+	if !live && cc.replayScene != "" && s.Config.Demo {
+		if rep, rerr := s.Chain.Replay(ctx, cc.replayScene); rerr == nil && rep.HTTPStatus == http.StatusOK && rep.Source == "replay" {
+			s.Log.Warn("chain: 라이브 실패 — 대체 기록 사용", "requestId", requestid.FromContext(c), "operation", cc.operation,
+				"scene", cc.replayScene)
+			res, err = rep, nil
+		}
+	}
+	reqJSON, _ := json.Marshal(cc.body)
+	actor := PrincipalFrom(c).UserID
+	op := &store.ChainOp{EventID: &cc.ev.ID, EventCode: cc.ev.Code, Operation: cc.operation, IdempotencyKey: cc.key,
+		Request: reqJSON, Source: "none", Mint: cc.mint, Wallet: cc.wallet, RequestedBy: &actor,
+		RequestID: requestid.FromContext(c), LatencyMs: time.Since(start).Milliseconds()}
+	if res != nil {
+		op.HTTPStatus, op.Attempts, op.OK = res.HTTPStatus, max(res.Attempts, 1), res.OK && res.HTTPStatus == http.StatusOK
+		if res.Source == "live" || res.Source == "replay" {
+			op.Source = res.Source
+		}
+		if res.HTTPStatus != http.StatusOK {
+			op.Source = "none"
+		}
+		op.Signature, op.ExplorerURL, op.Commitment, op.Slot = res.Signature, res.ExplorerURL, res.Commitment, res.Slot
+		sigs, _ := json.Marshal(res.Signatures())
+		op.Signatures, op.Response = sigs, store.JSONB(res.Raw)
+		if m := res.Mint(); m != "" {
+			op.Mint = m
+		}
+		if res.Error != nil {
+			op.ErrorLayer, op.ErrorCode, op.ErrorMessage = res.Error.Layer, res.Error.Code, res.Error.Message
+		}
+		if res.Idempotency != nil {
+			op.Repeated = res.Idempotency.Repeated
+		}
+	} else {
+		op.ErrorLayer, op.ErrorCode, op.ErrorMessage = "gateway", "UNREACHABLE", "게이트웨이에 닿지 못함"
+	}
+	if rerr := s.Store.RecordChainOp(ctx, op); rerr != nil {
+		// 기록이 실패해도 체인 결과는 돌려준다(같은 키로 다시 부르면 게이트웨이가 같은 결과를 준다).
+		s.Log.Error("chain: 기록 실패", "requestId", op.RequestID, "operation", cc.operation, "kind", store.SafeError(rerr))
+	}
+	s.Log.Info("chain call", "requestId", op.RequestID, "operation", cc.operation, "status", op.HTTPStatus, "ok", op.OK,
+		"source", op.Source, "signature", op.Signature, "errorCode", op.ErrorCode, "attempts", op.Attempts, "ms", op.LatencyMs)
+	if res == nil {
+		return nil, op, errChainDown
+	}
+	if res.HTTPStatus != http.StatusOK {
+		e := res.Error
+		if e == nil {
+			e = &chain.Error{Layer: "gateway", Code: "HTTP_" + strconv.Itoa(res.HTTPStatus)}
+		}
+		status := http.StatusBadGateway
+		if res.HTTPStatus >= 500 {
+			status = http.StatusServiceUnavailable
+		}
+		return res, op, &Error{Status: status, Code: "CHAIN_FAILED", Message: "체인 게이트웨이가 요청을 처리하지 못했습니다.",
+			Details: map[string]any{"layer": e.Layer, "code": e.Code, "message": e.Message, "gatewayStatus": res.HTTPStatus,
+				"requestKey": cc.key}}
+	}
+	return res, op, nil
+}
+
+func chainResult(res *chain.Result, op *store.ChainOp) chainResultDTO {
+	return chainResultDTO{Operation: op.Operation, OK: op.OK, Source: op.Source, Signature: res.Signature,
+		ExplorerURL: res.ExplorerURL, Commitment: res.Commitment, Slot: res.Slot, Mint: op.Mint, Error: toChainErr(res.Error),
+		Repeated: op.Repeated, RequestKey: op.IdempotencyKey, Notice: res.Notice, RecordedAt: res.RecordedAt, Detail: chainDetail(res)}
+}
+
+func (s *server) checkReplay(operation, scene string) error {
+	if scene == "" {
+		return nil
+	}
+	if !s.Config.Demo || !slices.Contains(replayScenes[operation], scene) {
+		return validationErr([]score.FieldError{{Field: "replayScene", Message: "이 작업에 쓸 수 없는 대체 기록 장면입니다(데모 모드에서만)."}})
+	}
+	return nil
+}
+
+// eventMint 는 종목의 지금 mint 다. 체인 작업을 할 수 없는 상태면 409.
+func (s *server) eventMint(c fiber.Ctx, ev *store.Event, action string) (string, error) {
+	st := domain.Status(ev.Status)
+	if !domain.ChainActive(st) {
+		return "", stateConflict(st, action, "발행(mint) 뒤에만 할 수 있는 일입니다. 지금 상태: "+st.Label()+".")
+	}
+	op, err := s.Store.EventMint(c.Context(), ev.ID)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", stateConflict(st, action, "이 종목의 mint 기록이 없습니다.")
+	}
+	if err != nil {
+		return "", err
+	}
+	return op.Mint, nil
+}
+
+// settledKey 는 회차 번호가 붙은 멱등 키다 — 체인이 결론을 낸 같은 작업이 n 번 있으면 n+1 회차.
+// 끊긴 호출(503 등)은 결론이 아니라 같은 키로 이어 한다.
+func (s *server) settledKey(c fiber.Ctx, prefix, operation, mint, wallet string) (string, error) {
+	n, err := s.Store.CountSettledChainOps(c.Context(), operation, mint, wallet)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s.%d", prefix, n+1), nil
+}
+
+type issueRequest struct {
+	ReplayScene string `json:"replayScene"`
+}
+
+// issueEvent 는 POST /api/v1/events/:id/issue — 승인된 종목의 mint 발행(S7), 운영자. 승인 전이면 게이트웨이를
+// 부르지 않고 409(T11). 성공하면 상태 승인 → 발행. 멱등 키는 종목 · 데모 회차(리셋 시각)마다 하나라 같은 회차에서
+// 다시 불러도 mint 는 하나다(chain-api.md §3.6 · §3.9).
+func (s *server) issueEvent(c fiber.Ctx) error {
+	ev, err := s.loadEvent(c)
+	if err != nil {
+		return err
+	}
+	var req issueRequest
+	if len(bytes.TrimSpace(c.Body())) > 0 {
+		if err := decodeJSON(c, &req); err != nil {
+			return err
+		}
+	}
+	if _, err := domain.Next(domain.Status(ev.Status), domain.ActionIssue); err != nil {
+		return err // 승인 전 발행 거부
+	}
+	if err := s.checkReplay("security.create", req.ReplayScene); err != nil {
+		return err
+	}
+	in, err := decodeInput(ev)
+	if err != nil {
+		return err
+	}
+	var res *chain.Result
+	var op *store.ChainOp
+	if prev, err := s.Store.EventMint(c.Context(), ev.ID); err == nil {
+		// 지난번에 mint 는 됐는데 상태 전이가 안 된 경우 — 다시 만들지 않는다.
+		op = prev
+		res = &chain.Result{OK: true, Source: prev.Source, Signature: prev.Signature, ExplorerURL: prev.ExplorerURL,
+			Commitment: prev.Commitment, Slot: prev.Slot, Raw: json.RawMessage(prev.Response)}
+		_ = json.Unmarshal(prev.Response, res)
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return err
+	} else {
+		uri := "https://bustar.carl-lee.dev/disclosures/" + ev.Code
+		body := chain.SecurityRequest{
+			Symbol: ev.Code, Name: chain.TruncateBytes(ev.Code+" "+ev.Name, 128), URI: uri,
+			AdditionalMetadata: map[string]string{"disclosure": uri, "notice": "가상 데이터 · 모의 연동 · 원금 비보장 (devnet 시연)",
+				"unit": fmt.Sprintf("1 token = 1주 = %s원", commaInt(in.UnitPrice))},
+			Decimals: 0, Supply: strconv.FormatInt(in.Units, 10), Issuer: "issuer",
+		}
+		key := fmt.Sprintf("bustar.issue.%s.%d", ev.ID, ev.CreatedAt.Unix())
+		res, op, err = s.runChain(c, chainCall{ev: ev, operation: "security.create", path: chain.PathSecurities, key: key,
+			body: body, wallet: "issuer", replayScene: req.ReplayScene})
+		if err != nil {
+			return err
+		}
+	}
+	out := ev
+	if op.OK && op.Mint != "" {
+		out, err = s.Store.Transition(c.Context(), ev.ID, domain.ActionIssue, PrincipalFrom(c).UserID, nil)
+		if err != nil {
+			return err
+		}
+	}
+	return c.JSON(chainResponse{Event: toLabeledEvent(out), Chain: chainResult(res, op), Disclosure: disclosure})
+}
+
+func commaInt(v int64) string {
+	s := strconv.FormatInt(v, 10)
+	var b []byte
+	for i := range len(s) {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b = append(b, ',')
+		}
+		b = append(b, s[i])
+	}
+	return string(b)
+}
+
+type kycRequest struct {
+	Wallet   string `json:"wallet"`
+	Action   string `json:"action"`   // approve · revoke
+	LimitWon *int64 `json:"limitWon"` // approve: 원화 투자한도(0 = 없음) → 토큰 수량으로 환산
+	Freeze   bool   `json:"freeze"`   // revoke: 토큰 계정도 다시 동결
+}
+
+// chainKYC 는 POST /api/v1/events/:id/chain/kyc — 종목(mint)의 KYC 승인(동결 해제 + 화이트리스트) · 철회, 운영자.
+// KYC 완료 계정(투자자 A · B)과 발행인 지갑만 승인한다 — 비인가(투자자 X)는 422.
+func (s *server) chainKYC(c fiber.Ctx) error {
+	ev, err := s.loadEvent(c)
+	if err != nil {
+		return err
+	}
+	var req kycRequest
+	if err := decodeJSON(c, &req); err != nil {
+		return err
+	}
+	if req.Action != "approve" && req.Action != "revoke" {
+		return validationErr([]score.FieldError{{Field: "action", Message: "action 은 approve 또는 revoke 로 적어 주세요."}})
+	}
+	u, err := s.Store.FindUserByWallet(c.Context(), req.Wallet)
+	if errors.Is(err, store.ErrNotFound) {
+		return validationErr([]score.FieldError{{Field: "wallet", Message: "모르는 지갑입니다(issuer · investor-a · investor-b · investor-x)."}})
+	}
+	if err != nil {
+		return err
+	}
+	if req.Action == "approve" && u.KYCStatus != string(domain.KYCVerified) && u.Role != string(domain.RoleIssuer) {
+		return validationErr([]score.FieldError{{Field: "wallet", Message: "KYC 완료가 아닌 지갑은 화이트리스트에 넣지 않습니다(비인가 투자자)."}})
+	}
+	mint, err := s.eventMint(c, ev, "chain_kyc_"+req.Action)
+	if err != nil {
+		return err
+	}
+	in, err := decodeInput(ev)
+	if err != nil {
+		return err
+	}
+	op, path := "kyc."+req.Action, chain.PathKYCApprove
+	body := chain.KYCRequest{Mint: mint, Wallet: req.Wallet}
+	if req.Action == "approve" {
+		var units int64
+		if req.LimitWon != nil {
+			if *req.LimitWon < 0 {
+				return validationErr([]score.FieldError{{Field: "limitWon", Message: "투자한도는 0원(없음) 이상으로 적어 주세요."}})
+			}
+			units = *req.LimitWon / in.UnitPrice // 원화 한도 → 토큰 수량(1주 단위 버림)
+		}
+		body.MaxBalance = &units
+	} else {
+		path = chain.PathKYCRevoke
+		body.Freeze = &req.Freeze
+	}
+	key, err := s.settledKey(c, fmt.Sprintf("bustar.%s.%s.%s", op, mint, req.Wallet), op, mint, req.Wallet)
+	if err != nil {
+		return err
+	}
+	res, rec, err := s.runChain(c, chainCall{ev: ev, operation: op, path: path, key: key, body: body, mint: mint, wallet: req.Wallet})
+	if err != nil {
+		return err
+	}
+	return c.JSON(chainResponse{Event: toLabeledEvent(ev), Chain: chainResult(res, rec), Disclosure: disclosure})
+}
+
+type tokenAccountRequest struct {
+	Wallet string `json:"wallet"`
+	Thaw   bool   `json:"thaw"`
+}
+
+// chainTokenAccount 는 POST /api/v1/events/:id/chain/token-accounts — 토큰 계정 열기(+ 동결만 해제), 운영자.
+// "Transfer Hook 이 거부" 장면 준비용(investor-x: 동결은 풀렸지만 화이트리스트 밖). 화이트리스트는 건드리지 않는다.
+func (s *server) chainTokenAccount(c fiber.Ctx) error {
+	ev, err := s.loadEvent(c)
+	if err != nil {
+		return err
+	}
+	var req tokenAccountRequest
+	if err := decodeJSON(c, &req); err != nil {
+		return err
+	}
+	if !slices.Contains(signerWallets, req.Wallet) {
+		return validationErr([]score.FieldError{{Field: "wallet", Message: "issuer · investor-a · investor-b · investor-x 중 하나로 적어 주세요."}})
+	}
+	mint, err := s.eventMint(c, ev, "chain_token_account")
+	if err != nil {
+		return err
+	}
+	op := "token-account.open"
+	key, err := s.settledKey(c, fmt.Sprintf("bustar.%s.%s.%s", op, mint, req.Wallet), op, mint, req.Wallet)
+	if err != nil {
+		return err
+	}
+	res, rec, err := s.runChain(c, chainCall{ev: ev, operation: op, path: chain.PathTokenAccounts, key: key,
+		body: chain.TokenAccountRequest{Mint: mint, Wallet: req.Wallet, Thaw: req.Thaw}, mint: mint, wallet: req.Wallet})
+	if err != nil {
+		return err
+	}
+	return c.JSON(chainResponse{Event: toLabeledEvent(ev), Chain: chainResult(res, rec), Disclosure: disclosure})
+}
+
+type transferRequest struct {
+	From        string `json:"from"`
+	To          string `json:"to"`
+	Amount      int64  `json:"amount"`
+	ReplayScene string `json:"replayScene"`
+}
+
+// chainTransfer 는 POST /api/v1/events/:id/chain/transfers — 토큰 전송(S7), 운영자. 비인가 전송도 막지 않고 보낸다 —
+// 거부는 체인(Transfer Hook · Token-2022)이 하고, 그 결과(서명 · layer · code)를 200 으로 싣는다(chain.ok:false).
+func (s *server) chainTransfer(c fiber.Ctx) error {
+	ev, err := s.loadEvent(c)
+	if err != nil {
+		return err
+	}
+	var req transferRequest
+	if err := decodeJSON(c, &req); err != nil {
+		return err
+	}
+	var errs []score.FieldError
+	if !slices.Contains(signerWallets, req.From) {
+		errs = append(errs, score.FieldError{Field: "from", Message: "보내는 지갑은 issuer · investor-a · investor-b · investor-x 중 하나입니다."})
+	}
+	if !slices.Contains(signerWallets, req.To) || req.To == req.From {
+		errs = append(errs, score.FieldError{Field: "to", Message: "받는 지갑은 보내는 지갑과 다른 데모 지갑이어야 합니다."})
+	}
+	in, err := decodeInput(ev)
+	if err != nil {
+		return err
+	}
+	if req.Amount < 1 || req.Amount > in.Units {
+		errs = append(errs, score.FieldError{Field: "amount", Message: fmt.Sprintf("수량은 1주에서 %d주 사이로 적어 주세요.", in.Units)})
+	}
+	if len(errs) > 0 {
+		return validationErr(errs)
+	}
+	if err := s.checkReplay("transfer", req.ReplayScene); err != nil {
+		return err
+	}
+	mint, err := s.eventMint(c, ev, "chain_transfer")
+	if err != nil {
+		return err
+	}
+	op := "transfer"
+	prefix := fmt.Sprintf("bustar.transfer.%s.%s.%s.%d", mint, req.From, req.To, req.Amount)
+	key, err := s.settledKey(c, prefix, op, mint, req.To)
+	if err != nil {
+		return err
+	}
+	body := chain.TransferRequest{Mint: mint, From: req.From, To: req.To, Amount: strconv.FormatInt(req.Amount, 10), CreateRecipientAccount: true}
+	res, rec, err := s.runChain(c, chainCall{ev: ev, operation: op, path: chain.PathTransfers, key: key, body: body,
+		mint: mint, wallet: req.To, replayScene: req.ReplayScene})
+	if err != nil {
+		return err
+	}
+	return c.JSON(chainResponse{Event: toLabeledEvent(ev), Chain: chainResult(res, rec), Disclosure: disclosure})
+}
+
+type chainOpDTO struct {
+	ID          string         `json:"id"`
+	Operation   string         `json:"operation"`
+	OK          bool           `json:"ok"`
+	Source      string         `json:"source"`
+	HTTPStatus  int            `json:"httpStatus"`
+	Mint        string         `json:"mint"`
+	Wallet      string         `json:"wallet"`
+	Signature   string         `json:"signature"`
+	ExplorerURL string         `json:"explorerUrl"`
+	Commitment  string         `json:"commitment"`
+	Slot        int64          `json:"slot"`
+	Error       *chainErrorDTO `json:"error"`
+	Repeated    bool           `json:"repeated"`
+	RequestKey  string         `json:"requestKey"`
+	Attempts    int            `json:"attempts"`
+	CreatedAt   time.Time      `json:"createdAt"`
+}
+
+func toChainOpDTO(op store.ChainOp) chainOpDTO {
+	d := chainOpDTO{ID: op.ID, Operation: op.Operation, OK: op.OK, Source: op.Source, HTTPStatus: op.HTTPStatus, Mint: op.Mint,
+		Wallet: op.Wallet, Signature: op.Signature, ExplorerURL: op.ExplorerURL, Commitment: op.Commitment, Slot: op.Slot,
+		Repeated: op.Repeated, RequestKey: op.IdempotencyKey, Attempts: op.Attempts, CreatedAt: op.CreatedAt}
+	if op.ErrorCode != "" {
+		d.Error = &chainErrorDTO{Layer: op.ErrorLayer, Code: op.ErrorCode, Message: op.ErrorMessage}
+	}
+	return d
+}
+
+// eventChain 은 GET /api/v1/events/:id/chain?page=&pageSize= — 종목의 mint 와 체인 호출 기록(최근 것부터), 콘솔 역할.
+func (s *server) eventChain(c fiber.Ctx) error {
+	ev, err := s.loadEvent(c)
+	if err != nil {
+		return err
+	}
+	page := fiber.Query[int](c, "page", 1)
+	size := fiber.Query[int](c, "pageSize", 20)
+	if page < 1 || size < 1 || size > 100 {
+		return badRequest("page 는 1 이상, pageSize 는 1~100 으로 적어 주세요.")
+	}
+	var mint any
+	if op, err := s.Store.EventMint(c.Context(), ev.ID); err == nil {
+		mint = fiber.Map{"address": op.Mint, "explorerUrl": "https://explorer.solana.com/address/" + op.Mint + "?cluster=devnet",
+			"signature": op.Signature, "source": op.Source, "createdAt": op.CreatedAt}
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	ops, total, err := s.Store.ChainOps(c.Context(), ev.ID, store.Page{Page: page, PageSize: size})
+	if err != nil {
+		return err
+	}
+	items := make([]chainOpDTO, 0, len(ops))
+	for _, op := range ops {
+		items = append(items, toChainOpDTO(op))
+	}
+	return c.JSON(fiber.Map{"event": toLabeledEvent(ev), "cluster": "devnet", "mint": mint, "items": items,
+		"page": page, "pageSize": size, "total": total, "disclosure": disclosure})
+}
+
+// chainStatus 는 GET /api/v1/admin/chain/status — 게이트웨이 연결 확인(운영자). health(토큰 없이) + status(지갑 공개키 ·
+// 잔액 · Hook 프로그램 — 공개 정보). 게이트웨이 응답을 그대로 싣는다.
+func (s *server) chainStatus(c fiber.Ctx) error {
+	out := fiber.Map{"configured": s.Chain.Configured(), "reachable": false, "health": nil, "status": nil}
+	if !s.Chain.Configured() {
+		return c.JSON(out)
+	}
+	ctx, cancel := context.WithTimeout(c.Context(), 20*time.Second)
+	defer cancel()
+	if st, body, err := s.Chain.Get(ctx, "/v1/health"); err == nil {
+		out["reachable"], out["health"] = st == http.StatusOK, body
+	}
+	if st, body, err := s.Chain.Get(ctx, "/v1/status"); err == nil {
+		out["statusHttp"], out["status"] = st, body
+	}
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.JSON(out)
+}

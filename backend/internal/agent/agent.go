@@ -4,6 +4,7 @@
 //   - 점수 · 금액 · 비율은 만들지 않는다(그건 internal/score). LLM 은 문장만 쓴다.
 //   - 캐시를 먼저 본다. 같은 입력(캐시 키)으로 다시 부르지 않는다. 같은 입력이 날아가는 중이면 기다린다.
 //   - 하루 호출 상한(계정 · 전체)을 넘으면 부르지 않고 규칙 기반 대체 응답을 준다(호출한 쪽이 429).
+//     상한이 0 이면 그 상한은 없다(D-20, 2026-12-05 — 기본값).
 //   - 실패하면 한 번 재시도하고, 그래도 안 되면 규칙 기반 대체 응답.
 //   - 요청마다 호출 수 · 토큰 수를 기록한다. API 키는 어떤 로그 · 오류 · 기록에도 싣지 않는다.
 package agent
@@ -36,6 +37,7 @@ const (
 	ReasonUpstream      = "upstream_error" // Anthropic 오류 · 네트워크
 	ReasonInvalidOutput = "invalid_output" // 스키마 · 내용 검사 실패, 잘린 응답
 	ReasonRefusal       = "refusal"        // 모델이 거절
+	ReasonNotGenerated  = "not_generated"  // GET(캐시만 읽기)에서 아직 만든 적 없음
 
 	outcomeOK       = "ok"        // 실제 호출 성공
 	outcomeCacheHit = "cache_hit" // 캐시 적중
@@ -51,6 +53,7 @@ type Task struct {
 	Schema        json.RawMessage // output_config.format 의 JSON 스키마(모든 object 에 additionalProperties:false)
 	MaxTokens     int             // 생각 + 답 합계 상한
 	Effort        string          // 비면 서비스 기본값
+	CallTimeout   time.Duration   // 시도 한 번의 시간 제한(0 이면 서비스 기본값). 재시도 포함 상한은 서비스 값
 }
 
 // Usage 는 토큰 수다.
@@ -121,6 +124,35 @@ func Run[T any](ctx context.Context, s *Service, caller Caller, spec Spec[T]) (T
 		return spec.Fallback(), res.Meta, nil, nil
 	}
 	return out, res.Meta, nil, nil
+}
+
+// Peek 은 캐시만 읽는다 — LLM 을 부르지 않는다(GET 주소용). 캐시가 없으면 대체 응답(not_generated).
+func Peek[T any](ctx context.Context, s *Service, spec Spec[T]) (T, Meta, error) {
+	validate := func(raw []byte) ([]byte, error) {
+		v, err := decodeStrict[T](raw)
+		if err != nil {
+			return nil, err
+		}
+		if spec.Check != nil {
+			if err := spec.Check(&v); err != nil {
+				return nil, err
+			}
+		}
+		return json.Marshal(v)
+	}
+	res, err := s.peek(ctx, request{task: spec.Task, prompt: spec.Prompt, validate: validate})
+	if err != nil {
+		var zero T
+		return zero, Meta{}, err
+	}
+	if res.Meta.Source == SourceFallback {
+		return spec.Fallback(), res.Meta, nil
+	}
+	out, err := decodeStrict[T](res.Output)
+	if err != nil {
+		return spec.Fallback(), res.Meta, nil
+	}
+	return out, res.Meta, nil
 }
 
 func decodeStrict[T any](raw []byte) (T, error) {

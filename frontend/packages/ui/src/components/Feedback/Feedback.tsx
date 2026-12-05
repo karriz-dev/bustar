@@ -98,19 +98,26 @@ export function Toast({ tone = "info", children, action, onDismiss }: ToastProps
   );
 }
 
-/** 토스트 자리(aria-live). 앱 바닥에 하나 둔다. 목록 상태는 쓰는 쪽이 가진다 */
-export function ToastViewport({
-  children,
-  className,
-}: {
+export interface ToastViewportProps {
   children?: ReactNode;
+  /**
+   * app(기본): 투자자 앱 — 아래 가운데, 내용 폭(480px), 아래 안전 영역.
+   * console: 백오피스 — 오른쪽 아래, 최대 400px, 끝에서 24px(사이드바 · 표를 가로지르지 않게).
+   */
+  placement?: "app" | "console";
   className?: string;
-}) {
+}
+
+/** 토스트 자리(aria-live). 앱 바닥에 하나 둔다. 목록 상태는 쓰는 쪽이 가진다 */
+export function ToastViewport({ children, placement = "app", className }: ToastViewportProps) {
   return (
     <div
       aria-live="polite"
       className={cx(
-        "pointer-events-none fixed inset-x-0 bottom-0 z-(--bx-z-toast) mx-auto flex max-w-app flex-col gap-2 p-4 pb-safe-3",
+        "pointer-events-none fixed z-(--bx-z-toast) flex flex-col gap-2",
+        placement === "console"
+          ? "right-0 bottom-0 w-full max-w-toast p-6"
+          : "inset-x-0 bottom-0 mx-auto max-w-app p-4 pb-safe-3",
         className,
       )}
     >

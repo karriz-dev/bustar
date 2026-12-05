@@ -43,7 +43,21 @@ var (
 	errEventNotFound   = newErr(http.StatusNotFound, "EVENT_NOT_FOUND", "종목을 찾을 수 없습니다.")
 	errScoreNotFound   = newErr(http.StatusNotFound, "SCORE_NOT_FOUND", "아직 채점하지 않았습니다.")
 	errDemoOff         = newErr(http.StatusNotFound, "NOT_FOUND", "요청한 주소가 없습니다.")
+	errNotDisclosed    = &Error{Status: http.StatusForbidden, Code: "NOT_DISCLOSED", Message: "투자 정보는 증권신고서와 함께 공시합니다.",
+		Details: map[string]any{"disclosed": false, "notice": noticeBeforeApproval, "reason": "before_approval"}}
+	errFilingNotFound = newErr(http.StatusNotFound, "FILING_NOT_FOUND", "아직 신고서 초안이 없습니다.")
+	errChainDown      = newErr(http.StatusServiceUnavailable, "CHAIN_UNAVAILABLE", "체인 게이트웨이에 닿지 못했습니다. 잠시 뒤 다시 시도해 주세요.")
 )
+
+// stateConflict 는 전이 표 밖의 일(체인 작업 등)이 지금 상태에서 안 될 때의 409 다(§1.5 STATE_CONFLICT 꼴).
+func stateConflict(status domain.Status, action, msg string) *Error {
+	actions := []string{}
+	for _, a := range domain.Allowed(status) {
+		actions = append(actions, string(a))
+	}
+	return &Error{Status: http.StatusConflict, Code: "STATE_CONFLICT", Message: msg,
+		Details: map[string]any{"status": status, "action": action, "allowedActions": actions}}
+}
 
 func badRequest(msg string) *Error { return newErr(http.StatusBadRequest, "BAD_REQUEST", msg) }
 

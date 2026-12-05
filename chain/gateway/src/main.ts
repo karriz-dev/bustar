@@ -4,10 +4,12 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { type IncomingMessage, type ServerResponse, createServer } from 'node:http';
 import { CLUSTER, connect } from '../../scripts/lib/env.ts';
+import { DistributionClient } from '../../scripts/lib/distribution.ts';
 import { HookClient } from '../../scripts/lib/hook.ts';
 import { CHAIN_TOKEN, DATA_DIR, PORT, VERSION, loadWallets, redact, rpcLabel } from './config.ts';
 import * as ops from './ops.ts';
 import * as reads from './reads.ts';
+import * as settle from './settle.ts';
 import { type Commitment, GatewayError, Runner } from './runner.ts';
 import { type OpRecord, Store, requestHash } from './store.ts';
 
@@ -19,6 +21,7 @@ if (CLUSTER !== 'devnet' && CLUSTER !== 'localnet') process.exit(1);
 
 const conn = connect();
 const hook = new HookClient(conn);
+const dist = new DistributionClient(conn);
 const wallets = loadWallets();
 const store = new Store(DATA_DIR);
 const runner = new Runner(conn, wallets.authority, store);
@@ -66,7 +69,7 @@ async function write(req: IncomingMessage, opName: string, body: Record<string, 
     const op: OpRecord = store.getOp(key) ?? {
       key, op: opName, requestHash: hash, status: 'pending', createdAt: now, updatedAt: now, context: {}, steps: [],
     };
-    const r = await handler({ conn, hook, wallets, runner, store, op, waitFor }, body);
+    const r = await handler({ conn, hook, dist, wallets, runner, store, op, waitFor }, body);
     if (r.final) {
       op.status = 'done';
       op.httpStatus = r.status;
@@ -132,8 +135,10 @@ const WRITES: Record<string, [string, Handler]> = {
   '/v1/kyc/restriction': ['kyc.restriction', ops.kycRestriction],
   '/v1/token-accounts': ['token-account.open', ops.openTokenAccount],
   '/v1/transfers': ['transfer', ops.transfer],
+  '/v1/distributions': ['distribution', settle.distribute],
+  '/v1/burns': ['burn', settle.burn],
 };
-const NOT_YET: Record<string, string> = { '/v1/distributions': 'T12', '/v1/burns': 'T12' };
+const NOT_YET: Record<string, string> = {};
 
 async function route(req: IncomingMessage): Promise<{ status: number; body: unknown; meta?: Record<string, unknown> }> {
   const url = new URL(req.url ?? '/', 'http://gateway');
@@ -161,6 +166,8 @@ async function route(req: IncomingMessage): Promise<{ status: number; body: unkn
     if (path === '/v1/replays') return { status: 200, body: reads.replayList() };
     let m = /^\/v1\/replays\/([a-z0-9-]+)$/.exec(path);
     if (m) return { status: 200, body: reads.replay(m[1]) };
+    m = /^\/v1\/distributions\/([1-9A-HJ-NP-Za-km-z]+)$/.exec(path);
+    if (m) return { status: 200, body: await reads.distribution(conn, dist, wallets, store, m[1]) };
     m = /^\/v1\/tx\/([1-9A-HJ-NP-Za-km-z]+)$/.exec(path);
     if (m) return { status: 200, body: await reads.txStatus(conn, m[1]) };
     m = /^\/v1\/securities\/([1-9A-HJ-NP-Za-km-z]+)(\/supply|\/holders)?$/.exec(path);

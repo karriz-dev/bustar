@@ -32,7 +32,7 @@ done
 # 3) 이 PC 의 실제 비밀값 원문이 그대로 들어갔는지 (deploy/dev/*.env 의 비밀 이름 · 12자 이상 값)
 root=$(git rev-parse --show-toplevel)
 pat=$(mktemp); chmod 600 "$pat"; trap 'rm -f "$pat"' EXIT
-for envf in "$root/deploy/dev/.env" "$root/deploy/dev/ai.env"; do
+for envf in "$root/deploy/dev/.env" "$root/deploy/dev/ai.env" "$root/deploy/dev/chain.env"; do
   [ -f "$envf" ] || continue
   # 이름에 SECRET · TOKEN · KEY · PASSWORD · DATABASE_URL 이 든 값만 (DEMO 가 든 이름은 공개 값이라 뺌)
   grep -E '^[A-Za-z0-9_]*(SECRET|TOKEN|KEY|PASSWORD|DATABASE_URL)[A-Za-z0-9_]*=' "$envf" | grep -v '^[A-Za-z0-9_]*DEMO' | cut -d= -f2- | sed -E 's/^["'\'']//; s/["'\'']$//' | awk 'length($0) >= 12' >>"$pat"

@@ -1,6 +1,7 @@
 import { Check, Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
+import { LinkBase } from "../Link/Link";
 
 export interface SidebarItem {
   id: string;
@@ -8,6 +9,7 @@ export interface SidebarItem {
   /** 발행 단계 번호(① STAR Score …) */
   step?: number;
   icon?: ReactNode;
+  /** 있으면 링크(UIProvider 로 주입한 라우터 링크), 없으면 단추 + onNavigate */
   href?: string;
   /** done: 끝난 단계(✓) · locked: 앞 단계 승인 전(자물쇠 + 이유) */
   status?: "done" | "locked";
@@ -121,14 +123,14 @@ export function Sidebar({
                 return (
                   <li key={item.id}>
                     {item.href && !locked ? (
-                      <a
+                      <LinkBase
                         href={item.href}
                         aria-current={active ? "page" : undefined}
                         onClick={() => onNavigate?.(item.id)}
                         className={cls}
                       >
                         {inner}
-                      </a>
+                      </LinkBase>
                     ) : (
                       <button
                         type="button"

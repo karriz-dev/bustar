@@ -7,3 +7,4 @@
 !gateway/idl/
 !gateway/known-mints.json
 !gateway/replays.json
+!gateway/payout-token.json

@@ -1,0 +1,23 @@
+{
+  "devnet": {
+    "mint": "7qAUNPbvzPCCTasYsJbDqQeLmzrwQMug3iybYAMskJh6",
+    "symbol": "vKRW",
+    "name": "BUSTAR 가상 원화 (devnet · 가상)",
+    "decimals": 0,
+    "mintAuthority": "3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8",
+    "freezeAuthority": null,
+    "extensions": [
+      "metadataPointer",
+      "tokenMetadata"
+    ],
+    "treasury": "4wy3cB4KDyZ1jmFFwvtYvq51KPNdjUGsNfZLtFMh7MEG",
+    "treasuryTokenAccount": "2dnJRShK25eTPJGZSDvH3t76pHCZt398upkugqsSZ4L5",
+    "explorerUrl": "https://explorer.solana.com/address/7qAUNPbvzPCCTasYsJbDqQeLmzrwQMug3iybYAMskJh6?cluster=devnet",
+    "notice": "가상 토큰 — 실제 원화 아님 · 가치 없음 · devnet 시연용",
+    "createdAt": "2026-12-05T23:16:57+09:00",
+    "signatures": {
+      "mintCreate": "2YVxYpr8BSxjZQ6nBiH1wXtP5ng7o54qvbdKeyzaQwuujL1RgavRBBnFjtmTLWJ38ZaAwozNvHrgZ3giqSrgQeU",
+      "treasuryAccount": "3qRSrSWSV6xAYZcoyaVzC95gAYXJETYbZN3tL96Jzb7gSsiHXngv2XLM1VgPjqdd242E7fUhRR49PyZtXZcH2qKp"
+    }
+  }
+}

@@ -41,6 +41,7 @@
 | `docs/chain-api.md` | 백엔드 ↔ 체인 게이트웨이 계약, 배포된 주소(프로그램 ID · mint · 지갑 공개키) | **bustar-solanadev** |
 | `deploy/dev/` | 개발용 docker compose(bustar-api · bustar-chain 서비스) | 각 서비스 담당이 자기 서비스 블록만. 운영 배포는 cws-manager |
 | `docs/concept.md`, `pmo/` | 상품 정리 · 계획 | bustar-pmo |
+| `video/<작업>/` | 시연 영상(HyperFrames 구성 · 스토리보드 · 대본 · 녹화 스크립트). 녹화 · 소리 · 렌더 결과는 `.gitignore`(저장소에 안 올림), 사본은 NAS `/mnt/nas/bustar/video/<작업>/` | **bustar-marketer**(2026-12-05 추가) |
 | 터널 · DNS · 공용 DB 생성 · 운영 배포 · 백업 | `/opt/cws/` | **cws-manager** |
 
 ## 3. 주소와 포트
@@ -72,6 +73,7 @@
 | DB 접속 주소 | `deploy/dev/.env`(600, git 제외) | cws-manager 가 만든 값을 사용자 확인 후 |
 | `ANTHROPIC_API_KEY` | `deploy/dev/ai.env`(600, git 제외 — 따로 둔 까닭: 사용자가 직접 편집) | 사용자 |
 | JWT 서명 열쇠 | `deploy/dev/.env` | bustar-backend 가 무작위 생성(출력하지 않음) |
+| 게이트웨이 전용 값(`BUSTAR_CHAIN_TOKEN` 사본 · `SOLANA_RPC_URL`) | `deploy/dev/chain.env`(600, git 제외 — bustar-chain 컨테이너는 이 파일만 받는다. 토큰을 바꾸면 `.env` 와 함께) | bustar-solanadev(2026-12-05 분리) |
 | devnet 지갑 키쌍 | `/root/.config/bustar/solana/*.json`(700/600, 저장소 밖) → bustar-chain 컨테이너에 읽기 전용으로 | bustar-solanadev 가 생성. **공개키만** 보고 |
 
 저장소에 `.env` · 키 파일을 넣지 않는다. 비밀값을 출력 · 로그 · 응답 · 보고에 적지 않는다.

@@ -82,6 +82,30 @@ export function sameSelection(a: BoostSelection, b: BoostSelection): boolean {
   );
 }
 
+/** 저장된 선택에서 보강을 켜기만 했나(끈 것이 없다) — 비교 기준을 "보강 전"이라 불러도 되는지 */
+export function addsOnly(sel: BoostSelection, saved: BoostSelection): boolean {
+  return (
+    !(saved.rainInsurance && !sel.rainInsurance) &&
+    !(saved.sponsorPrepayConfirmed && !sel.sponsorPrepayConfirmed) &&
+    sel.subordinatedAmount >= saved.subordinatedAmount
+  );
+}
+
+/**
+ * 점수판 비교 칸의 말 — 기준(cmp.before)은 늘 "저장된 입력"의 점수다.
+ * 구조 설계 확정 뒤에는 그 값이 확정 구조(보강 포함)라 "보강 전"이라 부르면 거꾸로 읽힌다(78 이 "보강 전"으로 보임).
+ */
+export function comparisonLabels(
+  structured: boolean,
+  sel: BoostSelection,
+  saved: BoostSelection,
+): { dial: string; baseline: string } {
+  if (structured) return { dial: "비교 점수(저장 안 함)", baseline: "확정 구조" };
+  return addsOnly(sel, saved)
+    ? { dial: "보강 비교 점수", baseline: "보강 전" }
+    : { dial: "비교 점수(저장 안 함)", baseline: "저장된 입력" };
+}
+
 /* ---------- 오류 ---------- */
 
 export function LoadError({

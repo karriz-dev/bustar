@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 
 	"github.com/karriz-dev/bustar/backend/internal/agent"
+	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/config"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
 	"github.com/karriz-dev/bustar/backend/internal/store"
@@ -22,6 +23,7 @@ type Deps struct {
 	Config config.Config
 	Store  *store.Store
 	Agent  *agent.Service // STAR Agent(LLM). nil 이면 키 없는 서비스로 만든다
+	Chain  *chain.Client  // 체인 게이트웨이. nil 이면 설정값으로 만든다(토큰이 없으면 체인 주소는 503)
 	Log    *slog.Logger
 	// DemoPasswordHash 는 데모 계정 공통 비밀번호의 해시다(리셋 때 다시 넣는다).
 	DemoPasswordHash string
@@ -39,6 +41,9 @@ func New(d Deps) *fiber.App {
 	if d.Agent == nil {
 		d.Agent = agent.New(agent.Config{Model: d.Config.AnthropicModel, UserDaily: d.Config.AI.UserDaily,
 			GlobalDaily: d.Config.AI.GlobalDaily}, nil, d.Store.AgentStore(), d.Log)
+	}
+	if d.Chain == nil {
+		d.Chain = chain.New(d.Config.ChainURL, d.Config.ChainToken, d.Config.ChainTimeout)
 	}
 	s := &server{Deps: d, dummyHash: mustHash("bustar-timing-equalizer")}
 	eh := errorHandler(d.Log)
@@ -96,17 +101,38 @@ func New(d Deps) *fiber.App {
 	v1.Post("/auth/logout", authn, s.logout)
 	v1.Get("/auth/me", authn, s.me)
 
-	v1.Get("/score/catalog", authn, requireRoles(all...), s.scoreCatalog)
+	// 투자자 역할은 콘솔 주소(점수 · 채점 입력이 실린 Event)를 받지 않는다 — 투자자 앱은 /public/events(D-24 · D-25, K23).
+	v1.Get("/score/catalog", authn, requireRoles(console...), s.scoreCatalog)
 
-	v1.Get("/events", authn, requireRoles(all...), s.listEvents)
+	v1.Get("/events", authn, requireRoles(console...), s.listEvents)
 	v1.Post("/events", authn, requireRoles(domain.RoleIssuer, domain.RoleOperator), s.createEvent)
-	v1.Get("/events/:id", authn, requireRoles(all...), s.getEvent)
+	v1.Get("/events/:id", authn, requireRoles(console...), s.getEvent)
 	v1.Put("/events/:id/input", authn, requireRoles(domain.RolesFor(domain.ActionUpdateInput)...), s.updateInput)
 	v1.Post("/events/:id/score", authn, requireRoles(domain.RolesFor(domain.ActionScore)...), s.scoreEvent)
 	v1.Get("/events/:id/score", authn, requireRoles(console...), s.getScore)
 	v1.Post("/events/:id/score/reinforce", authn, requireRoles(console...), s.reinforce)
 	v1.Post("/events/:id/structure", authn, requireRoles(domain.RolesFor(domain.ActionStructure)...), s.structure)
+	// 시뮬레이션: 콘솔 역할은 늘, 투자자는 승인(⑤) 뒤 종목만(승인 전은 403 NOT_DISCLOSED — D-24).
 	v1.Get("/events/:id/simulation", authn, requireRoles(all...), s.simulation)
+
+	// T07 근거 문장 · T08 신고서 — LLM 을 부르는 POST 는 IP 제한 → 로그인 → 발행사 · 운영자.
+	v1.Post("/events/:id/score/evidence", aiLimit, authn, requireRoles(domain.RoleIssuer, domain.RoleOperator), s.createEvidence)
+	v1.Get("/events/:id/score/evidence", authn, requireRoles(console...), s.getEvidence)
+	v1.Post("/events/:id/filing/draft", aiLimit, authn, requireRoles(domain.RolesFor(domain.ActionDraftFiling)...), s.draftFiling)
+	v1.Get("/events/:id/filing", authn, requireRoles(console...), s.getFiling)
+	v1.Get("/events/:id/filing/checks", authn, requireRoles(console...), s.filingChecks)
+
+	// T11 광고 심사로(Maker) · 승인(Checker) — 승인 뒤에만 발행 · 공개 투자 정보.
+	v1.Post("/events/:id/ads/submit", authn, requireRoles(domain.RolesFor(domain.ActionSubmitAds)...), s.submitAds)
+	v1.Post("/events/:id/approve", authn, requireRoles(domain.RolesFor(domain.ActionApprove)...), s.approveEvent)
+
+	// 체인(STAR Launch, 게이트웨이 경유) — 쓰기는 운영자만(초안, api.md §5.3). 승인 전 발행은 409(T11).
+	v1.Post("/events/:id/issue", authn, requireRoles(domain.RolesFor(domain.ActionIssue)...), s.issueEvent)
+	v1.Post("/events/:id/chain/kyc", authn, requireRoles(domain.RoleOperator), s.chainKYC)
+	v1.Post("/events/:id/chain/token-accounts", authn, requireRoles(domain.RoleOperator), s.chainTokenAccount)
+	v1.Post("/events/:id/chain/transfers", authn, requireRoles(domain.RoleOperator), s.chainTransfer)
+	v1.Get("/events/:id/chain", authn, requireRoles(console...), s.eventChain)
+	v1.Get("/admin/chain/status", authn, requireRoles(domain.RoleOperator), s.chainStatus)
 
 	v1.Post("/admin/demo/reset", authn, requireRoles(domain.RoleOperator), s.demoReset)
 

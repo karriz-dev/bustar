@@ -1,6 +1,6 @@
 # BUSTAR API 계약 (프런트 ↔ 백엔드)
 
-갱신: 2026-12-04(KST) — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
+갱신: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
 
 - 이 문서는 프런트(`frontend/apps/web` · `apps/admin`)와 백엔드(`backend/`, bustar-api)의 계약이다. 백엔드가 쓰고 관리한다. 프런트는 바꿔 달라고 요청만 한다.
 - 계약을 바꾸면 위 "갱신" 줄과 §9 변경 기록에 적는다. 적힌 것만 믿는다 — 응답에 있어도 여기 없는 칸은 바뀔 수 있다.
@@ -50,7 +50,7 @@
 | `issuer` | 발행사 | `issuer` | 행사 등록 · 입력 수정 · 채점 · 구조 설계(Maker) |
 | `broker` | 증권사 | `broker` | 채점 보기 · (M2) 승인 Checker |
 | `trustee` | 신탁 | `trustee` | 보기 · (M4) 사업비 인출 · 정산 Checker |
-| `investor` | 투자자 | `investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가) | 종목 · 시뮬 보기(투자자 웹뷰) |
+| `investor` | 투자자 | `investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가) | 공개 종목(§5.1) · 승인 뒤 종목의 시뮬(§4.12) · (M4) 내 청약 · 내 지갑(§5.3). **콘솔 주소(§4 · §6 · §5.4)는 403**(K23, D-25) |
 
 - 데모 계정 비밀번호(모두 같음, **공개 값**): `bustar-demo-2026`. 운영자가 `BUSTAR_DEMO_PASSWORD` 로 바꿀 수 있다 — 바꾸면 이 줄이 틀린다.
 - `kycStatus`: `verified`(KYC 완료) · `none`(비인가) · `n/a`(투자자 아님). `walletLabel` 은 `docs/chain-api.md` §1.1 의 지갑 이름(`issuer` · `investor-a` …).
@@ -84,7 +84,14 @@
 | 404 | `SCORE_NOT_FOUND` | 아직 채점 기록 없음 | — |
 | 409 | `STATE_CONFLICT` | 지금 상태에서 허용되지 않는 일(§1.7 전이 표) | `status` · `action` · `allowedActions` |
 | 409 | `DUPLICATE` | 같은 종목 코드가 이미 있음 | — |
-| 409 | `MAKER_CHECKER` | 만든 사람과 승인한 사람이 같음(M2 부터) | — |
+| 409 | `MAKER_CHECKER` | 만든 사람(광고 심사로 보낸 사람)과 승인한 사람이 같음(§5.2) | — |
+| 409 | `FILING_INCOMPLETE` | 신고서 필수 기재가 빠짐 — 광고 심사로 · 승인 못 함(§5.2) | `version` · `failedChecks`(점검 key 목록) · `missing` |
+| 403 | `NOT_DISCLOSED` | 투자자 역할이 승인 전 종목의 투자 정보(시뮬)를 요청(D-24, §4.12) | `disclosed: false` · `notice` · `reason: "before_approval"` |
+| 403 | `KYC_REQUIRED` | (M4 초안) KYC 완료가 아닌 투자자의 청약(§5.3) | — |
+| 404 | `FILING_NOT_FOUND` | 아직 신고서 초안 없음(§6.5) | — |
+| 502 | `CHAIN_FAILED` | 체인 게이트웨이가 요청을 거절(4xx). **체인 거부(Hook 등)는 오류가 아니라 200 + `chain.ok: false`**(§5.4) | `layer` · `code` · `message` · `gatewayStatus` · `requestKey` |
+| 503 | `CHAIN_FAILED` | 게이트웨이 5xx(RPC 장애 · 착지 확인 실패) — 같은 요청을 다시 보내면 같은 키로 이어 한다 | 위와 같음 |
+| 503 | `CHAIN_UNAVAILABLE` | 게이트웨이에 닿지 못함 · 토큰 미설정 | — |
 | 413 | `PAYLOAD_TOO_LARGE` | 본문 1MB 초과 | — |
 | 422 | `VALIDATION_FAILED` | 입력값 검사 실패 | `fields: [{ field, message }]` — `field` 는 칸 이름(등록 때는 `input.projectCost` 꼴) |
 | 429 | `RATE_LIMITED` | 너무 많은 요청 — 클라이언트 IP(§1.8)당 분당: 로그인 20 · 공개 읽기 300 · STAR Agent 주소 30. 머리 `Retry-After`(초) | — |
@@ -130,10 +137,10 @@
 | `update_input` | 등록 · 채점 · 구조 설계 → **등록** | 발행사 · 운영자 | `PUT /events/{id}/input` |
 | `score` | 등록 · 채점 → 채점 | 발행사 · 운영자 · 증권사 | `POST /events/{id}/score` |
 | `structure` | 채점 · 구조 설계 → 구조 설계 | 발행사 · 운영자 | `POST /events/{id}/structure` |
-| `draft_filing` | 구조 설계 · 신고서 작성 → 신고서 작성 | 발행사 · 운영자 | M2 (12-07) |
-| `submit_ads` | 신고서 작성 · 광고 심사 → 광고 심사 | 발행사 · 운영자 | M2 |
-| `approve` | 광고 심사 → 승인(Maker/Checker) | 증권사 · 운영자 | M2 |
-| `issue` | 승인 → 발행 | 운영자 | M3 (12-08) |
+| `draft_filing` | 구조 설계 · 신고서 작성 → 신고서 작성 | 발행사 · 운영자 | `POST /events/{id}/filing/draft`(§6.5) |
+| `submit_ads` | 신고서 작성 · 광고 심사 → 광고 심사 | 발행사 · 운영자 | `POST /events/{id}/ads/submit`(§5.2) |
+| `approve` | 광고 심사 → 승인(Maker/Checker) | 증권사 · 운영자 | `POST /events/{id}/approve`(§5.2) |
+| `issue` | 승인 → 발행(체인 mint) | 운영자 | `POST /events/{id}/issue`(§5.4) |
 | `open_subscribe` · `start_ops` · `settle` · `distribute` · `close` | 순서대로 | — | M3 · M4 |
 
 ### 1.8 클라이언트 IP · 횟수 제한
@@ -270,7 +277,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 - 빠진 칸은 0 · false · "" 로 읽힌다(그래서 검사에 걸릴 수 있다). 폼은 상세 응답의 `input` 을 통째로 고쳐 보내면 된다.
 - 422 `VALIDATION_FAILED` 의 `fields[].message` 는 칸 옆에 그대로 보여도 된다(예: "사업비는 0보다 큰 금액으로 적어 주세요.").
 
-### 4.2 `GET /api/v1/score/catalog` — 로그인 필요(모든 역할)
+### 4.2 `GET /api/v1/score/catalog` — 콘솔 역할(운영자 · 발행사 · 증권사 · 신탁). 투자자 403(D-25)
 
 채점 틀: 묶음 3 · 지표 10 · 만점 · 판정 구간 · 규칙 판(`rulesVersion`).
 
@@ -317,7 +324,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 - `latestScore`: 마지막 채점 요약 `{ kind, total, verdict, inputVersion, stale, createdAt }` 또는 `null`. `stale: true` 면 채점 뒤 입력이 바뀌었다(다시 채점해야 함).
 - `inputVersion`: 입력이 바뀔 때마다(입력 수정 · 구조 설계) 1씩 오른다.
 
-### 4.4 `GET /api/v1/events?page=1&pageSize=20` — 로그인 필요(모든 역할)
+### 4.4 `GET /api/v1/events?page=1&pageSize=20` — 콘솔 역할. 투자자 403 — 투자자는 §5.1(K23)
 
 최근 것부터(시드는 WAVE-27 → YEONGDO-27 순). `pageSize` 1~100.
 
@@ -344,7 +351,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 - `code`: 영문 대문자 · 숫자 · 하이픈 2~32자. 같은 코드가 있으면 409 `DUPLICATE`. 날짜 칸은 생략 가능.
 - 201 + `Event`(상태 `registered`). 오류: 422(`fields[].field` 는 `code` · `name` · `scene` · `input.projectCost` 꼴).
 
-### 4.6 `GET /api/v1/events/{id}` — 로그인 필요(모든 역할)
+### 4.6 `GET /api/v1/events/{id}` — 콘솔 역할. 투자자 403 — 투자자는 §5.1(K23)
 
 200 + `Event`(`input` 포함).
 
@@ -445,7 +452,9 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 
 - **규칙(2026-12-04): 구조 설계 확정 뒤에는 다시 채점하지 않는다.** S3(신고서)에서 고친 기재 사항(예: 이해상충 · 발행인 후순위 기재)은 점수가 아니라 **신고서 누락 점검에만** 반영한다(§6.5). 까닭: 채점 규칙상 그 항목(3점)을 다시 채점하면 72 → 75(보강 78 → 81)가 되어 덱 숫자(72 → 78)가 깨진다. 전이 표로 막혀 있다 — 구조 설계에서 `score` 는 409, 신고서 작성부터는 `update_input` · `score` 모두 409.
 
-### 4.12 `GET /api/v1/events/{id}/simulation?stepBp=100` — 판매율 슬라이더, 로그인 필요(모든 역할)
+### 4.12 `GET /api/v1/events/{id}/simulation?stepBp=100` — 판매율 슬라이더, 콘솔 역할 · 투자자는 승인 뒤 종목만
+
+- 투자자 역할 + 승인(`approved`) 전 종목 → 403 `NOT_DISCLOSED`(`details: { disclosed: false, notice: "증권신고서와 함께 공시", reason: "before_approval" }` — §5.1 `metrics` 의 숨김 꼴과 같은 값). 승인 뒤(발행 · 청약 · 운영 · 정산 …)는 200(D-24, K23). 콘솔 역할은 늘 200.
 
 슬라이더 한 번에 그릴 수 있게 0~100% 를 `stepBp` 간격(10 = 0.1% ~ 2500 = 25%, 기본 100 = 1%)으로 일괄 계산하고, 기준선 지점(기본 판매율 · 손익분기 · 손실 시작)을 행으로 끼워 넣는다. 저장된 입력 기준(보강 토글 비교는 §4.10).
 
@@ -506,7 +515,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 
 - `fundingGap` = 사업비 − 조달 합계(0 이면 맞음). 0 이 아니면 화면에 경고로 보여도 된다.
 
-## 5. M2 · M4 · M3 (자리 — 12-07 · 12-08 에 채움)
+## 5. 공개 종목 · 승인 · 투자자(M4) · 체인(M3)
 
 ### 5.1 공개 종목 읽기 — 로그인 없음, 클라이언트 IP(§1.8)당 분당 300회
 
@@ -539,6 +548,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
   "summary": "…(가상 데이터).",
   "status": { "code": "registered", "label": "등록" },
   "offering": { "unitPrice": 10000, "units": 40000, "amount": 400000000 },
+  "metrics": { "disclosed": false, "notice": "증권신고서와 함께 공시", "reason": "before_approval" },
   "disclosure": { "…": "§1.6 — 늘 싣는다" },
   "createdAt": "…",
   "updatedAt": "…"
@@ -550,27 +560,255 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 | 뺀 칸 | 까닭 |
 |---|---|
 | `input` | 채점 입력 전체 — 증권사 · 신탁 협상 상태(`negotiating`), 협찬 LOI, 이해상충 기재 누락 같은 내부 판단 · 미확정 정보 |
-| `latestScore` | STAR Score 는 발행 심사용 내부 점수다. 투자자에게 점수 · 판정("조건부추진")을 보이면 등급 · 투자 권유로 읽힐 수 있다 |
+| `latestScore` | STAR Score 는 발행 심사용 내부 점수다. 투자자에게 점수 · 판정("조건부추진")을 보이면 등급 · 투자 권유로 읽힐 수 있다 — **투자자 앱에는 점수 · 등급 · 지표가 어디에도 없다(D-25)**. `metrics` 에도 없다 |
 | `allowedActions` | 콘솔 업무 흐름(누가 무엇을 할 수 있나) |
 | `inputVersion` · `isSeed` | 내부 관리 값 |
 
 - 칸을 더할 때는 허용 목록에 하나씩 더하고 여기 적는다(인증된 `Event` 에 칸이 생겨도 공개 꼴에는 저절로 생기지 않는다).
-- 지금은 **모든 종목**을 상태와 함께 보인다(데모 데이터는 가상). 승인(신고서 효력) 전 종목의 투자 정보(`offering`)를 숨길지는 M4 에서 정한다 — [bustar-pmo] 결정 대기.
-- 판매율 슬라이더 · 공시 · 공유 링크 집계의 공개판은 M4 에서 더한다.
+- 모든 종목을 상태와 함께 보인다(데모 데이터는 가상). `offering`(모집 조건)은 늘 싣고, **위험 숫자 · 수익률은 `metrics` 에 승인 뒤에만**(D-24).
 
-- M2(12-07): 신고서 목차 · 누락 점검 · 정정 diff · 홍보 문구 3분류 · 승인(Maker/Checker). LLM 을 부르는 주소는 로그인 · 역할 · 횟수 제한 뒤에만, 응답에 `source: "live" | "cache" | "fallback"`.
-- M4(12-07): 종목 페이지(투자자 웹뷰) · 공유 링크 → 예매 · 가상 판매 배치 · 판매율 공시 · 정산 원장.
-- M3(12-08): 발행 · 화이트리스트 · 전송 · 분배 · 소각(체인 게이트웨이 경유, 응답에 `source: "live" | "replay"`).
+#### `metrics` — 투자 정보(D-24)
 
-## 6. STAR Agent (LLM) — T06 기반 구현, T07 · T08 은 계약 초안
+승인(`approved`) **전**(등록 · 채점 · 구조 설계 · 신고서 작성 · 광고 심사): 아래 세 칸만. 값 칸은 `null` 이 아니라 **아예 없다**.
+
+```json
+"metrics": { "disclosed": false, "notice": "증권신고서와 함께 공시", "reason": "before_approval" }
+```
+
+승인 **뒤**(승인 · 발행 · 청약 · 운영 · 정산 · 분배 · 종료): 저장된 M1 채점 기록(구조 설계 확정 판)의 값 그대로. 화면은 다시 계산하지 않는다.
+
+```json
+"metrics": {
+  "disclosed": true,
+  "notice": "승인된 증권신고서의 값입니다 · 가상 데이터 · 원금 비보장",
+  "asOf": "2026-12-05T14:25:51.21Z",
+  "baseSellThrough": { "bp": 8500, "pct": 85 },
+  "baseReturn": { "bp": 1420, "pct": 14.2 },
+  "breakEven": { "exists": true, "sellThrough": { "bp": 6528, "pct": 65.3 }, "note": "" },
+  "lossStart": { "exists": true, "sellThrough": { "bp": 3750, "pct": 37.5 }, "note": "" },
+  "subordinatedAmount": 200000000,
+  "investorProfitShare": { "bp": 4000, "pct": 40 },
+  "sensitivity": [
+    { "sellThrough": { "bp": 10000, "pct": 100 }, "totalRevenue": 1000000000, "operatingProfit": 250000000, "investorReturn": { "bp": 2500, "pct": 25 }, "zone": "profit", "isBase": false },
+    { "sellThrough": { "bp": 8500, "pct": 85 }, "…": "기본 판매율 행", "isBase": true },
+    { "…": "60%" }, { "…": "30% — zone loss" }
+  ]
+}
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `disclosed` | `false` 면 `notice` 를 숫자 자리에 그대로 보인다 |
+| `reason` | `disclosed: false` 일 때만: `before_approval`(승인 전) · `not_available`(승인 뒤인데 근거 기록을 못 읽음 — 생기면 백엔드 문제) |
+| `asOf` | 근거 채점 기록 시각 |
+| `baseSellThrough` · `baseReturn` · `breakEven` · `lossStart` | §4.8 `keyFigures` 와 같은 꼴(`Threshold`: `exists` · `sellThrough` · `note`) |
+| `subordinatedAmount` | 발행인 후순위 자기투자(원) — WAVE-27 2억 |
+| `investorProfitShare` | 이익 중 투자자 몫 |
+| `sensitivity` | 덱 05A 민감도 표 4행(§4.12 `sensitivity` 와 같은 값 + `isBase`). `zone`: `profit`(이익 배분) · `absorbed`(후순위가 손실 흡수 — 투자자 0%) · `loss`(원금 손실) |
+
+- 슬라이더(0~100% 격자)는 승인 뒤 투자자 로그인으로 §4.12 를 부른다.
+- 시드로 보기: 기본 시드는 WAVE-27 등록 · YEONGDO-27 채점 → 둘 다 `disclosed: false`. `POST /admin/demo/reset {"preset":"approved"}`(§7) 이면 WAVE-27 이 승인(72 → 구조 설계 78 판) → `disclosed: true`, YEONGDO-27 은 그대로 `false`. 또는 §5.2 승인을 실제로 거친다.
+
+### 5.2 광고 심사로 · 승인(⑤, T11) — 구현
+
+T10(홍보 문구 3분류)은 아직 없다 — 지금 `ad_review` 는 "승인 대기" 자리다. 응답 머리 없음(일반 JSON).
+
+#### `POST /api/v1/events/{id}/ads/submit` — 발행사 · 운영자(Maker). 본문 없음
+
+신고서 작성(`filing_draft`) → 광고 심사(`ad_review`). 마지막 신고서 판(§6.5)이 지금 구조 설계 확정 기록의 것이고 **필수 점검이 모두 통과**해야 한다.
+
+- 초안 없음 → 404 `FILING_NOT_FOUND`. 누락 · 점검 실패 → 409 `FILING_INCOMPLETE`(`details.failedChecks: ["conflictDisclosure"]`). 구조 설계가 바뀜 → 409 `STATE_CONFLICT`.
+
+```json
+{ "event": { "…": "§4.8 event — status ad_review" }, "filing": { "version": 3, "summary": { "…": "§6.5 summary" } }, "disclosure": { "…": "§1.6" } }
+```
+
+#### `POST /api/v1/events/{id}/approve` — 증권사 · 운영자(Checker). 본문 없음
+
+광고 심사 → 승인(`approved`). **Maker/Checker**: 마지막으로 광고 심사로 보낸 사람과 같으면 409 `MAKER_CHECKER`(운영자 혼자 둘 다 못 함 — 데모는 발행사가 보내고 증권사가 승인). 승인되면 공개 종목에 `metrics` 가 실리고(§5.1) 발행(§5.4)을 할 수 있다. 승인 전 발행은 409(T11).
+
+```json
+{
+  "event": { "…": "§4.8 event — status approved, allowedActions [\"issue\"]" },
+  "approval": { "filingVersion": 3, "makerId": "b0000000-…-000000000002", "checkerId": "b0000000-…-000000000003", "approvedAt": "…" },
+  "metrics": { "…": "§5.1 metrics — disclosed: true" },
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+### 5.3 투자자(M4) — **계약 초안**(12-07~08 구현, 꼴이 바뀔 수 있다)
+
+투자자 웹뷰(`apps/web`)가 쓰는 것. 이 절의 주소는 **아직 없다**(404 `NOT_FOUND`) — 목업으로 먼저 짜고 생기면 붙인다. 바뀌면 §9 에 적는다.
+
+**투자자 역할이 받는 주소는 이것뿐**: `/auth/*` · `/public/*` · `GET /events/{id}/simulation`(승인 뒤 종목만) · `/me/*`. 나머지는 403(K23). 점수 · 등급 · 지표는 어디에도 없다(D-25).
+
+#### 로그인 — 기존 `POST /api/v1/auth/login`(§3)
+
+`investor-a` · `investor-b`(KYC 완료) · `investor-x`(비인가), 비밀번호 §1.4. 응답 `user.role: "investor"` · `kycStatus` · `walletLabel`.
+
+#### `GET /api/v1/me/wallet` — 투자자: 내 지갑 · KYC · 보유
+
+```json
+{
+  "user": { "id": "b0000000-…-00000000000a", "username": "investor-a", "displayName": "데모 투자자 A",
+            "kycStatus": { "code": "verified", "label": "KYC 완료" } },
+  "wallet": { "label": "investor-a", "publicKey": "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN", "cluster": "devnet",
+              "explorerUrl": "https://explorer.solana.com/address/6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN?cluster=devnet" },
+  "holdings": [
+    {
+      "event": { "id": "e0000000-…-000000000027", "code": "WAVE-27", "name": "광안리 썸머 웨이브 페스티벌 2027", "status": { "code": "operating", "label": "운영" } },
+      "units": 40, "amount": 400000,
+      "mint": "…", "whitelisted": true,
+      "lastTransfer": { "signature": "…", "explorerUrl": "https://explorer.solana.com/tx/…?cluster=devnet", "source": "live", "at": "…" },
+      "metrics": { "…": "§5.1 metrics(보유 화면의 손익분기 65.3% 선)" }
+    }
+  ],
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+- `kycStatus.code`: `verified` · `none`. 투자자 X 는 `none` · `holdings: []` · 청약하면 403 `KYC_REQUIRED`.
+- `units` 는 백엔드 원장(배정 확정 · 전송 기록)에서 계산한다 — 체인 잔액을 매번 읽지 않는다. `lastTransfer` 는 그 근거 서명(`source: live | replay`). 없으면 `null`.
+- `publicKey` 는 chain-api.md §1.1 의 공개키(공개 정보).
+
+#### `POST /api/v1/me/subscriptions` — 투자자(KYC 완료만): 청약
+
+```json
+{ "eventCode": "WAVE-27", "units": 40 }
+```
+
+- 종목이 청약 · 배정(`subscription`) 상태가 아니면 409 `STATE_CONFLICT`. `units` 는 1 이상 모집 주수 이하(422). 종목당 한 건 — 다시 내면 409 `DUPLICATE`.
+- 청약금 = `units` × 1주 가격, 신탁 보관(**모의**). 공유 링크로 들어왔어도 청약에는 보상이 없다.
+- 201 + `{ "subscription": Subscription, "disclosure": … }`.
+
+#### `GET /api/v1/me/subscriptions?page=&pageSize=` — 투자자: 내 청약 · 배정 결과
+
+```json
+{ "items": [ { "…": "Subscription" } ], "page": 1, "pageSize": 20, "total": 1 }
+```
+
+`Subscription` 꼴:
+
+```json
+{
+  "id": "…",
+  "event": { "id": "…", "code": "WAVE-27", "name": "…" },
+  "units": 52, "amount": 520000,
+  "status": { "code": "allocated", "label": "배정 완료" },
+  "custody": { "label": "데모 신탁(모의 연동)", "deposited": 520000 },
+  "allocation": { "units": 40, "amount": 400000, "refund": 120000, "ratio": { "bp": 7692, "pct": 76.9 }, "method": "pro_rata", "confirmedAt": "…" },
+  "token": { "mint": "…", "signature": "…", "explorerUrl": "…", "source": "live" },
+  "createdAt": "…"
+}
+```
+
+- `status.code`: `applied`(청약 접수) · `allocated`(배정 완료) · `refunded`(전액 반환 — 미달 · 취소).
+- `allocation` · `token` 은 배정 확정 전 · 전송 전에는 `null`. 초과청약이면 안분(1주 단위 버림, 덱 04② "1.3배 안분"), `refund` = 청약금 − 배정 금액.
+- 배정 확정은 콘솔의 Maker/Checker(증권사 요청 → 운영자 · 신탁 승인, R4.9) — 콘솔 주소는 M4 에서 이 절에 더한다. 데모 반드시 경로는 **배정 결과를 시드**로 둔다(R4.10): 투자자 A 40주 · 40만 원(덱 04②).
+
+#### 예매 링크 · 공유 링크(STAR Stage)
+
+- `PublicEvent` 에 `booking` 칸을 더한다: `{ "url": "…", "label": "예매하기", "mock": true }` — 가상 예매처(모의 연동). 승인 여부와 관계없이 싣는다(행사 홍보).
+- `POST /api/v1/me/share-links` — 투자자: `{ "eventCode": "WAVE-27" }` → `{ "code": "s_…", "url": "https://bustar.carl-lee.dev/events/WAVE-27?s=s_…", "reward": { "scope": "ticket_or_visit_only", "note": "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다." } }`.
+- `POST /api/v1/public/bookings` — 로그인 없음(가상 예매, T15): `{ "eventCode": "WAVE-27", "quantity": 2, "shareCode": "s_…" }` → `{ "booking": { "id": "…", "quantity": 2, "viaShare": true }, "notice": "가상 예매 데이터 · 모의 연동" }`. 공유 링크 경유 예매 수는 홍보 지표(R4.2 · R4.6)로만 센다.
+- 판매율 공시(R4.3) · 정산 보고서(R4.5)의 공개판은 T15 ~ T17 에서 더한다.
+
+### 5.4 체인(STAR Launch, M3) — 구현 · 운영자 전용 초안
+
+백엔드가 체인 게이트웨이(docs/chain-api.md §3)를 부르고 결과를 DB 에 덧붙인다(`chain_ops`). 화면은 게이트웨이를 직접 부르지 않는다. **devnet 시연 · 모의 연동**.
+
+- 쓰기 주소는 **운영자만**. 업무 규칙은 백엔드: 승인 전 발행 409(T11), KYC 완료가 아닌 지갑의 KYC 승인 422, 원화 투자한도 → 토큰 수량 환산. 체인 규칙(화이트리스트 · 동결)은 프로그램이 판정한다 — 비인가 전송도 막지 않고 보내서 **체인이 거부한 결과**를 싣는다.
+- 지갑은 이름으로: `issuer` · `investor-a` · `investor-b` · `investor-x`(chain-api.md §1.1).
+- 응답 시간: 게이트웨이 착지 확인까지 수십 초 걸릴 수 있다(시간 제한 150초). 화면은 진행 표시를 둔다.
+- 멱등: 같은 작업을 다시 보내도 체인에 두 번 쓰지 않는다 — 발행은 종목 · 데모 회차마다 한 키(리셋하면 새 mint), 나머지는 "결론 난 횟수 + 1" 회차 키. 끊긴 호출(503)은 같은 요청을 다시 보내면 같은 키로 이어 한다.
+
+체인 결과(`chain`) 꼴 — 모든 쓰기 응답 `{ "event": …, "chain": …, "disclosure": … }`:
+
+```json
+"chain": {
+  "operation": "transfer",
+  "ok": false,
+  "source": "live",
+  "signature": "3qKF…",
+  "explorerUrl": "https://explorer.solana.com/tx/3qKF…?cluster=devnet",
+  "commitment": "confirmed",
+  "slot": 529195984,
+  "mint": "GjWb…",
+  "error": { "layer": "hook", "code": "RECIPIENT_NOT_WHITELISTED", "message": "받는 지갑이 화이트리스트에 없습니다 …", "customCode": 6001, "hookLog": "BUSTAR_HOOK_REJECT …" },
+  "repeated": false,
+  "requestKey": "bustar.transfer.GjWb….issuer.investor-x.10.1",
+  "notice": "",
+  "detail": { "transfer": { "…": "게이트웨이 꼴 그대로" }, "before": { "…": "" }, "after": { "…": "" } }
+}
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `ok` | 체인에서 성공. **`false` 여도 HTTP 200** — 체인이 거부한 것도 결과다(거부 서명 · 사유가 남는다) |
+| `source` | `live`(이번에 devnet 에 씀) · `replay`(대체 기록 — 화면에 "사전 실행" 배지, `notice` · `recordedAt` 있음) |
+| `error.layer` | `token-2022`(동결 등) · `hook`(Transfer Hook 화이트리스트) · `associated-token` · `system` · `runtime` · `gateway` · `rpc` — 화면은 "거부 두 층"을 이것으로 가른다(chain-api.md §3.3) |
+| `error.preflight` | `true` 면 착지 전 시뮬레이션에서 거부(서명 없음) |
+| `detail` | 게이트웨이 응답의 `security` · `kyc` · `tokenAccount` · `transfer` · `before` · `after` 그대로 |
+
+#### `POST /api/v1/events/{id}/issue` — 운영자: 발행(S7, 승인 → 발행)
+
+본문(선택): `{ "replayScene": "security-create" }` — 데모 모드에서 라이브가 막혔을 때만 대체 기록을 쓴다(장면 이름은 chain-api.md §3.8).
+
+- 승인 전 → 409 `STATE_CONFLICT`(게이트웨이를 부르지 않는다). 공급량 · 메타데이터는 승인된 값(4만 주, decimals 0, 1 token = 1주 = 10,000원).
+- 성공하면 상태 → 발행(`issued`), `chain.mint` 가 그 종목의 mint.
+
+#### `POST /api/v1/events/{id}/chain/kyc` — 운영자: KYC 승인(화이트리스트 + 동결 해제) · 철회
+
+```json
+{ "wallet": "investor-a", "action": "approve", "limitWon": 5000000 }
+{ "wallet": "investor-a", "action": "revoke", "freeze": true }
+```
+
+- 발행 전 → 409. `investor-x`(비인가)를 `approve` → 422(게이트웨이를 부르지 않는다). `limitWon`(원화 투자한도, 없거나 0 = 한도 없음) → 토큰 수량(1주 단위 버림)으로 바꿔 넘긴다.
+
+#### `POST /api/v1/events/{id}/chain/token-accounts` — 운영자: 토큰 계정 열기
+
+`{ "wallet": "investor-x", "thaw": true }` — "동결은 풀렸지만 화이트리스트 밖" 장면 준비용(이러면 X 로 보낸 전송은 Hook 이 거부, `layer: hook`). `thaw: false` 로 두면 Token-2022 동결 거부(`layer: token-2022`).
+
+#### `POST /api/v1/events/{id}/chain/transfers` — 운영자: 전송
+
+```json
+{ "from": "issuer", "to": "investor-x", "amount": 10, "replayScene": "" }
+```
+
+- `amount` 는 토큰 수(= 주), 1 ~ 모집 주수. `replayScene`(선택, 데모 모드): `transfer-authorized` · `transfer-unauthorized` · `transfer-frozen` · `transfer-sender-not-whitelisted`.
+
+#### `GET /api/v1/events/{id}/chain?page=1&pageSize=20` — 콘솔 역할: mint · 호출 기록(최근 것부터)
+
+```json
+{
+  "event": { "…": "" }, "cluster": "devnet",
+  "mint": { "address": "…", "explorerUrl": "https://explorer.solana.com/address/…?cluster=devnet", "signature": "…", "source": "live", "createdAt": "…" },
+  "items": [ { "id": "…", "operation": "transfer", "ok": false, "source": "live", "httpStatus": 200, "mint": "…", "wallet": "investor-x",
+               "signature": "…", "explorerUrl": "…", "commitment": "confirmed", "slot": 0, "error": { "layer": "hook", "code": "…", "message": "…" },
+               "repeated": false, "requestKey": "…", "attempts": 1, "createdAt": "…" } ],
+  "page": 1, "pageSize": 20, "total": 5, "disclosure": { "…": "" }
+}
+```
+
+`mint` 는 발행 전 `null`. 데모 리셋 뒤에는 기록이 종목에서 떨어져 나가 빈 목록이 된다(devnet 에는 남음).
+
+#### `GET /api/v1/admin/chain/status` — 운영자: 게이트웨이 연결 확인
+
+`{ "configured": true, "reachable": true, "health": { … }, "statusHttp": 200, "status": { … } }` — `health` · `status` 는 게이트웨이 `/v1/health` · `/v1/status` 응답 그대로(지갑 공개키 · 잔액 · Hook 프로그램 · RPC 호스트 — 공개 정보).
+
+- 분배 · 소각(T12)은 게이트웨이 주소가 생기면 이 절에 더한다.
+
+## 6. STAR Agent (LLM) — 기반 · T07 · T08 구현
 
 ### 6.1 공통
 
 - 모델: `claude-sonnet-5-5`(D-20 "최신 Claude 하나로 시작" — 2026-12-04 Anthropic 모델 개요에서 확인, 속도 · 지능 균형). 바꾸면 이 줄과 health `ai.model` 이 바뀐다.
 - **LLM 을 부를 수 있는 주소는 로그인 + 발행사 · 운영자 역할만**(K16). 그 앞에 IP 당 분당 30회 제한. `GET` 주소는 LLM 을 부르지 않는다(캐시만 읽는다).
 - 같은 입력이면 **캐시**(DB)를 준다 — 다시 부르지 않는다. 같은 입력이 동시에 오면 한 번만 부르고 나머지는 그 결과를 받는다. 캐시는 데모 리셋에도 남는다.
-- 실패하면 한 번 다시 부르고, 그래도 안 되면 규칙 기반 **대체 응답**(200). 하루 상한을 넘으면 부르지 않고 429 `AI_LIMIT_REACHED` + `details.fallback`(대체 응답).
-- 하루 상한(KST 0시 기준, 실제 Anthropic 호출 수 — 재시도 포함): 계정당 `BUSTAR_AI_USER_DAILY_LIMIT`(기본 **20**) · 전체 `BUSTAR_AI_GLOBAL_DAILY_LIMIT`(기본 **50**). 캐시 적중은 세지 않는다. 숫자는 사용자가 정하면 바꾼다(D-20).
+- 실패하면 한 번 다시 부르고, 그래도 안 되면 규칙 기반 **대체 응답**(200).
+- **하루 상한 없음(D-20)**: `BUSTAR_AI_USER_DAILY_LIMIT` · `BUSTAR_AI_GLOBAL_DAILY_LIMIT` 의 기본은 **0 = 상한 없음**(개발 · 데모 서버 모두 0). 숫자를 넣으면 다시 걸린다 — 그때는 KST 0시 기준 실제 Anthropic 호출 수(재시도 포함, 캐시 적중 제외)로 세고, 넘으면 부르지 않고 429 `AI_LIMIT_REACHED` + `details.fallback`(대체 응답). 화면은 429 처리를 그대로 두면 된다.
+- 남는 보호: 같은 입력 캐시, 로그인 + 역할, IP 당 분당 30회(§1.8).
 - 캐시 전용 모드(`BUSTAR_AI_CACHE_ONLY=1`, 데모 당일 고정용): 캐시가 없으면 부르지 않고 대체 응답.
 - 점수 · 금액 · 비율은 LLM 이 만들지 않는다(룰 엔진만). LLM 은 문장만 쓴다.
 
@@ -592,13 +830,13 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 칸 | 뜻 |
 |---|---|
 | `source` | `live`(이번에 Claude 를 불렀다) · `cache`(같은 입력의 이전 응답) · `fallback`(규칙 기반 대체 응답). 화면은 `cache` · `fallback` 에 배지를 단다(R0.5) |
-| `fallbackReason` | `fallback` 일 때만: `unconfigured`(키 없음) · `cache_only` · `limit_user` · `limit_global` · `timeout` · `upstream_error` · `invalid_output` · `refusal` |
+| `fallbackReason` | `fallback` 일 때만: `unconfigured`(키 없음) · `cache_only` · `limit_user` · `limit_global` · `timeout` · `upstream_error` · `invalid_output` · `refusal` · `not_generated`(GET 주소 — 아직 만든 적 없음) |
 | `model` | 쓴 모델. `fallback` 이면 `"rules"` |
 | `generatedAt` | 이 내용이 만들어진 때(캐시면 처음 만든 때) |
 | `latencyMs` | 이번 요청의 서버 처리 시간(캐시 ≈ 0) |
 | `usage` | 토큰 수 — `live`: 이번 호출(재시도 포함), `cache`: 처음 만든 호출, `fallback`: 0 |
 
-- 응답 머리 `Cache-Control: no-store`. 시간 제한: 시도 한 번 40초, 재시도 포함 75초(그 뒤 대체 응답).
+- 응답 머리 `Cache-Control: no-store`. 시간 제한: 시도 한 번 40초(신고서 초안은 60초), 재시도 포함 75초(그 뒤 대체 응답).
 
 ### 6.2 `POST /api/v1/admin/ai/probe` — STAR Agent 연결 확인, 운영자만
 
@@ -621,16 +859,16 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 {
   "day": "2026-12-04", "dayStartsAt": "2026-12-03T15:00:00Z", "resetAt": "2026-12-04T15:00:00Z",
   "configured": true, "model": "claude-sonnet-5-5", "cacheOnly": false,
-  "limits": { "userDaily": 20, "globalDaily": 50 },
+  "limits": { "userDaily": 0, "globalDaily": 0 },
   "totals": { "requests": 2, "attempts": 1, "live": 1, "cache": 1, "fallback": 0, "inputTokens": 914, "outputTokens": 134 },
   "byUser": [ { "userId": "…", "username": "operator", "requests": 2, "attempts": 1, "live": 1, "cache": 1, "fallback": 0, "inputTokens": 914, "outputTokens": 134 } ],
   "cacheEntries": 1
 }
 ```
 
-`attempts` = 실제 Anthropic 호출 수(상한은 이것으로 센다). `requests` = STAR Agent 요청 수(캐시 · 대체 포함).
+`attempts` = 실제 Anthropic 호출 수(상한을 걸면 이것으로 센다). `requests` = STAR Agent 요청 수(캐시 · 대체 포함). `limits` 의 0 = 상한 없음(D-20).
 
-### 6.4 (초안 · T07, 12-07) 지표별 근거 문장 — 아직 없음, 꼴이 바뀔 수 있다
+### 6.4 지표별 근거 문장(T07) — 구현
 
 #### `POST /api/v1/events/{id}/score/evidence` — 발행사 · 운영자 (LLM 을 부를 수 있다)
 
@@ -639,13 +877,13 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 ```json
 {
   "event": { "…": "§4.8 event" },
-  "runId": "…", "inputVersion": 1, "total": 72,
+  "runId": "…", "kind": "base", "inputVersion": 1, "total": 72,
   "indicators": [
     {
       "key": "cashFlowStability", "name": "현금흐름 안정성", "score": 6, "max": 15,
       "sentences": [
         { "text": "전년 동급 행사 판매율 85.0% 실적이 기본 판매율 가정의 근거입니다.",
-          "sources": [ { "field": "prevYearSellThroughBp", "label": "전년 동급 행사 판매율" } ] }
+          "sources": [ { "field": "prevYearSellThroughBp", "label": "전년 동급 행사 판매율" } ], "origin": "llm" }
       ]
     }
   ],
@@ -656,25 +894,42 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 
 - `indicators` 는 10개, 순서는 catalog 와 같다. `score` · `max` · `total` 은 채점 기록 그대로 — **점수는 바뀌지 않는다**.
 - 문장 안 숫자는 입력 · 채점 기록에 있는 값만 허용한다(서버가 검사해 맞지 않는 문장은 버린다). `sources[].field` 는 §4.1 칸 이름.
-- 대체 응답: 채점 항목의 `label` + `detail` 로 만든 규칙 문장.
+- 대체 응답: 채점 항목의 `label` + `detail` 로 만든 규칙 문장(감점이 큰 항목 1~2개).
+- `sentences[].origin`: `llm` · `rules`. LLM 이 쓴 문장이 검사에 걸려 다 버려진 지표는 규칙 문장으로 채운다(그래서 `agent.source: live` 여도 `origin: rules` 문장이 섞일 수 있다). 지표마다 문장 1~3개, 빈 지표는 없다.
+- 채점 뒤 입력이 바뀌었으면 입력값은 LLM 에 주지 않고 채점 항목만 근거로 쓴다. 채점 기록이 없으면 404 `SCORE_NOT_FOUND`.
 
 #### `GET /api/v1/events/{id}/score/evidence?runId=` — 콘솔 역할 (LLM 을 부르지 않는다)
 
 캐시에 있으면 그것(`source: "cache"`), 없으면 규칙 문장(`source: "fallback"`, `fallbackReason: "not_generated"`).
 
-### 6.5 (초안 · T08, 12-07) 증권신고서 목차 · 누락 점검 — 아직 없음, 꼴이 바뀔 수 있다
+### 6.5 증권신고서 목차 · 누락 점검(T08) — 구현
 
 - 상태: 구조 설계(`structured`) 뒤. 행동 `draft_filing`(구조 설계 · 신고서 작성 → 신고서 작성).
 - **상태 · 점검 결과는 규칙(서버)이 정하고 LLM 은 문단만 쓴다.** 원금 손실 시작 판매율(37.5%)은 저장된 M1 채점 · 시뮬 결과에서 읽는다(R1.6).
 - **S3 기재 사항(`facts`)은 점수 입력이 아니다**(§4.11 규칙): 신고서 판에만 저장되고 점검표에만 반영된다. 점수는 구조 설계 때의 78 그대로.
+- 수치 근거는 **구조 설계 확정 채점 기록**(`kind: structured`, 지금 입력 판). 없으면 초안은 409 `STATE_CONFLICT`.
 
 #### `GET /api/v1/events/{id}/filing/checks` — 콘솔 역할 (규칙만, LLM 없음)
 
-필수 기재 점검표만 준다(아래 `filing.checks` 와 같은 꼴).
+필수 기재 점검표 + 목차 상태(문단 없음). 근거는 구조 설계 확정 기록(없으면 마지막 채점 기록), 기재 사항은 마지막 신고서 판.
+
+```json
+{
+  "event": { "…": "" },
+  "basis": { "runId": "…", "kind": "structured", "inputVersion": 2, "stale": false },
+  "facts": { "conflictDisclosed": null },
+  "checks": [ { "…": "아래 filing.checks" } ],
+  "sections": [ { "…": "아래 filing.sections — paragraphs 는 빈 배열, origin \"\"" } ],
+  "summary": { "…": "아래 filing.summary" },
+  "disclosure": { "…": "" }
+}
+```
+
+`basis.stale: true` = 근거 기록이 지금 입력 판과 다름(구조 설계 다시 필요). 채점 기록이 없으면 404 `SCORE_NOT_FOUND`.
 
 #### `POST /api/v1/events/{id}/filing/draft` — 발행사 · 운영자 (LLM 을 부를 수 있다)
 
-목차 8개 + 항목별 초안 문단(LLM) + 점검표(규칙)를 만들어 **새 판으로 기록**한다(덧붙이기, 고치지 않음). 상태 → 신고서 작성. 본문(선택):
+목차 8개 + 항목별 초안 문단(LLM) + 점검표(규칙)를 만들어 **새 판으로 기록**한다(덧붙이기, 고치지 않음). 상태 → 신고서 작성. 승인 뒤 · 구조 설계 전에는 409(LLM 을 부르기 전에 막는다). 본문(선택) — 빠진 칸은 **이전 판의 값을 이어받는다**:
 
 ```json
 { "facts": { "conflictDisclosed": true } }
@@ -686,19 +941,20 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 {
   "event": { "…": "§4.8 event" },
   "filing": {
-    "version": 2, "createdAt": "…", "createdBy": "…",
+    "version": 2, "scoreRunId": "…", "createdAt": "…", "createdBy": "…",
     "facts": { "conflictDisclosed": false },
     "sections": [
       { "key": "summaryRisk", "no": 1, "title": "요약정보 · 핵심투자위험", "status": { "code": "done", "label": "작성완료" },
-        "paragraphs": ["…"], "sources": [ { "field": "baseSellThroughBp", "label": "기본 판매율 가정" } ] },
+        "paragraphs": ["이 증권은 원금이 보장되지 않는 … 판매율 37.5% 미만이면 투자자 원금 손실이 시작됩니다(손익분기 판매율 65.3%). …", "…"],
+        "sources": [ { "field": "baseSellThroughBp", "label": "기본 판매율 가정" } ], "origin": "llm" },
       { "key": "conflictSubordination", "no": 7, "title": "이해상충 · 발행인 후순위 투자", "status": { "code": "missing", "label": "누락" },
-        "paragraphs": [], "sources": [] }
+        "paragraphs": [], "sources": [ { "field": "conflictDisclosed", "label": "이해상충 · 발행인 후순위 투자 기재" } ], "origin": "none" }
     ],
     "checks": [
       { "key": "conflictDisclosure", "label": "이해상충 · 발행인 후순위 투자 기재", "ok": false, "severity": "required",
-        "message": "발행인 후순위 자기투자와 이해상충 내용을 기재해야 합니다.", "fix": { "field": "facts.conflictDisclosed" } }
+        "message": "발행인 후순위 자기투자와 이해상충 내용을 기재해야 합니다.", "section": "conflictSubordination", "fix": { "field": "facts.conflictDisclosed" } }
     ],
-    "summary": { "sections": 8, "done": 5, "check": 1, "evidence": 1, "missing": 1 }
+    "summary": { "sections": 8, "done": 5, "check": 1, "evidence": 1, "missing": 1, "failedChecks": 1 }
   },
   "agent": { "…": "§6.1" },
   "disclosure": { "…": "§1.6" }
@@ -707,7 +963,10 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 
 - 목차 `key`(concept.md §3.2 순서): `summaryRisk`(요약정보 · 핵심투자위험) · `offering`(모집 또는 매출에 관한 사항) · `businessDistribution`(공동사업의 내용 · 수익 배분 순서) · `investmentRisk`(투자위험 — 판매 부진 · 우천 · 출연 취소) · `businessReality`(사업 실재성 — 대관 · 출연 계약) · `custody`(청약금 · 매출금 제3자 보관) · `conflictSubordination`(이해상충 · 발행인 후순위 투자) · `disclosureSettlement`(수시공시 사유 · 정산 · 청산 절차).
 - `status.code`: `done`(작성완료) · `check`(확인필요) · `evidence`(근거첨부) · `missing`(누락) — R2.1.
-- WAVE-27 은 `conflictDisclosure` 하나가 걸린다(`missing`). `facts.conflictDisclosed: true` 로 다시 만들면 풀린다(R2.2).
+- WAVE-27 은 `conflictDisclosure` 하나가 걸린다(`missing`). `facts.conflictDisclosed: true` 로 다시 만들면 풀린다(R2.2) → `done 6 · check 1 · evidence 1 · missing 0 · failedChecks 0`.
+- 필수 점검 7개(`checks[].key`): `conflictDisclosure` · `lossStartStated` · `thirdPartyCustody` · `contractReality` · `perksSeparated` · `referralTicketOnly` · `settlementProcedure`. `section` = 그 점검이 걸린 목차 key. `fix` 는 실패일 때만(아니면 `null`).
+- `summaryRisk` 의 **첫 문단은 늘 규칙 문장**(원금 비보장 · 손실 시작 37.5% · 손익분기 65.3% · 후순위 2억 — 저장된 M1 값). 나머지 문단은 `origin` 대로: `llm` · `rules`(대체 또는 검사에 걸려 바꾼 것) · `none`(누락 항목 — 문단 없음).
+- LLM 문단의 숫자는 입력 · M1 값에 있는 것만 허용(아니면 규칙 문단으로 바뀐다). `facts` 가 같으면 같은 입력이라 캐시를 준다.
 
 #### `GET /api/v1/events/{id}/filing?version=` — 콘솔 역할 (LLM 없음)
 
@@ -717,10 +976,20 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 
 ### `POST /api/v1/admin/demo/reset` — 운영자만, 데모 모드(`BUSTAR_DEMO=1`)에서만(아니면 404)
 
-본문 없음. 모든 종목과 그 전이 · 채점 기록을 지우고 시드(WAVE-27 `registered`, YEONGDO-27 `scored` 70점)로 되돌린다. 계정 · 세션은 그대로(로그인이 끊기지 않는다). **체인(devnet) 상태는 되돌리지 않는다**(M3 에서 chain-api.md 와 방식을 맞춘다).
+본문(선택): `{ "preset": "default" }` — 없으면 `default`. 모든 종목과 그 전이 · 채점 · 신고서 기록을 지우고 시드로 되돌린다. 계정 · 세션 · STAR Agent 캐시는 그대로(로그인이 끊기지 않는다).
+
+| `preset` | WAVE-27 | YEONGDO-27 |
+|---|---|---|
+| `default` | 등록(`registered`) — 채점 기록 없음 | 채점(`scored`) 70점 |
+| `approved` | **승인**(`approved`) — 채점 72(v1) → 구조 설계 78(v2, 우천 보험 · 협찬 선입금 확정) 기록, 공개 `metrics` 공시(§5.1). 신고서 판은 없음 | 채점 70점 |
+
+- 모르는 `preset` → 422 `VALIDATION_FAILED`.
+- **체인(devnet)은 되돌리지 않는다**: 체인 호출 기록(`chain_ops`)은 남고 종목과의 연결만 끊긴다 → 다음 발행은 새 mint(chain-api.md §3.9).
 
 ```json
-{ "ok": true, "events": ["WAVE-27", "YEONGDO-27"], "chainReset": false, "note": "종목 · 채점 기록을 시드 상태로 되돌렸습니다. 체인(devnet) 상태는 되돌리지 않습니다." }
+{ "ok": true, "preset": "approved", "events": ["WAVE-27", "YEONGDO-27"],
+  "statuses": [ { "code": "approved", "label": "승인" }, { "code": "scored", "label": "채점" } ],
+  "chainReset": false, "note": "… 다음 발행은 새 mint 를 만듭니다." }
 ```
 
 시드 고정 ID:
@@ -748,3 +1017,11 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 2026-12-04 | §2 | **더함** health `ai.model` · `ai.cacheOnly` |
 | 2026-12-04 | §6 | **더함** STAR Agent 공통(`agent` 꼴 · 상한 · 캐시), `POST /admin/ai/probe` · `GET /admin/ai/usage`(운영자). T07 · T08 계약 **초안** |
 | 2026-12-04 | §4.8 · §4.11 | 메모 고침: T07 근거 문장은 채점 응답에 넣지 않고 §6.4 로 따로(채점 응답 꼴은 그대로). 재채점 규칙 한 줄 |
+| 2026-12-05 | §1.4 · §4.2 · §4.4 · §4.6 · §4.12 | **바뀜(K23)** 투자자 역할: `GET /score/catalog` · `/events` · `/events/{id}` → 403 `FORBIDDEN`. `GET /events/{id}/simulation` 은 승인 뒤 종목만(승인 전 403 `NOT_DISCLOSED`). 콘솔 역할은 그대로 |
+| 2026-12-05 | §5.1 | **더함** `PublicEvent.metrics`(D-24): 승인 전 `{disclosed:false, notice, reason}`, 승인 뒤 손익분기 · 손실 시작 · 기본 판매율 · 수익률 · 후순위 · 투자자 몫 · 민감도 4행. 점수 · 등급은 계속 없음(D-25) |
+| 2026-12-05 | §5.2 | **더함(구현)** `POST /events/{id}/ads/submit` · `POST /events/{id}/approve`(Maker/Checker), 409 `FILING_INCOMPLETE` |
+| 2026-12-05 | §5.3 | **더함(초안)** 투자자 M4: `GET /me/wallet` · `POST /me/subscriptions` · `GET /me/subscriptions` · `Subscription` · `booking` · `POST /me/share-links` · `POST /public/bookings` — 아직 없음 |
+| 2026-12-05 | §5.4 | **더함(구현)** 체인: `POST /events/{id}/issue` · `/chain/kyc` · `/chain/token-accounts` · `/chain/transfers`(운영자), `GET /events/{id}/chain`(콘솔), `GET /admin/chain/status`(운영자). `CHAIN_FAILED` · `CHAIN_UNAVAILABLE` |
+| 2026-12-05 | §6.1 · §6.3 | **바뀜(D-20)** 하루 상한 기본 0 = 없음(429 꼴은 그대로, 숫자를 넣으면 다시 걸림). `fallbackReason: not_generated` |
+| 2026-12-05 | §6.4 · §6.5 | **구현** 초안 꼴 그대로 + 더함: `kind`, `sentences[].origin`, `sections[].origin`, `checks[].section`, `summary.failedChecks`, `filing.scoreRunId`, `facts` 이어받기, `GET /filing/checks` 의 `basis` · `sections`. 404 `FILING_NOT_FOUND` |
+| 2026-12-05 | §7 | **더함** 리셋 본문 `{ "preset": "default" \| "approved" }`, 응답 `preset` · `statuses`. 신고서 기록도 지움, 체인 기록은 남음 |

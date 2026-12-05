@@ -68,7 +68,7 @@ function ToastHost() {
   const items = useToasts((s) => s.items);
   const dismiss = useToasts((s) => s.dismiss);
   return (
-    <ToastViewport>
+    <ToastViewport placement="console">
       {items.map((t) => (
         <Toast key={t.id} tone={t.tone} onDismiss={() => dismiss(t.id)}>
           {t.message}

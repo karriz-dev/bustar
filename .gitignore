@@ -3,6 +3,7 @@
 #   지갑 · 프로그램 키쌍   /root/.config/bustar/solana*/  (백업: NAS bustar/wallet-backup-devnet/)
 #   DB URL · JWT · 게이트웨이 토큰   deploy/dev/.env
 #   ANTHROPIC_API_KEY   deploy/dev/ai.env
+#   게이트웨이 전용(토큰 · RPC)   deploy/dev/chain.env
 # 아래는 실수로 저장소 안에 생겼을 때를 막는 그물이다. 예시 파일만 *.example 로 올린다.
 
 # 환경 파일 (.env, .env.local, ai.env, prod.env …)
@@ -15,6 +16,7 @@
 !*.env.example
 deploy/dev/.env
 deploy/dev/ai.env
+deploy/dev/chain.env
 
 # Solana 키 (지갑 · 프로그램 키쌍 · CLI 설정)
 **/*keypair*.json
@@ -45,6 +47,27 @@ service-account*.json
 # ── 공개 저장소에 올리지 않는 자료 (D-08, 2026-12-04 사용자 결정) ─────────
 # 피치덱 원본 사본 · 추출본. 로컬에서만 쓴다.
 docs/source/
+
+# ── 시연 영상 재료 · 결과 (bustar-marketer, 2026-12-05) ─────────────────
+# 녹화 · 내레이션 · 음악 · 렌더 결과는 올리지 않는다(용량, 비밀번호 입력 장면 같은 노출 위험).
+# 올리는 것: video/<작업>/ 의 글(STORYLINES · SPEC · STORYBOARD · 대본 · REVIEW), 구성 HTML, tools/ 스크립트.
+# 결과 사본은 NAS /mnt/nas/bustar/video/<작업>/.
+video/**/assets/
+video/**/out/
+video/**/rec/
+video/**/rec-*/
+video/**/narration/
+video/**/snapshots/
+video/**/.hyperframes/
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.mp3
+*.wav
+*.m4a
+*.aac
+*.flac
 
 # ── 빌드 · 의존성 · 실행 산출물 ───────────────────────────────────────
 node_modules/

@@ -1,0 +1,445 @@
+<!doctype html>
+<!--
+  BUSTAR 시연 영상 — 파이프라인 견본(pilot), 2026-12-05.
+  표지 2초 → 백오피스 ① STAR Score 실제 녹화 11.5초(보강 토글 두 개를 끄면 78 → 72, 저장 안 하는 비교 계산)
+  → 끝 고지 6초. 자막 한 줄 · 커서 · 클릭 고리 · 확대 · 강조 상자 · 꼬리표 · 내레이션 한 문장.
+  녹화의 조작 시각은 rec/pilot/events.json(방송 시작 기준 초) — 여기서는 녹화 시작이 2.0초이므로 +2.0.
+  좌표: 녹화 안의 것(커서 · 고리 · 강조 상자)은 백오피스 화면 좌표(1920×1080 CSS px) 그대로 #cam 안에 두고,
+  #cam 을 줄이고(0.7833) 확대(×2)한다. 색은 design.md 토큰만.
+-->
+<html lang="ko" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face {
+        font-family: "Pretendard";
+        src: url("assets/fonts/PretendardVariable.woff2") format("woff2");
+        font-weight: 45 920;
+        font-style: normal;
+      }
+      @property --od-progress {
+        syntax: "<number>";
+        inherits: false;
+        initial-value: 0;
+      }
+      :root {
+        --bg: #0b0b0d;
+        --surface: #141418;
+        --surface-2: #1b1b21;
+        --line: #2a2a33;
+        --line-strong: #6e6e7a;
+        --fg: #f4f4f6;
+        --fg-body: #c9c9d2;
+        --fg-muted: #9a9aa6;
+        --accent: #fc2088;
+        --accent-fill: #d6136f;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        font-family: "Pretendard", sans-serif;
+        color: var(--fg);
+        word-break: keep-all;
+      }
+
+      /* ---- 표지 · 끝 고지 ---- */
+      .card {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: var(--bg);
+        z-index: 20;
+      }
+      .wordmark {
+        display: flex;
+        align-items: center;
+        gap: 0.18em;
+        font-weight: 800;
+        font-style: italic;
+        letter-spacing: -0.02em;
+        color: var(--fg);
+        line-height: 1;
+      }
+      .wordmark svg {
+        width: 0.86em;
+        height: 0.86em;
+        fill: var(--accent);
+        stroke: var(--accent);
+        stroke-width: 2;
+        stroke-linejoin: round;
+      }
+      #cover-mark {
+        font-size: 128px;
+      }
+      #cover-sub {
+        margin-top: 36px;
+        font-size: 36px;
+        font-weight: 500;
+        color: var(--fg-muted);
+      }
+      #end-mark {
+        font-size: 56px;
+        margin-bottom: 56px;
+      }
+      .end-line {
+        font-size: 36px;
+        font-weight: 500;
+        color: var(--fg-body);
+        line-height: 1.6;
+        text-align: center;
+      }
+      .end-line.lead {
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      /* ---- 녹화 틀 ---- */
+      #frame {
+        position: absolute;
+        left: 208px;
+        top: 76px;
+        width: 1504px;
+        height: 846px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: var(--bg);
+        box-shadow: 0 0 0 1px var(--line);
+        opacity: 0;
+      }
+      #cam {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        transform-origin: 0 0;
+      }
+      #rec {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+      }
+      /* 커서(헤드리스 녹화에는 커서가 찍히지 않아 조작 기록으로 그린다). 화살 끝이 원점. */
+      #cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        opacity: 0;
+        z-index: 6;
+      }
+      #cursor-body {
+        position: absolute;
+        left: -7.5px;
+        top: -4.5px;
+        width: 36px;
+        height: 36px;
+        transform-origin: 7.5px 4.5px;
+      }
+      #cursor-body svg {
+        width: 36px;
+        height: 36px;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+      }
+      #cursor-body path {
+        fill: #f4f4f6;
+        stroke: #0b0b0d;
+        stroke-width: 1.4;
+        stroke-linejoin: round;
+      }
+      .ring {
+        position: absolute;
+        width: 64px;
+        height: 64px;
+        margin: -32px 0 0 -32px;
+        border: 4px solid var(--accent);
+        border-radius: 50%;
+        opacity: 0;
+        z-index: 5;
+      }
+      /* 강조 상자 — registry outline-draw(conic 으로 시계 방향으로 그려지는 테두리)를 이 장면에 합친 것 */
+      #hl {
+        position: absolute;
+        left: 526px;
+        top: 486px;
+        width: 198px;
+        height: 78px;
+        opacity: 0;
+        z-index: 4;
+      }
+      #hl .od-outline {
+        --od-progress: 0;
+        position: absolute;
+        inset: 0;
+        border: 2.5px solid transparent;
+        border-radius: 8px;
+        background: conic-gradient(
+          from -90deg,
+          var(--accent) 0deg calc(var(--od-progress) * 3.6deg),
+          transparent calc(var(--od-progress) * 3.6deg + 0.5deg) 360deg
+        );
+        background-clip: border-box;
+        background-origin: border-box;
+        mask:
+          linear-gradient(#fff 0 0) padding-box,
+          linear-gradient(#fff 0 0) border-box;
+        mask-composite: exclude;
+      }
+
+      /* ---- 꼬리표 · 자막 ---- */
+      #tag {
+        position: absolute;
+        left: 208px;
+        top: 20px;
+        z-index: 8;
+      }
+      #tag-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        height: 44px;
+        padding: 0 18px;
+        border-radius: 22px;
+        background: var(--surface-2);
+        box-shadow: inset 0 0 0 1px var(--line);
+        font-size: 28px;
+        font-weight: 500;
+        color: var(--fg-body);
+        opacity: 0;
+      }
+      #tag-chip i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      #caption {
+        position: absolute;
+        left: 0;
+        top: 952px;
+        width: 1920px;
+        height: 60px;
+        z-index: 9;
+      }
+      #cap-1 {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 42px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--fg);
+        opacity: 0;
+      }
+      #cap-1 b {
+        color: var(--accent);
+        font-weight: 700;
+        margin: 0 0.2em;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="19.5"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- 표지 2초 -->
+      <div
+        id="cover"
+        class="card clip"
+        data-start="0"
+        data-duration="2"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div id="cover-mark" class="wordmark">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
+            /></svg
+          ><span>BUSTAR</span>
+        </div>
+        <div id="cover-sub">STAR Score · 보강 시뮬레이션</div>
+      </div>
+
+      <!-- 녹화 틀: #cam 안의 좌표는 백오피스 화면 좌표(1920×1080) -->
+      <div id="frame">
+        <div id="cam" data-layout-allow-overflow>
+          <video
+            id="rec"
+            class="clip"
+            data-start="2"
+            data-duration="11.5"
+            data-track-index="1"
+            src="assets/rec/pilot-rec.mp4"
+            muted
+            playsinline
+          ></video>
+          <div id="hl"><div class="od-outline" aria-hidden="true"></div></div>
+          <div class="ring" id="ring-1" style="left: 1100px; top: 489px"></div>
+          <div class="ring" id="ring-2" style="left: 1100px; top: 450px"></div>
+          <div id="cursor">
+            <div id="cursor-body">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 꼬리표(장면 시작 때, 녹화 틀 위 왼쪽) -->
+      <div
+        id="tag"
+        class="clip"
+        data-start="2.2"
+        data-duration="11.3"
+        data-track-index="2"
+        data-track-kind="graphics"
+      >
+        <div id="tag-chip"><i></i>실제 화면 · 가상 데이터 · 저장 안 하는 비교 계산</div>
+      </div>
+
+      <!-- 자막 한 줄 -->
+      <div
+        id="caption"
+        class="clip"
+        data-start="4.9"
+        data-duration="8.4"
+        data-track-index="3"
+        data-track-kind="captions"
+      >
+        <div id="cap-1">
+          우천 보험 · 협찬 선입금 확정을 빼면 <b>78점 → 72점</b>
+        </div>
+      </div>
+
+      <!-- 끝 고지 6초 -->
+      <div
+        id="ending"
+        class="card clip"
+        data-start="13.5"
+        data-duration="6"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div id="end-mark" class="wordmark">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
+            /></svg
+          ><span>BUSTAR</span>
+        </div>
+        <div id="end-1" class="end-line lead">Busan Blockchain Hackathon 2026 참가작</div>
+        <div id="end-2" class="end-line">화면의 행사 · 금액 · 점수는 모두 가상 데이터입니다</div>
+        <div id="end-3" class="end-line">Solana devnet 시험망 — 실제 증권 · 실제 자산이 아닙니다</div>
+      </div>
+
+      <!-- 내레이션 한 문장(ElevenLabs eleven_v4 · JaeGyu). 파일은 모노 -16 LUFS — 스테레오로 섞이면 +3 dB 이므로 0.708(-3 dB)로 -16 LUFS 를 맞춘다 -->
+      <audio
+        id="narr"
+        class="clip"
+        data-start="5.0"
+        data-duration="7.44"
+        data-track-index="4"
+        data-volume="0.708"
+        src="assets/audio/narr-pilot.wav"
+      ></audio>
+    </div>
+
+    <script>
+      (function () {
+        const tl = gsap.timeline({ paused: true });
+        const EASE = "power3.out"; // design.md --bx-ease-out(.2,.8,.2,1)에 가까운 곡선
+        const V = 2.0; // 녹화가 시작하는 시각 — 조작 기록 t + V
+
+        // 녹화 틀 기본 배율: 1504 / 1920
+        const S0 = 1504 / 1920;
+        gsap.set("#cam", { scale: S0, x: 0, y: 0 });
+        gsap.set("#cursor", { x: 1500, y: 620 });
+
+        // ---- 표지 ----
+        // 첫 프레임이 썸네일이 되므로 표지 글자는 0초부터 보인다.
+        tl.fromTo("#cover-sub", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.32, ease: EASE }, 0.2);
+        tl.to(["#cover-mark", "#cover-sub"], { opacity: 0, duration: 0.24, ease: "power1.in" }, 1.7);
+
+        // ---- 녹화 틀 ----
+        tl.fromTo("#frame", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: EASE }, V);
+        tl.fromTo("#tag-chip", { opacity: 0, y: -6 }, { opacity: 1, y: 0, duration: 0.2, ease: EASE }, 2.25);
+        tl.to("#tag-chip", { opacity: 0, duration: 0.2 }, 13.25);
+
+        // ---- 커서(rec/pilot/events.json) ----
+        tl.fromTo("#cursor", { opacity: 0 }, { opacity: 1, duration: 0.2 }, V + 0.05);
+        // move 1: 4.290 → 4.660 → (1100, 489) "우천 · 취소 보험 가입", click 4.911
+        tl.fromTo("#cursor", { x: 1500, y: 620 }, { x: 1100, y: 489, duration: 0.37, ease: "power1.inOut", immediateRender: false }, V + 4.29);
+        tl.fromTo("#cursor-body", { scale: 1 }, { scale: 0.85, duration: 0.08, ease: "power1.out" }, V + 4.911);
+        tl.to("#cursor-body", { scale: 1, duration: 0.14, ease: EASE }, V + 4.991);
+        tl.fromTo("#ring-1", { opacity: 0.95, scale: 0.3 }, { opacity: 0, scale: 1, duration: 0.5, ease: EASE }, V + 4.911);
+        // move 2: 6.463 → 6.844 → (1100, 450) "협찬 선입금 확정", click 7.094
+        tl.fromTo("#cursor", { x: 1100, y: 489 }, { x: 1100, y: 450, duration: 0.38, ease: "power1.inOut", immediateRender: false }, V + 6.463);
+        tl.fromTo("#cursor-body", { scale: 1 }, { scale: 0.85, duration: 0.08, ease: "power1.out", immediateRender: false }, V + 7.094);
+        tl.to("#cursor-body", { scale: 1, duration: 0.14, ease: EASE }, V + 7.174);
+        tl.fromTo("#ring-2", { opacity: 0.95, scale: 0.3 }, { opacity: 0, scale: 1, duration: 0.5, ease: EASE }, V + 7.094);
+
+        // ---- 확대: 결과(합계 78 → 72)가 보인 뒤(7.304) 보강 패널로 ×2, 녹화가 끝나기 전에 원래대로 ----
+        const Z = 2.0, CX = 835, CY = 455; // 백오피스 좌표의 확대 중심(보강 시뮬레이션 패널)
+        const FW = 1504, FH = 846;
+        const zoomed = { scale: S0 * Z, x: FW / 2 - CX * S0 * Z, y: FH / 2 - CY * S0 * Z };
+        tl.fromTo("#cam", { scale: S0, x: 0, y: 0 }, { ...zoomed, duration: 0.7, ease: EASE, immediateRender: false }, 9.8);
+        tl.to("#cam", { scale: S0, x: 0, y: 0, duration: 0.65, ease: "power2.inOut" }, 12.55);
+
+        // ---- 강조 상자: 확대가 멈춘 뒤 그려지고, 확대가 풀리기 전에 사라진다 ----
+        tl.set("#hl", { opacity: 1 }, 10.45);
+        tl.fromTo("#hl .od-outline", { "--od-progress": 0 }, { "--od-progress": 100, duration: 0.8, ease: "power2.out", immediateRender: false }, 10.45);
+        tl.to("#hl", { opacity: 0, duration: 0.3, ease: "power2.out" }, 12.15);
+
+        // ---- 자막 한 줄 ----
+        tl.fromTo("#cap-1", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.2, ease: EASE }, 4.95);
+        tl.to("#cap-1", { opacity: 0, duration: 0.2 }, 13.05);
+        tl.set("#cap-1", { visibility: "hidden" }, 13.28);
+
+        // ---- 녹화 틀 닫기 ----
+        tl.to(["#frame", "#cursor"], { opacity: 0, duration: 0.2 }, 13.28);
+
+        // ---- 끝 고지 ----
+        tl.fromTo("#end-mark", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.32, ease: EASE }, 13.6);
+        tl.fromTo(["#end-1", "#end-2", "#end-3"], { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.32, ease: EASE, stagger: 0.12 }, 13.8);
+        tl.to(["#end-mark", "#end-1", "#end-2", "#end-3"], { opacity: 0, duration: 0.4, ease: "power1.in" }, 19.0);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = tl;
+        tl.seek(0);
+      })();
+    </script>
+  </body>
+</html>

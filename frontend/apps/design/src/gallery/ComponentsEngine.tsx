@@ -4,21 +4,48 @@ import {
   Button,
   Card,
   ChainAddress,
+  ChainRejection,
   Checklist,
   ChecklistItem,
   ChecklistSummary,
   DiffBlock,
   DiffLine,
+  describeChainRejection,
   FlagBadge,
   IndicatorBar,
   IndicatorGroup,
   ReconcileSummary,
   ScoreDial,
+  Table,
+  TBody,
+  TD,
+  TH,
+  THead,
+  TR,
   TxSignature,
 } from "@bustar/ui";
 import { useState } from "react";
 import { demoChain, filing } from "../data/wave27";
-import { Demo, Section } from "./Demo";
+import { Demo, Label, Section } from "./Demo";
+
+/** design.md 8.5 표의 줄(갤러리에서 문구를 한눈에 보려고) */
+const rejectionRows: { layer: string; code?: string; side?: "sender" | "recipient" }[] = [
+  { layer: "token-2022", code: "ACCOUNT_FROZEN", side: "recipient" },
+  { layer: "token-2022", code: "INSUFFICIENT_FUNDS" },
+  { layer: "hook", code: "RECIPIENT_NOT_WHITELISTED" },
+  { layer: "hook", code: "SENDER_NOT_WHITELISTED" },
+  { layer: "hook", code: "RECIPIENT_LIMIT_EXCEEDED" },
+  { layer: "hook", code: "SENDER_RESTRICTED" },
+  { layer: "hook", code: "NOT_TRANSFERRING" },
+  { layer: "hook", code: "UNAUTHORIZED" },
+  { layer: "runtime" },
+  { layer: "gateway", code: "UNKNOWN_WALLET" },
+  { layer: "rpc", code: "RPC_UNAVAILABLE" },
+];
+
+const checkText = { pass: "통과", reject: "거부", skipped: "가지 않음" } as const;
+
+const hookLog = "BUSTAR_HOOK_REJECT code=RECIPIENT_NOT_WHITELISTED wallet=DEMoXxxx…Xw01 amount=10";
 
 export function ComponentsEngine() {
   const [selected, setSelected] = useState(6);
@@ -26,18 +53,19 @@ export function ComponentsEngine() {
     <Section
       id="c-engine"
       title="컴포넌트 · STAR Score · STAR Agent · 체인 · 운영"
-      lead="design.md 7.3 · 7.4 · 10. 수치는 docs/concept.md 의 가상 값."
+      lead="design.md 7.3 · 7.4 · 8.5 · 10. 수치는 docs/concept.md 의 가상 값. STAR Score 컴포넌트는 백오피스 전용(D-25)."
     >
       <Demo
         id="c-score"
         title="ScoreDial · IndicatorBar"
-        note="판정은 백엔드 값 · 약한 지표는 경고 막대 + 아이콘"
+        note="백오피스 전용(D-25) · 판정은 백엔드 값 · 약한 지표는 경고 막대 + 아이콘 · 변화는 ↑ / ↓ + 부호"
         code={`<ScoreDial score={72} grade="조건부추진" size="lg"
   breakdown="자산안정성 20/35 · 구조화 28/35 · 실행가능성 24/30"
   comparison={{ label: "보강 시", score: 78 }} />
 <IndicatorGroup title="자산안정성" score={20} max={35}>
   <IndicatorBar label="현금흐름 안정성" score={6} max={15} />
   <IndicatorBar label="신용보강" score={17} max={20} change={2} />
+  <IndicatorBar label="신용보강" score={15} max={20} change={-2} />  // ↓−2 · 낭독기 "보강 비교로 2점 내림"
 </IndicatorGroup>`}
       >
         <div className="grid gap-6 lg:grid-cols-2">
@@ -73,6 +101,9 @@ export function ComponentsEngine() {
               <IndicatorBar label="신용보강" score={17} max={20} change={2} />
               <IndicatorBar label="구조 적합성" score={9} max={10} />
               <IndicatorBar label="만기 · 상환" score={4} max={5} />
+            </IndicatorGroup>
+            <IndicatorGroup title="구조화 (후순위 해제 비교)" score={26} max={35} className="mt-3">
+              <IndicatorBar label="신용보강" score={13} max={20} change={-2} />
             </IndicatorGroup>
           </div>
         </div>
@@ -152,36 +183,84 @@ export function ComponentsEngine() {
       <Demo
         id="c-tx"
         title="TxSignature · ChainAddress"
-        note="실패도 서명 · 탐색기 · 사유를 남긴다. 아래 서명은 예시(실제 트랜잭션 아님)"
-        code={`<TxSignature label="비인가 지갑 전송" status="failed" signature={sig}
-  explorerUrl={url} reason="Transfer Hook 거부 — 받는 지갑이 KYC 화이트리스트에 없음" />
-<ChainAddress label="내 지갑" address={addr} explorerUrl={url} network="devnet" />`}
+        note="실패도 서명 · 탐색기 · 사유를 남긴다. 거부는 두 겹(rejection), 사전 실행은 source='replay'. 서명은 예시(실제 트랜잭션 아님)"
+        code={`// 게이트웨이 응답 → 칸 하나 (ok · signature · explorerUrl · error · source)
+<TxSignature label="인가 지갑 전송 (발행인 → 투자자 A)" status="success"
+  signature={res.signature} explorerUrl={res.explorerUrl} time="2026.12.15 14:02" />
+
+<TxSignature label="비인가 지갑 전송 (발행인 → X)" status="failed"
+  signature={res.signature} explorerUrl={res.explorerUrl}
+  rejection={{ layer: res.error.layer, code: res.error.code, log: res.error.hookLog }} />
+
+<TxSignature label="KYC 전 지갑 전송 (발행인 → 투자자 B)" status="failed" …
+  rejection={{ layer: "token-2022", code: "ACCOUNT_FROZEN",
+               side: res.error.frozen.recipient ? "recipient" : "sender",
+               log: res.error.reason }} />
+
+// 대체 기록 — 결과는 그대로, "사전 실행" 배지 + 안내 줄 + 기록 시각
+<TxSignature … source="replay" time={res.recordedAt} />`}
+        wide
       >
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           <TxSignature
-            label="인가 지갑 전송 (투자자 A → B)"
+            label="인가 지갑 전송 (발행인 → 투자자 A)"
             status="success"
             signature={demoChain.sigOk}
             explorerUrl={demoChain.explorer}
             time="2026.12.15 14:02"
           />
           <TxSignature
-            label="비인가 지갑 전송 (A → X)"
+            label="비인가 지갑 전송 (발행인 → X)"
             status="failed"
             signature={demoChain.sigFail}
             explorerUrl={demoChain.explorer}
-            reason="Transfer Hook 거부 — 받는 지갑이 KYC 화이트리스트에 없음"
+            rejection={{ layer: "hook", code: "RECIPIENT_NOT_WHITELISTED", log: hookLog }}
             time="2026.12.15 14:03"
+          />
+          <TxSignature
+            label="KYC 전 지갑 전송 (발행인 → 투자자 B)"
+            status="failed"
+            signature={demoChain.sigFail}
+            explorerUrl={demoChain.explorer}
+            rejection={{
+              layer: "token-2022",
+              code: "ACCOUNT_FROZEN",
+              side: "recipient",
+              log: "Program log: Error: Account is frozen",
+            }}
+            time="2026.12.15 14:04"
+          />
+          <TxSignature
+            label="비인가 지갑 전송 (발행인 → X)"
+            status="failed"
+            source="replay"
+            signature={demoChain.sigFail}
+            explorerUrl={demoChain.explorer}
+            rejection={{ layer: "hook", code: "RECIPIENT_NOT_WHITELISTED", log: hookLog }}
+            time="2026.12.13 21:40"
+          />
+          <TxSignature
+            label="종목 mint 발행"
+            status="success"
+            source="replay"
+            signature={demoChain.sigOk}
+            explorerUrl={demoChain.explorer}
+            time="2026.12.13 21:38"
+          />
+          <TxSignature
+            label="인가 지갑 전송 (발행인 → 투자자 A)"
+            status="failed"
+            rejection={{ layer: "rpc", code: "RPC_UNAVAILABLE" }}
           />
           <TxSignature label="분배" status="pending" />
           <TxSignature
-            label="소각"
+            label="소각 (이전 꼴 — substituted)"
             status="substituted"
             signature={demoChain.sigOk}
             explorerUrl={demoChain.explorer}
             time="2026.12.13 21:40"
           />
-          <Card tone="inset" className="md:col-span-2">
+          <Card tone="inset" className="flex items-center">
             <ChainAddress
               label="내 지갑"
               address={demoChain.wallet}
@@ -189,6 +268,72 @@ export function ComponentsEngine() {
               network="devnet"
             />
           </Card>
+        </div>
+      </Demo>
+
+      <Demo
+        id="c-reject"
+        title="ChainRejection (거부 두 겹)"
+        note="① Token-2022(계정 잠김) → ② Transfer Hook(허가 목록). 문구 정본은 design.md 8.5"
+        code={`<ChainRejection layer="hook" code="RECIPIENT_NOT_WHITELISTED" log={error.hookLog} />
+<ChainRejection layer="token-2022" code="ACCOUNT_FROZEN" side="recipient" />
+
+// 토스트 · 표에서 같은 문구가 필요할 때
+const { title, detail, checks } = describeChainRejection(error.layer, error.code);`}
+        wide
+      >
+        <div className="flex flex-col gap-6">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-md border border-danger bg-surface-2 p-3.5">
+              <Label>layer="hook" — 데모 중심 장면(S9)</Label>
+              <ChainRejection layer="hook" code="RECIPIENT_NOT_WHITELISTED" log={hookLog} />
+            </div>
+            <div className="rounded-md border border-danger bg-surface-2 p-3.5">
+              <Label>layer="token-2022" — KYC 전(동결) · Hook 까지 가지 않음</Label>
+              <ChainRejection
+                layer="token-2022"
+                code="ACCOUNT_FROZEN"
+                side="recipient"
+                log="Program log: Error: Account is frozen"
+              />
+            </div>
+          </div>
+          <Table
+            caption="체인 거부 문구 (describeChainRejection — design.md 8.5)"
+            density="compact"
+          >
+            <THead>
+              <TR>
+                <TH>layer</TH>
+                <TH>code</TH>
+                <TH>제목</TH>
+                <TH>설명</TH>
+                <TH>① Token-2022</TH>
+                <TH>② Hook</TH>
+              </TR>
+            </THead>
+            <TBody>
+              {rejectionRows.map((r) => {
+                const t = describeChainRejection(r.layer, r.code, r.side);
+                return (
+                  <TR key={`${r.layer}-${r.code ?? ""}`}>
+                    <TD>
+                      <code className="font-mono text-xs">{r.layer}</code>
+                    </TD>
+                    <TD>
+                      <code className="font-mono text-xs">{r.code ?? "(없음)"}</code>
+                    </TD>
+                    <TD>
+                      <span className="font-semibold text-fg">{t.title}</span>
+                    </TD>
+                    <TD>{t.detail}</TD>
+                    <TD>{t.checks ? checkText[t.checks.token] : "검사 밖"}</TD>
+                    <TD>{t.checks ? checkText[t.checks.hook] : "검사 밖"}</TD>
+                  </TR>
+                );
+              })}
+            </TBody>
+          </Table>
         </div>
       </Demo>
 

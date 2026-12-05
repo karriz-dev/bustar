@@ -1,37 +1,109 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 
+	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
 
 // publicEventDTO 는 로그인 없이 읽는 종목 꼴이다(투자자 웹뷰 · 공유 링크).
 // 인증된 Event(§4.3)에서 내부 칸을 뺀 허용 목록이다 — 칸을 더할 때는 여기에 하나씩 적는다(api.md §5.1).
-// 뺀 칸: input(채점 입력 — 협상 중 상태 · 내부 판단), latestScore(내부 심사 점수 · 판정),
+// 뺀 칸: input(채점 입력 — 협상 중 상태 · 내부 판단), latestScore(내부 심사 점수 · 판정 — D-25 투자자 앱에 안 보임),
 // allowedActions(콘솔 업무 흐름), inputVersion · isSeed(내부 관리 값).
 type publicEventDTO struct {
-	ID            string      `json:"id"`
-	Code          string      `json:"code"`
-	Name          string      `json:"name"`
-	Scene         string      `json:"scene"`
-	VenueName     string      `json:"venueName"`
-	StartsOn      *string     `json:"startsOn"`
-	EndsOn        *string     `json:"endsOn"`
-	LiquidationOn *string     `json:"liquidationOn"`
-	Summary       string      `json:"summary"`
-	Status        labeled     `json:"status"`
-	Offering      offeringDTO `json:"offering"`
-	Disclosure    Disclosure  `json:"disclosure"`
-	CreatedAt     time.Time   `json:"createdAt"`
-	UpdatedAt     time.Time   `json:"updatedAt"`
+	ID            string           `json:"id"`
+	Code          string           `json:"code"`
+	Name          string           `json:"name"`
+	Scene         string           `json:"scene"`
+	VenueName     string           `json:"venueName"`
+	StartsOn      *string          `json:"startsOn"`
+	EndsOn        *string          `json:"endsOn"`
+	LiquidationOn *string          `json:"liquidationOn"`
+	Summary       string           `json:"summary"`
+	Status        labeled          `json:"status"`
+	Offering      offeringDTO      `json:"offering"`
+	Metrics       publicMetricsDTO `json:"metrics"`
+	Disclosure    Disclosure       `json:"disclosure"`
+	CreatedAt     time.Time        `json:"createdAt"`
+	UpdatedAt     time.Time        `json:"updatedAt"`
 }
 
-func toPublicEventDTO(ev *store.Event) (publicEventDTO, error) {
+// publicMetricsDTO 는 공개 종목의 투자 정보(위험 숫자 · 수익률)다(D-24).
+//
+//   - 승인(⑤) 전: {disclosed:false, notice:"증권신고서와 함께 공시", reason:"before_approval"} 만 — 값 칸은 null 이
+//     아니라 아예 없다.
+//   - 승인 뒤: disclosed:true 와 값. 값은 저장된 M1 채점 기록(구조 설계 확정 판)의 핵심값 그대로이고, 판매율별 행은
+//     그 판의 입력으로 룰 엔진이 계산한다(화면은 다시 계산하지 않는다).
+//   - STAR Score(점수 · 판정 · 지표)는 싣지 않는다(D-25).
+type publicMetricsDTO struct {
+	Disclosed           bool              `json:"disclosed"`
+	Notice              string            `json:"notice"`
+	Reason              string            `json:"reason,omitempty"` // before_approval · not_available (disclosed:false 일 때)
+	AsOf                *time.Time        `json:"asOf,omitempty"`   // 근거 채점 기록 시각
+	BaseSellThrough     *score.Rate       `json:"baseSellThrough,omitempty"`
+	BaseReturn          *score.Rate       `json:"baseReturn,omitempty"`
+	BreakEven           *score.Threshold  `json:"breakEven,omitempty"`
+	LossStart           *score.Threshold  `json:"lossStart,omitempty"`
+	SubordinatedAmount  *int64            `json:"subordinatedAmount,omitempty"`
+	InvestorProfitShare *score.Rate       `json:"investorProfitShare,omitempty"`
+	Sensitivity         []publicSensitive `json:"sensitivity,omitempty"`
+}
+
+// publicSensitive 는 판매율 민감도 한 행이다(덱 05A 표 — 100 · 기본 · 60 · 30%).
+type publicSensitive struct {
+	SellThrough     score.Rate `json:"sellThrough"`
+	TotalRevenue    int64      `json:"totalRevenue"`
+	OperatingProfit int64      `json:"operatingProfit"`
+	InvestorReturn  score.Rate `json:"investorReturn"`
+	Zone            score.Zone `json:"zone"`
+	IsBase          bool       `json:"isBase"`
+}
+
+const (
+	noticeBeforeApproval = "증권신고서와 함께 공시"
+	noticeDisclosed      = "승인된 증권신고서의 값입니다 · 가상 데이터 · 원금 비보장"
+	noticeNotAvailable   = "공시 준비 중"
+)
+
+// publicMetrics 는 종목 상태로 투자 정보를 실을지 정하고(domain), 실으면 저장된 채점 기록에서 값을 읽는다.
+// run 은 그 종목의 마지막 채점 기록(없으면 nil).
+func publicMetrics(ev *store.Event, in score.Input, run *store.ScoreRun) publicMetricsDTO {
+	if !domain.InvestmentInfoDisclosed(domain.Status(ev.Status)) {
+		return publicMetricsDTO{Disclosed: false, Notice: noticeBeforeApproval, Reason: "before_approval"}
+	}
+	na := publicMetricsDTO{Disclosed: false, Notice: noticeNotAvailable, Reason: "not_available"}
+	// 승인 뒤에는 입력이 바뀌지 않는다 — 마지막 기록이 지금 입력 판의 것이어야 한다.
+	if run == nil || run.InputVersion != ev.InputVersion || run.InputHash != store.HashInput(in) {
+		return na
+	}
+	var res score.Result
+	if err := json.Unmarshal(run.Result, &res); err != nil {
+		return na
+	}
+	kf := res.KeyFigures
+	sim := score.Simulate(in, 2500)
+	rows := make([]publicSensitive, 0, len(sim.Sensitivity))
+	for _, r := range sim.Sensitivity {
+		rows = append(rows, publicSensitive{SellThrough: r.SellThrough, TotalRevenue: r.TotalRevenue,
+			OperatingProfit: r.OperatingProfit, InvestorReturn: r.InvestorReturn, Zone: r.Zone,
+			IsBase: r.SellThrough.Bp == in.BaseSellThroughBp})
+	}
+	asOf, sub, share := run.CreatedAt.UTC(), in.SubordinatedAmount, score.RateFromBp(in.InvestorProfitShareBp)
+	return publicMetricsDTO{
+		Disclosed: true, Notice: noticeDisclosed, AsOf: &asOf,
+		BaseSellThrough: &kf.BaseSellThrough, BaseReturn: &kf.BaseReturn, BreakEven: &kf.BreakEven, LossStart: &kf.LossStart,
+		SubordinatedAmount: &sub, InvestorProfitShare: &share, Sensitivity: rows,
+	}
+}
+
+func toPublicEventDTO(ev *store.Event, run *store.ScoreRun) (publicEventDTO, error) {
 	in, err := decodeInput(ev)
 	if err != nil {
 		return publicEventDTO{}, err
@@ -41,8 +113,27 @@ func toPublicEventDTO(ev *store.Event) (publicEventDTO, error) {
 		StartsOn: dateStr(ev.StartsOn), EndsOn: dateStr(ev.EndsOn), LiquidationOn: dateStr(ev.LiquidationOn),
 		Summary: ev.Summary, Status: statusLabeled(ev.Status),
 		Offering:   offeringDTO{UnitPrice: in.UnitPrice, Units: in.Units, Amount: in.Offering()},
+		Metrics:    publicMetrics(ev, in, run),
 		Disclosure: disclosure, CreatedAt: ev.CreatedAt, UpdatedAt: ev.UpdatedAt,
 	}, nil
+}
+
+// disclosedRuns 는 투자 정보를 싣는 종목만 채점 기록을 한 번에 읽는다(N+1 없음).
+func (s *server) disclosedRuns(c fiber.Ctx, evs []store.Event) (map[string]store.ScoreRun, error) {
+	var ids []string
+	for i := range evs {
+		if domain.InvestmentInfoDisclosed(domain.Status(evs[i].Status)) {
+			ids = append(ids, evs[i].ID)
+		}
+	}
+	return s.Store.LatestScoreRuns(c.Context(), ids)
+}
+
+func runPtr(m map[string]store.ScoreRun, id string) *store.ScoreRun {
+	if r, ok := m[id]; ok {
+		return &r
+	}
+	return nil
 }
 
 // publicCache 는 공개 응답의 캐시 머리다. 상태가 데모 중에 바뀌므로 매번 확인하게 한다.
@@ -59,9 +150,13 @@ func (s *server) publicListEvents(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	runs, err := s.disclosedRuns(c, evs)
+	if err != nil {
+		return err
+	}
 	items := make([]publicEventDTO, 0, len(evs))
 	for i := range evs {
-		d, err := toPublicEventDTO(&evs[i])
+		d, err := toPublicEventDTO(&evs[i], runPtr(runs, evs[i].ID))
 		if err != nil {
 			return err
 		}
@@ -84,7 +179,11 @@ func (s *server) publicGetEvent(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	d, err := toPublicEventDTO(ev)
+	runs, err := s.disclosedRuns(c, []store.Event{*ev})
+	if err != nil {
+		return err
+	}
+	d, err := toPublicEventDTO(ev, runPtr(runs, ev.ID))
 	if err != nil {
 		return err
 	}

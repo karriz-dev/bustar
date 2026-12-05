@@ -21,6 +21,7 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/config"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 	"github.com/karriz-dev/bustar/backend/migrations"
+	"github.com/karriz-dev/bustar/backend/seed"
 )
 
 func main() {
@@ -50,7 +51,7 @@ func main() {
 		}
 		log.Info("migrate", "applied", n)
 		if cfg.Demo {
-			inserted, err := store.SeedDemo(ctx, db, pwHash, false)
+			inserted, err := store.SeedDemo(ctx, db, pwHash, false, seed.PresetDefault)
 			if err != nil {
 				return n, err
 			}

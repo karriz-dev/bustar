@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowUp } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
 
@@ -6,8 +6,10 @@ export interface IndicatorBarProps {
   label: ReactNode;
   score: number;
   max: number;
-  /** 보강 장치로 오른 점수(예: +4) */
+  /** 점수 변화(보강 비교 등). 양수 "↑+4" · 음수 "↓−2" — 방향은 화살표 · 부호 · 낭독기 글자로 */
   change?: number;
+  /** 낭독기가 변화 앞에 읽을 말(기본 "보강 비교로" → "보강 비교로 4점 오름") */
+  changeLabel?: string;
   /** weak: 보강이 필요한 지표. 기본은 score/max 가 weakBelow 미만일 때 */
   tone?: "default" | "weak";
   weakBelow?: number;
@@ -22,6 +24,7 @@ export function IndicatorBar({
   score,
   max,
   change,
+  changeLabel = "보강 비교로",
   tone,
   weakBelow = 0.5,
   note,
@@ -50,11 +53,7 @@ export function IndicatorBar({
             </>
           )}
           {change !== undefined && change !== 0 && (
-            <span className="inline-flex items-center font-bold text-accent-text">
-              <ArrowUp aria-hidden className="size-3" />
-              <span className="sr-only">보강으로 </span>
-              {change > 0 ? `+${change}` : change}
-            </span>
+            <ScoreChange value={change} label={changeLabel} />
           )}
           <span className="font-semibold text-fg">{score}</span>
           <span className="text-fg-muted">/{max}</span>
@@ -62,6 +61,24 @@ export function IndicatorBar({
       </div>
       {note && <p className="m-0 mt-1 pl-31 text-2xs text-fg-muted sm:pl-35">{note}</p>}
     </div>
+  );
+}
+
+/** 점수 변화 — 오름 ↑+4(포인트 글자) · 내림 ↓−2(본문색, 위험색 아님) */
+function ScoreChange({ value, label }: { value: number; label: string }) {
+  const up = value > 0;
+  const abs = Math.abs(value);
+  const Arrow = up ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className={cx("inline-flex items-center font-bold", up ? "text-accent-text" : "text-fg-body")}
+    >
+      <Arrow aria-hidden className="size-3" />
+      <span aria-hidden>{up ? `+${abs}` : `\u2212${abs}`}</span>
+      <span className="sr-only">
+        {label} {abs}점 {up ? "오름" : "내림"},{" "}
+      </span>
+    </span>
   );
 }
 

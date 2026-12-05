@@ -1,0 +1,28 @@
+[package]
+name = "bustar_distribution"
+version = "0.1.0"
+description = "BUSTAR 분배 — 보유자 스냅샷(공급량 전부) → 보유 비율대로 정산액 지급 · 배분 내역 기록"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "bustar_distribution"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+# 판 근거: chain/TOOLCHAIN.md (bustar_hook 과 같은 판)
+anchor-lang = "=1.2.2"
+anchor-spl = { version = "=1.2.2", features = ["token_2022"] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

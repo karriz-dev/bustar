@@ -4,30 +4,94 @@ import {
   ButtonLink,
   Card,
   CardHeader,
+  Checklist,
+  ChecklistItem,
+  ChecklistSummary,
   EmptyState,
   FlagBadge,
   Skeleton,
 } from "@bustar/ui";
-import { FilePlus2, FileText } from "lucide-react";
+import { ArrowRight, FilePlus2 } from "lucide-react";
 import { useState } from "react";
+import { useFiling } from "../../api/queries/agent";
 import type { Event } from "../../api/types";
+import { statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
+import { AgentSourceBadges } from "../agent/AgentSource";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import { ScoreCard } from "./ScoreCard";
 import { SimulationColumn } from "./SimulationColumn";
 import { type BoostSelection, LoadError, StatusBadge, sameSelection, savedSelection } from "./view";
 
-/** 아래 12단: 신고서 초안 요약 자리 — M2(12-07) 계약 전이라 비워 둔다(목업 값을 그리지 않는다) */
-function FilingSummary() {
+const checklistOf = {
+  done: "done",
+  check: "review",
+  evidence: "evidence",
+  missing: "missing",
+} as const;
+
+/** 아래 12단: 신고서 초안 요약(design.md 12.4) — 자세한 화면은 ③ 증권신고서 */
+function FilingSummary({ event }: { event: Event }) {
+  const ready = statusRank(event.status.code) >= statusRank("structured");
+  const filing = useFiling(ready ? event : undefined);
+  const res = filing.data?.data ?? null;
   return (
     <Card className="col-span-12" padding="lg">
-      <CardHeader eyebrow="ENGINE 2 · 서류" title="증권신고서 초안" level={2} />
-      <EmptyState
-        icon={<FileText />}
-        title="신고서 초안은 아직 연결 전입니다"
-        description="STAR Agent 의 목차 · 누락 점검 · 정정 diff 는 M2 계약(12-07)이 나오면 이 자리에 요약됩니다. 원금 손실 시작 판매율은 이 화면의 채점 결과에서 그대로 옮깁니다."
+      <CardHeader
+        eyebrow="ENGINE 2 · 서류"
+        title="증권신고서 초안"
+        level={2}
+        meta={res ? `v${res.filing.version}` : undefined}
+        action={
+          ready && (
+            <ButtonLink href="/issue/filing" size="sm" iconEnd={<ArrowRight />}>
+              ③ 증권신고서 열기
+            </ButtonLink>
+          )
+        }
       />
+      {!ready ? (
+        <p className="m-0 text-sm text-fg-body">
+          구조 설계를 확정하면 STAR Agent 가 목차 8개 초안을 쓰고 필수 기재 누락을 점검합니다. 원금
+          손실 시작 판매율은 이 화면의 채점 결과에서 그대로 옮깁니다.
+        </p>
+      ) : filing.isPending ? (
+        <Skeleton className="h-24" />
+      ) : filing.isError ? (
+        <LoadError what="신고서 요약" error={filing.error} retry={() => filing.refetch()} />
+      ) : !res ? (
+        <p className="m-0 text-sm text-fg-body">
+          아직 신고서 초안이 없습니다. ③ 증권신고서에서 만듭니다.
+          {filing.data?.from === "mock" && " (M2 주소 연결 전 — 목업)"}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {filing.data?.from === "mock" && <FlagBadge kind="mock" label="목업 응답" />}
+            <AgentSourceBadges agent={res.agent} />
+            <ChecklistSummary
+              counts={{
+                done: res.filing.summary.done,
+                review: res.filing.summary.check,
+                evidence: res.filing.summary.evidence,
+                missing: res.filing.summary.missing,
+              }}
+            />
+          </div>
+          <Checklist label="신고서 목차" className="grid grid-cols-2 gap-x-6">
+            {[...res.filing.sections]
+              .sort((a, b) => a.no - b.no)
+              .map((s) => (
+                <ChecklistItem
+                  key={s.key}
+                  label={`${s.no}. ${s.title}`}
+                  status={checklistOf[s.status.code]}
+                />
+              ))}
+          </Checklist>
+        </div>
+      )}
     </Card>
   );
 }
@@ -51,7 +115,7 @@ function ScoreBody({ event }: { event: Event }) {
     <div className="grid grid-cols-12 gap-5">
       <ScoreCard event={event} userRole={role} sel={current} onSelChange={setSel} />
       <SimulationColumn eventId={event.id} comparing={comparing} />
-      <FilingSummary />
+      <FilingSummary event={event} />
     </div>
   );
 }

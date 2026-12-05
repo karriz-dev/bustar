@@ -509,10 +509,14 @@ type simulationResponse struct {
 }
 
 // simulation 은 GET /api/v1/events/:id/simulation?stepBp=100 — 판매율 슬라이더용 일괄 계산.
+// 투자자 역할은 승인(⑤) 뒤 종목만 받는다 — 승인 전 위험 숫자는 투자자에게 숨긴다(D-24, K23).
 func (s *server) simulation(c fiber.Ctx) error {
 	ev, err := s.loadEvent(c)
 	if err != nil {
 		return err
+	}
+	if p := PrincipalFrom(c); p.Role == domain.RoleInvestor && !domain.InvestmentInfoDisclosed(domain.Status(ev.Status)) {
+		return errNotDisclosed
 	}
 	step := fiber.Query[int](c, "stepBp", 100)
 	if step < 10 || step > 2500 {

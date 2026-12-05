@@ -16,13 +16,23 @@ import {
 import { ChevronDown, ChevronUp, Gauge, Lock, Scale } from "lucide-react";
 import { useState } from "react";
 import { ApiError, errorMessage } from "../../api/client";
+import { useEvidence } from "../../api/queries/agent";
 import { useLatestScore, useReinforce, useScoreEvent } from "../../api/queries/events";
-import type { Event, ReinforceResponse, Role, ScoreIndicator, ScoreResult } from "../../api/types";
+import type {
+  Event,
+  EvidenceIndicator,
+  ReinforceResponse,
+  Role,
+  ScoreIndicator,
+  ScoreResult,
+} from "../../api/types";
 import { canDo, roleCan, statusRank } from "../../lib/permissions";
+import { EvidenceBar, EvidenceSentences, evidenceNote } from "./EvidencePanel";
 import { StructureConfirm } from "./StructureConfirm";
 import {
   type BoostSelection,
   breakdownOf,
+  comparisonLabels,
   gradeOf,
   LoadError,
   sameSelection,
@@ -73,11 +83,16 @@ function Indicators({
   result,
   deltas,
   showEvidence,
+  evidence,
+  aiDraft,
 }: {
   result: ScoreResult;
   /** 보강 비교의 지표별 변화(바뀐 지표만) */
   deltas: Map<string, number>;
   showEvidence: boolean;
+  /** T07 근거 문장(지표 key → 문장). 보강 비교 중이면 null — 근거는 저장된 채점 기록 기준이라서 */
+  evidence: Map<string, EvidenceIndicator> | null;
+  aiDraft: boolean;
 }) {
   return (
     <div className="mt-5 flex flex-col gap-2">
@@ -85,6 +100,8 @@ function Indicators({
         <IndicatorGroup key={g.key} title={g.name} score={g.score} max={g.max}>
           {g.indicators.map((it) => {
             const d = deltas.get(it.key) ?? 0;
+            const ev = evidence?.get(it.key);
+            const note = evidenceNote({ indicator: ev, aiDraft });
             return (
               <div key={it.key}>
                 <IndicatorBar
@@ -92,11 +109,16 @@ function Indicators({
                   score={it.score}
                   max={it.max}
                   tone={it.weak ? "weak" : "default"}
-                  // 라이브러리의 change 는 오름(↑)만 그린다 — 내림은 근거 줄에 글자로
-                  {...(d > 0 ? { change: d } : {})}
-                  {...(d < 0 ? { note: `보강 비교로 −${Math.abs(d)}점` } : {})}
+                  // 오름 "↑+4" · 내림 "↓−2"(design.md 7.3) — 값은 서버 보강 비교의 deltas 그대로
+                  {...(d !== 0 ? { change: d } : {})}
+                  {...(note ? { note } : {})}
                 />
-                {showEvidence && <Evidence indicator={it} />}
+                {showEvidence && (
+                  <>
+                    <EvidenceSentences indicator={ev} />
+                    <Evidence indicator={it} />
+                  </>
+                )}
               </div>
             );
           })}
@@ -271,19 +293,33 @@ export function ScoreCard({
   const record = latest.data;
   // 토글을 바꿨으면 그 선택으로 비교(저장 안 함). 이전 선택의 결과는 새 결과가 올 때까지 유지
   const compare = useReinforce(event.id, event.inputVersion, record && changed ? sel : null);
-  // 바꾸지 않았을 때의 "보강 시 78점" — 본문 없이 불러 서버의 덱 기본 보강으로 비교
-  const hint = useReinforce(event.id, event.inputVersion, record && !changed ? "default" : null);
+  const structured = statusRank(event.status.code) >= statusRank("structured");
+  // 바꾸지 않았을 때의 "보강 시 78점" — 본문 없이 불러 서버의 덱 기본 보강으로 비교. 확정 뒤에는 부르지 않는다
+  const hint = useReinforce(
+    event.id,
+    event.inputVersion,
+    record && !changed && !structured ? "default" : null,
+  );
+
+  const evidence = useEvidence(event.id, record);
 
   const stale = Boolean(record?.run.stale || event.latestScore?.stale);
-  const structured = statusRank(event.status.code) >= statusRank("structured");
   const cmp = changed ? compare.data?.comparison : undefined;
 
   // 무엇을 점수판에 그리나: 바꿨으면 비교 결과(after), 아니면 저장된 마지막 채점
   const shown: ScoreResult | undefined = cmp ? cmp.after : record?.result;
   const deltas = new Map(cmp ? cmp.deltas.map((d) => [d.key, d.delta]) : []);
-  const hintCmp = !changed && !stale ? hint.data?.comparison : undefined;
+  // 근거 문장은 저장된 채점 기록 기준 — 보강 비교 중이거나 다른 기록의 근거면 지표 옆에 붙이지 않는다
+  const ev = evidence.data?.data;
+  const evidenceMap =
+    !cmp && ev && record && ev.runId === record.run.id
+      ? new Map(ev.indicators.map((i) => [i.key, i]))
+      : null;
+  // 확정 뒤에는 "보강 시 N점" 힌트를 두지 않는다(확정 구조는 다시 채점하지 않는다)
+  const hintCmp = !changed && !stale && !structured ? hint.data?.comparison : undefined;
+  const labels = comparisonLabels(structured, sel, saved);
   const comparison = cmp
-    ? { label: "보강 전", score: cmp.before.total }
+    ? { label: labels.baseline, score: cmp.before.total }
     : hintCmp && hintCmp.totalDelta !== 0
       ? { label: "보강 시", score: hintCmp.after.total }
       : undefined;
@@ -347,7 +383,7 @@ export function ScoreCard({
           <div className="flex items-start gap-4">
             <ScoreDial
               size="lg"
-              label={cmp ? "보강 비교 점수" : "종합 점수"}
+              label={cmp ? labels.dial : structured ? "종합 점수 · 확정 구조" : "종합 점수"}
               score={shown.total}
               max={shown.max}
               grade={gradeOf(shown.verdict)}
@@ -366,7 +402,24 @@ export function ScoreCard({
               <LoadError what="보강 비교" error={compare.error} retry={() => compare.refetch()} />
             </div>
           )}
-          <Indicators result={shown} deltas={deltas} showEvidence={showEvidence} />
+          <EvidenceBar
+            eventId={event.id}
+            record={record}
+            evidence={ev}
+            from={evidence.data?.from}
+            loading={evidence.isPending}
+            error={evidence.error}
+            retry={() => evidence.refetch()}
+            comparing={Boolean(cmp)}
+            role={role}
+          />
+          <Indicators
+            result={shown}
+            deltas={deltas}
+            showEvidence={showEvidence}
+            evidence={evidenceMap}
+            aiDraft={Boolean(ev && ev.agent.source !== "fallback")}
+          />
           <ReinforcePanel
             event={event}
             userRole={role}

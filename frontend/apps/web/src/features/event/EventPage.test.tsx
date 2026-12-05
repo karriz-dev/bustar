@@ -81,7 +81,7 @@ describe("종목 페이지 — 공개 주소가 아직 없으면 목업(배지�
     expect(screen.getAllByText("원금이 보장되지 않습니다").length).toBeGreaterThan(0);
     expect(screen.getByText("37.5")).toBeTruthy();
     expect(screen.getByText("65.3")).toBeTruthy();
-    expect(screen.getByText("원금 비보장 · 판매율 37.5% 미만이면 원금 손실")).toBeTruthy();
+    expect(screen.getByText("원금 비보장 · 37.5% 미만이면 원금 손실")).toBeTruthy();
   });
 
   it("가상 데이터 · 공유 보상 규칙 · 혜택 별도 표시를 지우지 않는다", async () => {
@@ -101,7 +101,7 @@ describe("종목 페이지 — 공개 주소가 아직 없으면 목업(배지�
 });
 
 describe("종목 페이지 — 실제 공개 응답", () => {
-  it("서버 값만 그린다: 계약에 없는 기준선은 지어내지 않고 '공시 전', 서버 고지 줄은 그대로", async () => {
+  it("metrics 가 없는 옛 응답은 숫자를 지어내지 않고 '증권신고서와 함께 공시', 서버 고지 줄은 그대로", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => json(apiWave27)),
@@ -112,12 +112,13 @@ describe("종목 페이지 — 실제 공개 응답", () => {
     ).toBeTruthy();
     expect(screen.queryByText("목업 응답")).toBeNull();
     expect(screen.queryByText("37.5")).toBeNull();
-    expect(screen.getAllByText("증권신고서와 함께 공시됩니다").length).toBe(2);
+    expect(screen.queryByText("—")).toBeNull();
+    expect(screen.getAllByText("증권신고서와 함께 공시").length).toBe(3);
     expect(
       screen.getByText("공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다."),
     ).toBeTruthy();
-    // 등록 상태 = 모집 전 → 청약하기는 이유와 함께 막힌다
-    expect(screen.getByText("모집이 아직 열리지 않았습니다")).toBeTruthy();
+    // 공시 전 → 청약하기는 design.md 12.2 의 이유와 함께 막힌다
+    expect(screen.getByText("증권신고서 승인 뒤 청약할 수 있습니다")).toBeTruthy();
     expect(screen.getByRole("button", { name: "청약하기" }).hasAttribute("disabled")).toBe(true);
   });
 
@@ -134,5 +135,104 @@ describe("종목 페이지 — 실제 공개 응답", () => {
     renderAt("/events/WAVE-27");
     expect(await screen.findByText("종목을 찾지 못했습니다")).toBeTruthy();
     expect(screen.queryByText("목업 응답")).toBeNull();
+  });
+});
+
+/** D-24 [임시 꼴] — 승인 전 · 뒤 응답(api/types.ts PublicMetrics) */
+const approvedWave27: PublicEvent = {
+  ...apiWave27,
+  status: { code: "approved", label: "승인" },
+  metrics: {
+    disclosed: true,
+    notice: "승인된 증권신고서의 값입니다 · 가상 데이터 · 원금 비보장",
+    breakEven: { exists: true, sellThrough: { bp: 6528, pct: 65.3 }, note: "" },
+    lossStart: { exists: true, sellThrough: { bp: 3750, pct: 37.5 }, note: "" },
+    subordinatedAmount: 200000000,
+  },
+};
+
+describe("종목 페이지 — D-24 승인 전 · 뒤 투자 정보(서버가 정한 공시 여부만 따른다)", () => {
+  it("승인 전: RiskSummary pending — 숫자 · 기준선 없이 안내, 하단 줄 · 청약 막힘 이유(design.md 12.2)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json({
+          ...apiWave27,
+          status: { code: "structured", label: "구조 설계" },
+          metrics: { disclosed: false, notice: "증권신고서와 함께 공시" },
+        }),
+      ),
+    );
+    renderAt("/events/WAVE-27");
+    await screen.findByRole("heading", { name: "광안리 썸머 웨이브 페스티벌 2027" });
+    expect(screen.getAllByText("증권신고서와 함께 공시").length).toBe(3);
+    const risk = document.querySelector('[data-state="pending"]');
+    expect(risk).toBeTruthy();
+    for (const hidden of ["65.3", "37.5", "2억", "+14.2", "수익률"]) {
+      expect(document.body.textContent?.includes(hidden)).toBe(false);
+    }
+    expect(
+      screen.getByText("원금 비보장 · 손실 시작 판매율은 증권신고서와 함께 공시"),
+    ).toBeTruthy();
+    expect(screen.getByText("증권신고서 승인 뒤 청약할 수 있습니다")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "청약하기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("공시라도 값이 빠졌으면 숫자를 지어내지 않고 공시 전처럼", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json({
+          ...approvedWave27,
+          metrics: { ...approvedWave27.metrics, subordinatedAmount: null },
+        }),
+      ),
+    );
+    renderAt("/events/WAVE-27");
+    await screen.findByRole("heading", { name: "광안리 썸머 웨이브 페스티벌 2027" });
+    expect(document.querySelector('[data-state="pending"]')).toBeTruthy();
+    expect(screen.queryByText("65.3")).toBeNull();
+  });
+
+  it("승인 뒤: RiskSummary disclosed — 65.3% · 37.5% 미만 · 후순위 2억, 수익률은 싣지 않는다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(approvedWave27)),
+    );
+    renderAt("/events/WAVE-27");
+    await screen.findByRole("heading", { name: "광안리 썸머 웨이브 페스티벌 2027" });
+    expect(screen.getByText("65.3")).toBeTruthy();
+    expect(screen.getByText("37.5")).toBeTruthy();
+    expect(screen.getByText("% 미만")).toBeTruthy();
+    expect(screen.getByText("2억")).toBeTruthy();
+    expect(screen.getByText("후순위 2억 원 소진 뒤")).toBeTruthy();
+    expect(document.querySelector('[data-state="disclosed"]')).toBeTruthy();
+    expect(screen.queryByText("증권신고서와 함께 공시")).toBeNull();
+    expect(document.body.textContent?.includes("수익률")).toBe(false);
+    expect(
+      screen.getByText("승인된 증권신고서의 값입니다 · 가상 데이터 · 원금 비보장"),
+    ).toBeTruthy();
+    expect(screen.getByText("원금 비보장 · 37.5% 미만이면 원금 손실")).toBeTruthy();
+  });
+});
+
+describe("종목 페이지 — D-25 STAR Score 는 투자자 앱에 보이지 않는다", () => {
+  it("응답에 점수 칸이 섞여 와도 점수 · 판정 · 지표를 그리지 않는다", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json({
+          ...approvedWave27,
+          latestScore: { kind: "structured", total: 78, verdict: "conditional" },
+          score: { total: 72, verdict: { label: "조건부추진" } },
+        }),
+      ),
+    );
+    const { container } = renderAt("/events/WAVE-27");
+    await screen.findByRole("heading", { name: "광안리 썸머 웨이브 페스티벌 2027" });
+    const text = container.textContent ?? "";
+    for (const word of ["STAR Score", "조건부", "적극추진", "구조보완", "점수", "72", "78"]) {
+      expect(text.includes(word)).toBe(false);
+    }
   });
 });

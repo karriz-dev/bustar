@@ -17,6 +17,7 @@ export const wave27 = {
   ticketRate: 81.4,
   breakEven: 65.3,
   lossStart: 37.5,
+  subordinated: 200_000_000,
   sponsor: { confirmed: 200_000_000, target: 200_000_000 },
   disclosure: { date: "07.14", title: "헤드라이너 확정" },
   perks: "선예매 · 굿즈",

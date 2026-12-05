@@ -22,6 +22,8 @@ type Config struct {
 	AnthropicKey   string        // 비밀 — 출력 금지
 	AnthropicModel string
 	ChainURL       string
+	ChainToken     string        // 비밀 — 출력 금지(게이트웨이 내부 토큰, Authorization: Bearer)
+	ChainTimeout   time.Duration // 게이트웨이 HTTP 한 번의 시간 제한(chain-api.md §3.1: 120초 이상)
 	CORSOrigins    []string
 	LoginPerMinute int
 	Version        string
@@ -38,8 +40,8 @@ type Config struct {
 type AIConfig struct {
 	BaseURL      string        // 기본 https://api.anthropic.com (시험에서 바꾼다)
 	Effort       string        // output_config.effort 기본값: low · medium · high
-	UserDaily    int           // 계정당 하루(KST) 실제 호출(재시도 포함) 상한
-	GlobalDaily  int           // 전체 하루(KST) 실제 호출 상한
+	UserDaily    int           // 계정당 하루(KST) 실제 호출(재시도 포함) 상한. 0 = 상한 없음(D-20)
+	GlobalDaily  int           // 전체 하루(KST) 실제 호출 상한. 0 = 상한 없음(D-20)
 	IPPerMinute  int           // AI 주소 IP 당 분당 요청(인증 앞 거름)
 	CallTimeout  time.Duration // 시도 한 번의 시간 제한
 	TotalTimeout time.Duration // 재시도 포함 요청 하나의 시간 제한
@@ -67,6 +69,8 @@ func Load() (Config, error) {
 		AnthropicKey:    strings.TrimSpace(os.Getenv("ANTHROPIC_API_KEY")),
 		AnthropicModel:  env("BUSTAR_AI_MODEL", DefaultModel),
 		ChainURL:        env("BUSTAR_CHAIN_URL", "http://bustar-chain:8090"),
+		ChainToken:      strings.TrimSpace(os.Getenv("BUSTAR_CHAIN_TOKEN")),
+		ChainTimeout:    durationEnv("BUSTAR_CHAIN_TIMEOUT", 150*time.Second),
 		CORSOrigins:     listEnv("BUSTAR_CORS_ORIGINS", []string{"http://localhost:3061", "http://localhost:3062", "https://bustar.carl-lee.dev", "https://bustar-admin.carl-lee.dev"}),
 		LoginPerMinute:  intEnv("BUSTAR_LOGIN_PER_MINUTE", 20),
 		Version:         env("BUSTAR_VERSION", "dev"),
@@ -75,8 +79,8 @@ func Load() (Config, error) {
 		AI: AIConfig{
 			BaseURL:      env("BUSTAR_AI_BASE_URL", "https://api.anthropic.com"),
 			Effort:       env("BUSTAR_AI_EFFORT", "low"),
-			UserDaily:    intEnv("BUSTAR_AI_USER_DAILY_LIMIT", 20),
-			GlobalDaily:  intEnv("BUSTAR_AI_GLOBAL_DAILY_LIMIT", 50),
+			UserDaily:    limitEnv("BUSTAR_AI_USER_DAILY_LIMIT"),
+			GlobalDaily:  limitEnv("BUSTAR_AI_GLOBAL_DAILY_LIMIT"),
 			IPPerMinute:  intEnv("BUSTAR_AI_PER_MINUTE", 30),
 			CallTimeout:  durationEnv("BUSTAR_AI_CALL_TIMEOUT", 40*time.Second),
 			TotalTimeout: durationEnv("BUSTAR_AI_TOTAL_TIMEOUT", 75*time.Second),
@@ -127,7 +131,7 @@ func (c Config) Summary() map[string]any {
 			"userDaily": c.AI.UserDaily, "globalDaily": c.AI.GlobalDaily, "cacheOnly": c.AI.CacheOnly,
 			"callTimeout": c.AI.CallTimeout.String(), "totalTimeout": c.AI.TotalTimeout.String(),
 		},
-		"chainURL":        c.ChainURL,
+		"chain":           map[string]any{"url": c.ChainURL, "configured": c.ChainToken != "", "timeout": c.ChainTimeout.String()},
 		"corsOrigins":     c.CORSOrigins,
 		"loginPerMinute":  c.LoginPerMinute,
 		"publicPerMinute": c.PublicPerMinute,
@@ -159,6 +163,16 @@ func intEnv(k string, def int) int {
 	v, err := strconv.Atoi(strings.TrimSpace(os.Getenv(k)))
 	if err != nil || v <= 0 {
 		return def
+	}
+	return v
+}
+
+// limitEnv 는 하루 상한을 읽는다. 비었거나 0 · 음수 · 숫자가 아니면 0 = 상한 없음(D-20, 2026-12-05 사용자).
+// 다시 걸려면 양수만 넣는다.
+func limitEnv(k string) int {
+	v, err := strconv.Atoi(strings.TrimSpace(os.Getenv(k)))
+	if err != nil || v <= 0 {
+		return 0
 	}
 	return v
 }

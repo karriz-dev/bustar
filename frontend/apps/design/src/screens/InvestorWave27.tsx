@@ -19,6 +19,8 @@ import {
   IconButton,
   Input,
   ProgressBar,
+  type RiskDisclosureState,
+  RiskSummary,
   SceneBadge,
   StatTile,
 } from "@bustar/ui";
@@ -36,8 +38,18 @@ const lossMarkers = [
   { value: wave27.breakEven, label: "손익분기", tone: "warning" as const },
 ];
 
-/** 투자자 앱 · WAVE-27 종목 페이지 — design.md 12.2 의 예시 */
-export function InvestorWave27({ framed = false }: { framed?: boolean }) {
+/**
+ * 투자자 앱 · WAVE-27 종목 페이지 — design.md 12.2 의 예시.
+ * riskState="pending" 은 증권신고서 승인 전(D-24): 위험 숫자 대신 "증권신고서와 함께 공시"
+ */
+export function InvestorWave27({
+  framed = false,
+  riskState = "disclosed",
+}: {
+  framed?: boolean;
+  riskState?: RiskDisclosureState;
+}) {
+  const pending = riskState === "pending";
   const [sheet, setSheet] = useState(false);
   const [qty, setQty] = useState("10");
   const [ack, setAck] = useState(false);
@@ -58,7 +70,13 @@ export function InvestorWave27({ framed = false }: { framed?: boolean }) {
             initials="W27"
             size="hero"
             topLeft={<SceneBadge scene="festival" place={wave27.place} />}
-            topRight={<DdayBadge phase="open" daysLeft={wave27.daysLeft} />}
+            topRight={
+              pending ? (
+                <DdayBadge phase="upcoming" />
+              ) : (
+                <DdayBadge phase="open" daysLeft={wave27.daysLeft} />
+              )
+            }
           />
           <div className="flex flex-col gap-2 px-4 pt-4">
             <h1 id="hero-title" className="m-0 text-h1 font-bold tracking-tight text-fg">
@@ -76,27 +94,16 @@ export function InvestorWave27({ framed = false }: { framed?: boolean }) {
           <h2 id="risk-title" className="m-0 text-h3 font-bold text-fg">
             판매율에 따라 손익이 달라집니다
           </h2>
-          <Alert variant="regulatory" title="원금이 보장되지 않습니다">
-            <p>
-              투자계약증권은 원금 보장 상품이 아닙니다. 티켓 판매율이 37.5% 아래로 떨어지면 발행인
-              후순위 2억 원이 모두 쓰이고 투자자 원금 손실이 시작됩니다.
-            </p>
-          </Alert>
-          <div className="grid grid-cols-2 gap-2">
-            <StatTile
-              label="손익분기 판매율"
-              value="65.3"
-              unit="%"
-              sub="이 아래면 이익 분배 없음"
+          {pending ? (
+            <RiskSummary state="pending" />
+          ) : (
+            <RiskSummary
+              state="disclosed"
+              breakEven={wave27.breakEven}
+              lossStart={wave27.lossStart}
+              subordinated={wave27.subordinated}
             />
-            <StatTile
-              label="원금 손실 시작"
-              value="37.5"
-              unit="% 미만"
-              sub="후순위 2억 원 소진 뒤"
-              tone="risk"
-            />
-          </div>
+          )}
         </section>
 
         {/* 4. 핵심 숫자 */}
@@ -119,8 +126,13 @@ export function InvestorWave27({ framed = false }: { framed?: boolean }) {
               label="티켓 판매율"
               value={wave27.ticketRate}
               valueLabel={formatPercent(wave27.ticketRate)}
-              markers={lossMarkers}
+              {...(pending ? {} : { markers: lossMarkers })}
             />
+            {pending && (
+              <p className="m-0 mt-2 text-xs text-fg-body">
+                손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다.
+              </p>
+            )}
             <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
               <span className="text-fg-body">협찬 확정</span>
               <span className="font-bold tabular-nums text-fg">2.0억 / 2.0억 원</span>
@@ -179,26 +191,28 @@ export function InvestorWave27({ framed = false }: { framed?: boolean }) {
           </Card>
         </section>
 
-        {/* 9. 내 보유 */}
-        <section className="px-4">
-          <Card>
-            <CardHeader title="내 보유" level={2} />
-            <p className="m-0 text-h2 font-bold tabular-nums text-fg">
-              {wave27.holding.shares}주{" "}
-              <span className="text-sm font-semibold text-fg-body">· 40만 원</span>
-            </p>
-            <ChainAddress
-              className="mt-2"
-              label="내 지갑"
-              address={demoChain.wallet}
-              explorerUrl={demoChain.explorer}
-              network="devnet"
-            />
-            <p className="m-0 mt-2 text-xs text-fg-muted">
-              권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다.
-            </p>
-          </Card>
-        </section>
+        {/* 9. 내 보유 — 발행 뒤에만(승인 전에는 보유가 없다) */}
+        {!pending && (
+          <section className="px-4">
+            <Card>
+              <CardHeader title="내 보유" level={2} />
+              <p className="m-0 text-h2 font-bold tabular-nums text-fg">
+                {wave27.holding.shares}주{" "}
+                <span className="text-sm font-semibold text-fg-body">· 40만 원</span>
+              </p>
+              <ChainAddress
+                className="mt-2"
+                label="내 지갑"
+                address={demoChain.wallet}
+                explorerUrl={demoChain.explorer}
+                network="devnet"
+              />
+              <p className="m-0 mt-2 text-xs text-fg-muted">
+                권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다.
+              </p>
+            </Card>
+          </section>
+        )}
 
         <DataNotice items={["화면 예시", "가상 데이터", "모의 연동", "원금 비보장 상품"]} />
       </main>
@@ -213,16 +227,28 @@ export function InvestorWave27({ framed = false }: { framed?: boolean }) {
       >
         <p className="m-0 mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg">
           <ShieldAlert aria-hidden className="size-4 shrink-0" />
-          원금 비보장 · 판매율 37.5% 미만이면 원금 손실
+          {pending
+            ? "원금 비보장 · 손실 시작 판매율은 증권신고서와 함께 공시"
+            : "원금 비보장 · 판매율 37.5% 미만이면 원금 손실"}
         </p>
         <div className="grid grid-cols-2 gap-2">
           <ButtonLink href="#booking" variant="secondary" size="lg">
             예매하기
           </ButtonLink>
-          <Button size="lg" onClick={() => setSheet(true)}>
+          <Button
+            size="lg"
+            disabled={pending}
+            onClick={() => setSheet(true)}
+            {...(pending ? { "aria-describedby": "subscribe-why" } : {})}
+          >
             청약하기
           </Button>
         </div>
+        {pending && (
+          <p id="subscribe-why" className="m-0 mt-1.5 text-xs text-fg-muted">
+            증권신고서 승인 뒤 청약할 수 있습니다.
+          </p>
+        )}
       </div>
 
       <BottomSheet

@@ -64,7 +64,7 @@ func pgStore(t *testing.T) (*Store, *gorm.DB) {
 		if err != nil {
 			return n, err
 		}
-		_, err = SeedDemo(ctx, d, "x-not-a-real-hash", false)
+		_, err = SeedDemo(ctx, d, "x-not-a-real-hash", false, seed.PresetDefault)
 		db = d
 		return n, err
 	})
@@ -150,7 +150,7 @@ func TestPGSeedResetAndTransitions(t *testing.T) {
 	}
 
 	// 리셋 → 시드 상태.
-	n, err := st.ResetDemo(ctx, "x-not-a-real-hash")
+	n, err := st.ResetDemo(ctx, "x-not-a-real-hash", seed.PresetDefault)
 	if err != nil || n != len(seed.Events()) {
 		t.Fatalf("리셋 %d, %v", n, err)
 	}
@@ -236,7 +236,7 @@ func TestPGAgentStore(t *testing.T) {
 		t.Errorf("사용량 = %+v %d %v", rows, n, err)
 	}
 	// 데모 리셋은 캐시 · 호출 기록을 지우지 않는다.
-	if _, err := st.ResetDemo(ctx, "x-not-a-real-hash"); err != nil {
+	if _, err := st.ResetDemo(ctx, "x-not-a-real-hash", seed.PresetDefault); err != nil {
 		t.Fatal(err)
 	}
 	if e, _ := as.CacheGet(ctx, "k1"); e == nil {

@@ -151,6 +151,7 @@
   --bx-app-max: 480px;
   --bx-sidebar-w: 232px;
   --bx-content-max: 1200px;
+  --bx-toast-max: 400px;
 
   /* 층 */
   --bx-z-sticky: 20;

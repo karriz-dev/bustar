@@ -1,6 +1,8 @@
 package score
 
 import (
+	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -389,6 +391,38 @@ func TestTopicParticle(t *testing.T) {
 	for in, want := range cases {
 		if got := topic(in); got != want {
 			t.Errorf("topic(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// 근거 문장 · 신고서의 출처: 모든 채점 항목이 입력 칸에 이어지고, 칸 이름은 Input 의 JSON 이름이다.
+func TestItemFieldsCoverAllItems(t *testing.T) {
+	tags := map[string]bool{}
+	rt := reflect.TypeOf(Input{})
+	for i := range rt.NumField() {
+		tags[strings.Split(rt.Field(i).Tag.Get("json"), ",")[0]] = true
+	}
+	for f := range FieldLabels {
+		if !tags[f] {
+			t.Errorf("FieldLabels 의 %s 는 입력 칸이 아니다", f)
+		}
+	}
+	if len(FieldLabels) != len(tags) {
+		t.Errorf("입력 칸 %d개 중 이름표 %d개", len(tags), len(FieldLabels))
+	}
+	for _, g := range Score(wave27()).Groups {
+		for _, ind := range g.Indicators {
+			for _, it := range ind.Items {
+				fs := ItemFields(it.Key)
+				if len(fs) == 0 {
+					t.Errorf("항목 %s.%s 에 입력 칸이 없다", ind.Key, it.Key)
+				}
+				for _, f := range fs {
+					if FieldLabel(f) == "" {
+						t.Errorf("항목 %s 의 칸 %s 에 이름표가 없다", it.Key, f)
+					}
+				}
+			}
 		}
 	}
 }

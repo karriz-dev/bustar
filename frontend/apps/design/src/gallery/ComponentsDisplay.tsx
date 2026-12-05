@@ -6,6 +6,7 @@ import {
   DdayBadge,
   FlagBadge,
   ProgressBar,
+  RiskSummary,
   SceneBadge,
   Slider,
   StatTile,
@@ -91,10 +92,13 @@ export function ComponentsDisplay() {
       <Demo
         id="c-stat"
         title="StatTile"
-        note="위험 칸도 같은 크기 — tone='risk' 는 아이콘 + 테두리 + 진한 라벨"
+        note="위험 칸도 같은 크기 — tone='risk' 는 아이콘 + 테두리 + 진한 라벨 · withheld = 공시 전(D-24)"
         code={`<StatTile label="손익분기 판매율" value="65.3" unit="%" sub="이 아래면 이익 분배 없음" />
-<StatTile label="원금 손실 시작" value="37.5" unit="% 미만" sub="후순위 2억 원 소진 뒤" tone="risk" />`}
+<StatTile label="원금 손실 시작" value="37.5" unit="% 미만" sub="후순위 2억 원 소진 뒤" tone="risk" />
+// 공시 전(승인 전 종목) — 값 자리에 "증권신고서와 함께 공시", risk 모양은 그대로
+<StatTile label="원금 손실 시작" withheld sub="후순위 소진 뒤 원금 손실" tone="risk" />`}
       >
+        <Label>공시 뒤</Label>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <StatTile label="모집 금액" value="4억" unit="원" />
           <StatTile
@@ -112,6 +116,43 @@ export function ComponentsDisplay() {
             sub="후순위 2억 원 소진 뒤"
             tone="risk"
           />
+        </div>
+        <div className="mt-4">
+          <Label>공시 전 — withheld (빈칸 · "—" 대신 이유를 글자로)</Label>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <StatTile label="손익분기 판매율" withheld sub="이 아래면 이익 분배 없음" />
+            <StatTile label="원금 손실 시작" withheld sub="후순위 소진 뒤 원금 손실" tone="risk" />
+            <StatTile label="발행인 후순위 자기투자" withheld />
+            <StatTile label="손익분기 판매율" size="lg" withheld />
+          </div>
+        </div>
+      </Demo>
+
+      <Demo
+        id="c-risk"
+        title="RiskSummary (위험 먼저 · D-24)"
+        note="승인 전 · 뒤 칸 수와 순서가 같다 — 판단은 백엔드, 화면은 state 와 값만"
+        code={`// 승인(⑤) 전 — 공개 종목 페이지
+<RiskSummary state="pending" />
+
+// 승인 뒤 — 값은 백엔드 keyFigures 그대로(%, 원)
+<RiskSummary state="disclosed" breakEven={65.3} lossStart={37.5} subordinated={200_000_000} />`}
+        wide
+      >
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="max-w-app">
+            <Label>state="pending" — 증권신고서 승인 전</Label>
+            <RiskSummary state="pending" />
+          </div>
+          <div className="max-w-app">
+            <Label>state="disclosed" — 승인 뒤 (WAVE-27)</Label>
+            <RiskSummary
+              state="disclosed"
+              breakEven={65.3}
+              lossStart={37.5}
+              subordinated={200_000_000}
+            />
+          </div>
         </div>
       </Demo>
 

@@ -22,7 +22,8 @@
   "scripts": {
     "check:tokens": "node scripts/check-tokens.mjs",
     "typecheck": "node scripts/check-tokens.mjs && tsc -p tsconfig.json",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run"
   },
   "dependencies": {
     "lucide-react": "^1.87.0",
@@ -33,9 +34,13 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.0.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "vitest": "^5.1.2"
   }
 }

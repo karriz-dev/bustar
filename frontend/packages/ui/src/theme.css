@@ -91,6 +91,7 @@
 
   --container-app: var(--bx-app-max);
   --container-content: var(--bx-content-max);
+  --container-toast: var(--bx-toast-max);
 
   --animate-*: initial;
   --animate-spin: bx-spin 0.9s linear infinite;

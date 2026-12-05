@@ -15,6 +15,7 @@ import {
   formatWon,
   IconButton,
   ProgressBar,
+  RiskSummary,
   SceneBadge,
   Skeleton,
   StatTile,
@@ -55,72 +56,59 @@ function useShare(event: Pick<EventView, "code" | "title"> | undefined) {
   };
 }
 
-/** 위험 먼저: 원금 비보장 · 손익분기 · 원금 손실 시작. 360 × 740 첫 화면 안(design.md 12.2 ③) */
+/**
+ * 위험 먼저(design.md 12.2 ③, 360 × 740 첫 화면 안) — @bustar/ui RiskSummary.
+ * D-24: 승인 전에는 숫자 없이 state="pending"(칸마다 "증권신고서와 함께 공시"). 공시 여부와 값은 서버 metrics 그대로.
+ */
 function RiskFirst({ e }: { e: EventView }) {
   const r = e.risk;
   return (
     <section aria-labelledby="risk-title" className="flex flex-col gap-2 px-4">
-      <h2 id="risk-title" className="m-0 text-h3 font-bold text-fg">
+      {/* 제목은 낭독기용 — 12.2 ③ 은 RiskSummary 만 둔다. 360 × 740 에서 고지 상자가 하단 고정 줄 위에 다 들어오게 */}
+      <h2 id="risk-title" className="sr-only">
         판매율에 따라 손익이 달라집니다
       </h2>
-      <Alert variant="regulatory" title="원금이 보장되지 않습니다">
-        {r ? (
-          <p>
-            투자계약증권은 원금 보장 상품이 아닙니다. 티켓 판매율이 {formatPercent(r.lossStart.pct)}{" "}
-            아래로 떨어지면 발행인 후순위 {formatWon(r.subordinated)}이 모두 쓰이고 투자자 원금
-            손실이 시작됩니다.
-          </p>
-        ) : (
-          <p>
-            투자계약증권은 원금 보장 상품이 아닙니다. 판매율이 낮으면 발행인 후순위가 먼저 손실을
-            흡수하고, 그 뒤에는 투자자 원금 손실이 시작됩니다.
-          </p>
-        )}
-      </Alert>
-      <div className="grid grid-cols-2 gap-2">
-        {r ? (
-          <>
-            <StatTile
-              label="손익분기 판매율"
-              value={splitUnit(formatPercent(r.breakEven.pct)).value}
-              unit="%"
-              sub="이 아래면 이익 분배 없음"
-            />
-            <StatTile
-              label="원금 손실 시작"
-              value={splitUnit(formatPercent(r.lossStart.pct)).value}
-              unit="% 미만"
-              sub={`후순위 ${formatWon(r.subordinated)} 소진 뒤`}
-              tone="risk"
-            />
-          </>
-        ) : (
-          <>
-            <StatTile label="손익분기 판매율" value="—" sub="증권신고서와 함께 공시됩니다" />
-            <StatTile
-              label="원금 손실 시작"
-              value="—"
-              sub="증권신고서와 함께 공시됩니다"
-              tone="risk"
-            />
-          </>
-        )}
-      </div>
+      {r.disclosed ? (
+        <>
+          <RiskSummary
+            state="disclosed"
+            breakEven={r.breakEven.sellThrough.pct}
+            lossStart={r.lossStart.sellThrough.pct}
+            subordinated={r.subordinated}
+          />
+          {r.notice && <p className="m-0 text-xs text-fg-muted">{r.notice}</p>}
+        </>
+      ) : (
+        <RiskSummary state="pending" />
+      )}
     </section>
   );
 }
 
 function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
   const r = e.risk;
-  const markers = r
+  // 기준선 · 범례는 공시된 값만(D-24). 0~100% 안에 없는 기준선은 그리지 않는다
+  const markers = r.disclosed
     ? [
-        {
-          value: r.lossStart.pct,
-          label: "원금 손실 시작",
-          tone: "danger" as const,
-          valueLabel: `${formatPercent(r.lossStart.pct)} 미만`,
-        },
-        { value: r.breakEven.pct, label: "손익분기", tone: "warning" as const },
+        ...(r.lossStart.exists
+          ? [
+              {
+                value: r.lossStart.sellThrough.pct,
+                label: "원금 손실 시작",
+                tone: "danger" as const,
+                valueLabel: `${formatPercent(r.lossStart.sellThrough.pct)} 미만`,
+              },
+            ]
+          : []),
+        ...(r.breakEven.exists
+          ? [
+              {
+                value: r.breakEven.sellThrough.pct,
+                label: "손익분기",
+                tone: "warning" as const,
+              },
+            ]
+          : []),
       ]
     : [];
   return (
@@ -183,6 +171,11 @@ function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
                 valueLabel={formatPercent(e.sales.ticketSalesRate)}
                 markers={markers}
               />
+              {!r.disclosed && (
+                <p className="m-0 mt-2 text-xs text-fg-body">
+                  손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다.
+                </p>
+              )}
               <div className="mt-4 flex items-center justify-between border-t border-line pt-3 text-sm">
                 <span className="text-fg-body">협찬 확정</span>
                 <span className="font-bold tabular-nums text-fg">
@@ -321,21 +314,27 @@ function ActionBar({
   failed: boolean;
   onSubscribe: () => void;
 }) {
-  const open = e?.phase === "open";
+  const disclosed = e?.risk.disclosed === true;
+  // 위험 숫자가 공시되기 전(D-24)에는 청약을 열지 않는다 — 판단은 서버(metrics), 화면은 받은 값으로 막기만
+  const open = e?.phase === "open" && disclosed;
   const blockedReason = failed
     ? "종목 정보를 불러오지 못해 지금은 청약할 수 없습니다"
     : e?.phase === "closed"
       ? "모집이 끝났습니다"
-      : e?.phase === "upcoming"
-        ? "모집이 아직 열리지 않았습니다"
-        : undefined;
+      : e && !disclosed
+        ? "증권신고서 승인 뒤 청약할 수 있습니다"
+        : e?.phase === "upcoming"
+          ? "모집이 아직 열리지 않았습니다"
+          : undefined;
   return (
     <div className="fixed inset-x-0 bottom-0 z-(--bx-z-nav) mx-auto max-w-app border-t border-line bg-bg px-4 pt-3 pb-safe-3">
       <p className="m-0 mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg">
         <ShieldAlert aria-hidden className="size-4 shrink-0" />
-        {e?.risk
-          ? `원금 비보장 · 판매율 ${formatPercent(e.risk.lossStart.pct)} 미만이면 원금 손실`
-          : "원금 비보장 상품입니다"}
+        {e?.risk.disclosed
+          ? `원금 비보장 · ${formatPercent(e.risk.lossStart.sellThrough.pct)} 미만이면 원금 손실`
+          : e
+            ? "원금 비보장 · 손실 시작 판매율은 증권신고서와 함께 공시"
+            : "원금 비보장 상품입니다"}
       </p>
       {blockedReason && (
         <p id="subscribe-reason" className="m-0 mb-2 text-xs text-fg-body">

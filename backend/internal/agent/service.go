@@ -56,8 +56,8 @@ type Store interface {
 type Config struct {
 	Model        string
 	Effort       string
-	UserDaily    int
-	GlobalDaily  int
+	UserDaily    int // 0 이하 = 상한 없음(D-20)
+	GlobalDaily  int // 0 이하 = 상한 없음(D-20)
 	CallTimeout  time.Duration
 	TotalTimeout time.Duration
 	CacheOnly    bool
@@ -130,7 +130,7 @@ func (s *Service) Configured() bool { return s.llm != nil }
 // Model 은 쓰는 모델 ID 다.
 func (s *Service) Model() string { return s.cfg.Model }
 
-// Limits 는 하루 상한(계정 · 전체)이다.
+// Limits 는 하루 상한(계정 · 전체)이다. 0 = 상한 없음.
 func (s *Service) Limits() (user, global int) { return s.cfg.UserDaily, s.cfg.GlobalDaily }
 
 // CacheOnly 는 캐시 전용 모드인가.
@@ -254,7 +254,11 @@ func (s *Service) run(ctx context.Context, c Caller, r request) (result, error) 
 			reserved++
 		}
 		rec.Attempts++
-		actx, acancel := context.WithTimeout(tctx, s.cfg.CallTimeout)
+		callTimeout := s.cfg.CallTimeout
+		if r.task.CallTimeout > 0 {
+			callTimeout = r.task.CallTimeout
+		}
+		actx, acancel := context.WithTimeout(tctx, callTimeout)
 		t0 := s.now()
 		out, err := s.llm.Complete(actx, CompletionRequest{
 			Model: s.cfg.Model, System: r.task.System, Prompt: r.prompt, Schema: r.task.Schema,
@@ -312,6 +316,22 @@ func (s *Service) run(ctx context.Context, c Caller, r request) (result, error) 
 	return finish(s.fallback(r, reason))
 }
 
+// peek 은 캐시만 본다(부르지 않고 기록도 남기지 않는다). 없으면 대체 응답(fallbackReason: not_generated).
+// GET 주소가 쓴다 — LLM 을 부르지 않는 읽기.
+func (s *Service) peek(ctx context.Context, r request) (result, error) {
+	start := s.now()
+	key := CacheKey(s.cfg.Model, s.effort(r.task), r.task, r.prompt)
+	res, ok, err := s.fromCache(ctx, key, r)
+	if err != nil {
+		return result{}, err
+	}
+	if !ok {
+		res = s.fallback(r, ReasonNotGenerated)
+	}
+	res.Meta.LatencyMs = s.now().Sub(start).Milliseconds()
+	return res, nil
+}
+
 func (s *Service) fromCache(ctx context.Context, key string, r request) (result, bool, error) {
 	e, err := s.store.CacheGet(ctx, key)
 	if err != nil || e == nil {
@@ -333,21 +353,24 @@ func (s *Service) fallback(r request, reason string) result {
 }
 
 // reserveLocked 는 하루 상한을 보고 시도 한 번 몫을 잡는다. s.mu 를 잡은 채로 부른다.
-// 기록이 아직 DB 에 없는 진행 중 몫(pending)도 함께 센다.
+// 기록이 아직 DB 에 없는 진행 중 몫(pending)도 함께 센다. 상한이 0 이하면 그 상한은 없다(D-20) —
+// 둘 다 없으면 DB 를 읽지 않는다.
 func (s *Service) reserveLocked(ctx context.Context, userID string) (*Limit, error) {
-	day := DayStart(s.now())
-	g, u, err := s.store.AttemptsSince(ctx, day.UTC(), userID)
-	if err != nil {
-		return nil, err
-	}
-	g += s.pendingGlobal
-	u += s.pendingUser[userID]
-	reset := day.Add(24 * time.Hour).UTC()
-	if u >= s.cfg.UserDaily {
-		return &Limit{Scope: "user", Limit: s.cfg.UserDaily, Used: u, ResetAt: reset}, nil
-	}
-	if g >= s.cfg.GlobalDaily {
-		return &Limit{Scope: "global", Limit: s.cfg.GlobalDaily, Used: g, ResetAt: reset}, nil
+	if s.cfg.UserDaily > 0 || s.cfg.GlobalDaily > 0 {
+		day := DayStart(s.now())
+		g, u, err := s.store.AttemptsSince(ctx, day.UTC(), userID)
+		if err != nil {
+			return nil, err
+		}
+		g += s.pendingGlobal
+		u += s.pendingUser[userID]
+		reset := day.Add(24 * time.Hour).UTC()
+		if s.cfg.UserDaily > 0 && u >= s.cfg.UserDaily {
+			return &Limit{Scope: "user", Limit: s.cfg.UserDaily, Used: u, ResetAt: reset}, nil
+		}
+		if s.cfg.GlobalDaily > 0 && g >= s.cfg.GlobalDaily {
+			return &Limit{Scope: "global", Limit: s.cfg.GlobalDaily, Used: g, ResetAt: reset}, nil
+		}
 	}
 	s.pendingGlobal++
 	s.pendingUser[userID]++

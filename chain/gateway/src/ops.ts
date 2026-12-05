@@ -1,6 +1,7 @@
 // 쓰기 작업. 게이트웨이는 업무 규칙을 모른다 — 백엔드가 정한 값을 체인에 쓰고, 체인이 말한 결과를 그대로 돌려준다.
 import { type Connection, Keypair, PublicKey, type TransactionInstruction } from '@solana/web3.js';
 import { explorerAddress } from '../../scripts/lib/env.ts';
+import type { DistributionClient } from '../../scripts/lib/distribution.ts';
 import { type HookClient, entryPda, metaListPda } from '../../scripts/lib/hook.ts';
 import * as sec from '../../scripts/lib/security.ts';
 import { type MintInfo, type TokenAccountView, readMint, readTokenAccounts } from './chain.ts';
@@ -11,6 +12,7 @@ import type { OpRecord, Store, TxResult } from './store.ts';
 export type Ctx = {
   conn: Connection;
   hook: HookClient;
+  dist: DistributionClient;
   wallets: Wallets;
   runner: Runner;
   store: Store;
@@ -25,7 +27,7 @@ const U64_MAX = (1n << 64n) - 1n;
 
 // ── 입력 확인 ─────────────────────────────────────────────
 
-function bad(field: string, message: string): never {
+export function bad(field: string, message: string): never {
   throw new GatewayError(400, 'INVALID_REQUEST', message, { field });
 }
 
@@ -41,7 +43,7 @@ function str(body: Body, field: string, opts: { optional?: boolean; max?: number
 }
 
 /** 정수 수량(최소 단위). JSON 숫자(안전 정수) 또는 숫자 문자열. */
-function u64(body: Body, field: string, opts: { optional?: boolean; allowZero?: boolean } = {}): bigint | undefined {
+export function u64(body: Body, field: string, opts: { optional?: boolean; allowZero?: boolean } = {}): bigint | undefined {
   const v = body[field];
   if (v === undefined || v === null) {
     if (opts.optional) return undefined;
@@ -106,7 +108,7 @@ export async function requireMint(conn: Connection, v: unknown, field = 'mint'):
 // ── 응답 ──────────────────────────────────────────────────
 
 /** 쓰기 응답의 공통 꼴. primary = 실패한 트랜잭션이 있으면 그것, 없으면 작업의 대표 트랜잭션. */
-function respond(operation: string, txs: TxResult[], mainStep: string | null, extra: Body): OpResult {
+export function respond(operation: string, txs: TxResult[], mainStep: string | null, extra: Body): OpResult {
   const failed = txs.find((t) => !t.ok) ?? null;
   const primary = failed ?? txs.find((t) => t.step === mainStep) ?? txs[txs.length - 1] ?? null;
   const commitments = txs.filter((t) => t.commitment).map((t) => t.commitment);
@@ -131,7 +133,7 @@ function respond(operation: string, txs: TxResult[], mainStep: string | null, ex
   };
 }
 
-const walletOut = (mint: PublicKey, w: WalletRef) => ({
+export const walletOut = (mint: PublicKey, w: WalletRef) => ({
   label: w.label, wallet: w.pubkey.toBase58(), tokenAccount: sec.ata(mint, w.pubkey).toBase58(),
 });
 
@@ -160,9 +162,9 @@ async function holdingView(ctx: Ctx, mint: PublicKey, owner: PublicKey) {
 }
 
 /** 이미 보낸 단계가 있으면(이어 하기) 계획을 다시 세우지 않고 그 단계부터 확인한다. */
-const hasStep = (op: OpRecord, name: string) => op.steps.some((s) => s.name === name);
+export const hasStep = (op: OpRecord, name: string) => op.steps.some((s) => s.name === name);
 
-function nothingToDo(): never {
+export function nothingToDo(): never {
   throw new GatewayError(409, 'STATE_CHANGED', '보내려던 사이에 체인 상태가 바뀌어 할 일이 없어졌다 — 상태를 다시 읽고 새 멱등 키로 요청하라');
 }
 

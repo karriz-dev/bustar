@@ -1,6 +1,6 @@
 # BUSTAR 체인 툴체인 (고정)
 
-갱신: 2026-12-04 09:05 KST — 게이트웨이(`chain/gateway`) 추가: 실행 이미지 `bustar-chain:dev`(node:24.23.0-trixie-slim), 타입 확인용 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3, devnet RPC 제약(`getTokenLargestAccounts` 429) 기록. 이전: 2026-12-04 08:30 T03 확인(판 변경 없음) · 2026-12-03 최초 고정. 작성: bustar-solanadev
+갱신: 2026-12-05 23:30 KST — **판 변경 없음.** T12 분배 프로그램 `bustar_distribution`(같은 판 — anchor-lang · anchor-spl 1.2.2 만 씀) 빌드 · 로컬 · devnet 배포 확인, 스크립트(`setup-payout-token.ts` · `dist-negative.ts`) · 로컬 e2e 에 분배 · 소각 더함. 이전: 2026-12-04 09:05 KST — 게이트웨이(`chain/gateway`) 추가: 실행 이미지 `bustar-chain:dev`(node:24.23.0-trixie-slim), 타입 확인용 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3, devnet RPC 제약(`getTokenLargestAccounts` 429) 기록. 이전: 2026-12-04 08:30 T03 확인(판 변경 없음) · 2026-12-03 최초 고정. 작성: bustar-solanadev
 
 판을 바꾸면 이 파일 · `chain/Dockerfile.dev` · 이미지 태그를 함께 바꾸고, 바꾼 이유를 아래 "바꾼 기록"에 적는다. 호스트에는 아무것도 설치하지 않는다 — 모두 `bustar-solana-dev` 이미지 안에서 돈다.
 
@@ -101,6 +101,13 @@ $RUN --security-opt seccomp=/workspace/bustar/chain/dev/seccomp-io-uring.json \
 
 # devnet 배포 · 업그레이드(genesis hash 확인 뒤에만 보냄, 업그레이드 권한 = authority)
 $RUN $KEYS $IMG sh scripts/deploy.sh devnet bustar_hook
+$RUN $KEYS $IMG sh scripts/deploy.sh devnet bustar_distribution   # 2026-12-05 최초 배포(0.6244 SOL)
+
+# 분배용 가상 원화 mint(vKRW) — 한 번. 이미 있으면 아무것도 보내지 않는다. 결과는 gateway/payout-token.json
+$RUN -v /root/.config/bustar/solana:/keys:ro -e BUSTAR_CLUSTER=devnet $IMG node scripts/setup-payout-token.ts
+
+# 분배 프로그램 규칙 시험(거부도 체인에 남김, 한 번에 약 0.0064 SOL). 기록은 chain/records/
+$RUN -v /root/.config/bustar/solana:/keys:ro -e BUSTAR_CLUSTER=devnet $IMG node scripts/dist-negative.ts
 
 # devnet T03 시나리오(새 mint 를 만든다 — 한 번에 약 0.008 SOL). 기록은 chain/records/
 $RUN $KEYS $IMG sh -c 'BUSTAR_CLUSTER=devnet node scripts/t03-spike.ts'
@@ -119,26 +126,27 @@ RUN="docker run --rm -v /workspace/bustar/chain:/work -v bustar-cargo:/usr/local
 $RUN $IMG npm ci                                       # 개발 의존성(@types/node · typescript) 포함
 $RUN $IMG npm run typecheck                            # tsc -p gateway/tsconfig.json (산출물 없음)
 
-# 로컬 validator 에서 게이트웨이 끝까지(발행 → KYC → 인가 · 비인가 전송 → 철회 → 재시작 이어 하기, 27단계)
+# 로컬 validator 에서 게이트웨이 끝까지(발행 → KYC → 인가 · 비인가 전송 → 철회 → 재시작 이어 하기 → 한도 · 처분제한 · 동결 철회
+#   → 분배 → 소각, 49단계) + 분배 프로그램 규칙 시험(21). 두 프로그램 배포 · 로컬 vKRW mint 까지 스크립트가 한다
 $RUN --security-opt seccomp=/workspace/bustar/chain/dev/seccomp-io-uring.json --ulimit nofile=1000000:1000000 \
   -v /root/.config/bustar/solana:/keys:ro -v /root/.config/bustar/solana-programs:/progkeys:ro \
   $IMG sh scripts/gateway-local-e2e.sh
 
-# devnet 게이트웨이(compose) — bustar-api 를 건드리지 않게 --no-deps
+# devnet 게이트웨이(compose) — bustar-api 를 건드리지 않게 --no-deps. env 는 deploy/dev/chain.env 만(2026-12-05)
 cd /workspace/bustar/deploy/dev && docker compose up -d --no-deps --build bustar-chain
 
-# devnet 에서 게이트웨이를 HTTP 로 끝까지(새 mint 를 만든다 — 한 번에 약 0.0076 SOL). 토큰은 환경으로만 넘기고 출력하지 않는다.
-BUSTAR_CHAIN_TOKEN="$(grep '^BUSTAR_CHAIN_TOKEN=' /workspace/bustar/deploy/dev/.env | cut -d= -f2-)" \
+# devnet 에서 게이트웨이를 HTTP 로 끝까지(새 mint → … → 분배 → 소각, 47단계 — 한 번에 약 0.011 SOL). 토큰은 환경으로만 넘기고 출력하지 않는다.
+BUSTAR_CHAIN_TOKEN="$(grep '^BUSTAR_CHAIN_TOKEN=' /workspace/bustar/deploy/dev/chain.env | cut -d= -f2-)" \
   docker run --rm --network cws-shared -e BUSTAR_CHAIN_TOKEN -e BUSTAR_CLUSTER=devnet \
   -e BUSTAR_GATEWAY_URL=http://bustar-chain:8090 -v /workspace/bustar/chain:/work -w /work $IMG node scripts/gateway-e2e.ts
 #   같은 BUSTAR_E2E_RUN=<기록의 run> 으로 다시 돌리면 쓰기는 모두 멱등 반복(체인 쓰기 0건)
 
 # 대체 기록(gateway/replays.json) 다시 만들기 — 서명을 RPC 로 확인한 뒤에만 쓴다. 바꾸면 이미지를 다시 빌드
-$RUN -e BUSTAR_CLUSTER=devnet $IMG node scripts/build-replays.ts records/<T03 기록>.json records/<게이트웨이 기록>.json
+$RUN -e BUSTAR_CLUSTER=devnet $IMG node scripts/build-replays.ts records/<T03 기록>.json records/<게이트웨이 기록>.json [records/<게이트웨이 기록 2>.json …]
 ```
 
-- 게이트웨이 IDL 은 `gateway/idl/bustar_hook.json`(커밋되는 사본). `scripts/build.sh` 가 빌드 때 `target/idl` 에서 복사한다 — 프로그램을 다시 배포하면 이미지도 다시 빌드한다.
-- 이미지 안: `package.json` · `package-lock.json` · `scripts/lib` · `gateway/{src,idl,known-mints.json,replays.json}` 만(허용 목록 `gateway/Dockerfile.dockerignore`). 키 · 내부 토큰은 실행할 때 `/keys`(읽기 전용) · env 로.
+- 게이트웨이 IDL 은 `gateway/idl/bustar_hook.json` · `gateway/idl/bustar_distribution.json`(커밋되는 사본). `scripts/build.sh` 가 빌드 때 `target/idl` 에서 복사한다 — 프로그램을 다시 배포하면 이미지도 다시 빌드한다.
+- 이미지 안: `package.json` · `package-lock.json` · `scripts/lib` · `gateway/{src,idl,known-mints.json,replays.json,payout-token.json}` 만(허용 목록 `gateway/Dockerfile.dockerignore`). 키 · 내부 토큰은 실행할 때 `/keys`(읽기 전용) · env 로.
 - `bigint: Failed to load bindings, pure JS will be used` 경고는 `bigint-buffer` 의 네이티브 빌드가 slim 이미지에 없어서 나는 것 — 순수 JS 로 동작한다(정상).
 
 ### 4.2 로컬 validator 와 io_uring
@@ -186,3 +194,4 @@ T03(2026-12-04) — 우리 프로그램 `bustar_hook` 으로:
 | 2026-12-03 | 최초 고정 | — |
 | 2026-12-04 | 판 변경 없음. `@solana/spl-token-metadata` 0.1.6 을 직접 의존성으로 명시, `chain/dev/seccomp-io-uring.json` 추가 | spl-token 0.4.15 가 쓰는 판을 그대로 명시. 로컬 validator 가 io_uring 없이 뜨지 않음(4.2) |
 | 2026-12-04 | 개발 의존성 `@types/node` 24.19.4 · `typescript` 5.9.3 추가, 게이트웨이 실행 이미지 `node:24.23.0-trixie-slim` | 게이트웨이 타입 확인(트리의 `@types/node` 12.x 로는 `node:` 모듈을 못 읽음). 실행 판(Node · web3.js · spl-token · Anchor TS)은 그대로 |
+| 2026-12-05 | 판 변경 없음. 작업공간에 `programs/bustar_distribution`(anchor-lang · anchor-spl =1.2.2, 새 크레이트 없음) | T12 분배. `anchor build --ignore-keys` 경고 0, .so 241,680 B · ELF e_flags 3(SBPF v3), IDL 생성. 로컬 validator 와 devnet 에 배포 · 실행 확인(분배 open ≈ 46k CU, 보유자 3명 스냅샷 ≈ 29k CU). `bustar_hook` 의 .so · IDL 해시는 그대로 |

@@ -13,5 +13,5 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "../scripts/lib/*.ts", "../scripts/gateway-e2e.ts", "../scripts/build-replays.ts"]
+  "include": ["src/**/*.ts", "../scripts/lib/*.ts", "../scripts/gateway-e2e.ts", "../scripts/build-replays.ts", "../scripts/setup-payout-token.ts", "../scripts/dist-negative.ts"]
 }

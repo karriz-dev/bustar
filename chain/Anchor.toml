@@ -8,9 +8,11 @@ skip-lint = false
 
 [programs.localnet]
 bustar_hook = "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa"
+bustar_distribution = "FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH"
 
 [programs.devnet]
 bustar_hook = "igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa"
+bustar_distribution = "FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH"
 
 [provider]
 cluster = "devnet"

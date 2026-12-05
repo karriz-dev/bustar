@@ -16,8 +16,9 @@ export const CLUSTER: Cluster = (() => {
   return c;
 })();
 
+// 빈 값(SOLANA_RPC_URL=)도 기본 RPC 로 — chain.env 에 자리만 두는 경우.
 export const RPC_URL =
-  process.env.SOLANA_RPC_URL ?? (CLUSTER === 'devnet' ? 'https://api.devnet.solana.com' : 'http://127.0.0.1:8899');
+  process.env.SOLANA_RPC_URL || (CLUSTER === 'devnet' ? 'https://api.devnet.solana.com' : 'http://127.0.0.1:8899');
 
 export const KEYS_DIR = process.env.BUSTAR_KEYS_DIR ?? '/keys';
 

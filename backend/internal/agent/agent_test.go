@@ -531,3 +531,46 @@ func TestKeyNeverLeaks(t *testing.T) {
 		t.Error("실패 까닭(종류)은 로그에 남아야 한다")
 	}
 }
+
+// D-20: 상한 0 = 없음 — 많이 불러도 429(Limit) 가 없고 하루 사용량을 DB 에서 읽지도 않는다.
+// 숫자를 넣으면 다시 걸린다.
+func TestDailyLimitZeroMeansUnlimited(t *testing.T) {
+	st := &countingStore{memStore: newMemStore()}
+	llm := &fakeLLM{fn: func(n int, _ CompletionRequest) (Completion, error) { return okJSON(fmt.Sprintf("문장 %d.", n)), nil }}
+	s := testService(llm, st, func(c *Config) { c.UserDaily, c.GlobalDaily = 0, 0 })
+	ctx := context.Background()
+	for i := range 40 {
+		p := wave
+		p.Code = fmt.Sprintf("U-%d", i)
+		if _, m, lim, err := Probe(ctx, s, caller("a"), p); err != nil || lim != nil || m.Source != SourceLive {
+			t.Fatalf("%d번째 = %+v %v %v", i+1, m, lim, err)
+		}
+	}
+	if st.attemptsQueries != 0 {
+		t.Errorf("상한이 없는데 사용량을 %d번 읽었다", st.attemptsQueries)
+	}
+	if u, g := s.Limits(); u != 0 || g != 0 {
+		t.Errorf("Limits = %d %d", u, g)
+	}
+	// 같은 기록 위에서 숫자를 넣으면(계정 40 사용) 바로 걸린다.
+	limited := testService(llm, st, func(c *Config) { c.UserDaily, c.GlobalDaily = 30, 0 })
+	_, m, lim, _ := Probe(ctx, limited, caller("a"), ProbeInput{Code: "U-new", Name: "n", Summary: "s."})
+	if lim == nil || lim.Scope != "user" || lim.Limit != 30 || m.FallbackReason != ReasonLimitUser {
+		t.Errorf("계정 상한 30 = %+v %+v", m, lim)
+	}
+	// 전체만 걸어도 걸린다(계정은 상한 없음).
+	g := testService(llm, st, func(c *Config) { c.UserDaily, c.GlobalDaily = 0, 10 })
+	if _, _, lim, _ := Probe(ctx, g, caller("b"), ProbeInput{Code: "U-g", Name: "n", Summary: "s."}); lim == nil || lim.Scope != "global" {
+		t.Errorf("전체 상한 10 = %+v", lim)
+	}
+}
+
+type countingStore struct {
+	*memStore
+	attemptsQueries int
+}
+
+func (c *countingStore) AttemptsSince(ctx context.Context, since time.Time, userID string) (int, int, error) {
+	c.attemptsQueries++
+	return c.memStore.AttemptsSince(ctx, since, userID)
+}

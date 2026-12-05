@@ -12,6 +12,7 @@ ENV NODE_ENV=production \
     BUSTAR_KEYS_DIR=/keys \
     BUSTAR_DATA_DIR=/data \
     BUSTAR_HOOK_IDL=/app/gateway/idl/bustar_hook.json \
+    BUSTAR_DIST_IDL=/app/gateway/idl/bustar_distribution.json \
     PORT=8090
 
 WORKDIR /app
@@ -22,7 +23,7 @@ RUN npm ci --omit=dev --no-audit --no-fund \
 COPY scripts/lib ./scripts/lib
 COPY gateway/src ./gateway/src
 COPY gateway/idl ./gateway/idl
-COPY gateway/known-mints.json gateway/replays.json ./gateway/
+COPY gateway/known-mints.json gateway/replays.json gateway/payout-token.json ./gateway/
 
 # 지갑 키 파일(/root/.config/bustar/solana, 700/600 root)을 읽어야 하므로 root 로 돈다 —
 # compose 에서 cap_drop ALL · no-new-privileges · read_only 로 묶는다.

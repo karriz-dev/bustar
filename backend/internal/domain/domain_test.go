@@ -89,3 +89,20 @@ func TestMakerChecker(t *testing.T) {
 		t.Errorf("다른 사람은 허용: %v", err)
 	}
 }
+
+// D-24: 승인 전 상태는 투자 정보를 숨기고, 승인부터는 싣는다.
+func TestInvestmentInfoDisclosed(t *testing.T) {
+	for _, s := range Statuses {
+		want := s == StatusApproved || s == StatusIssued || s == StatusSubscription || s == StatusOperating ||
+			s == StatusSettled || s == StatusDistributed || s == StatusClosed
+		if got := InvestmentInfoDisclosed(s); got != want {
+			t.Errorf("%s: %v, want %v", s, got, want)
+		}
+	}
+	if InvestmentInfoDisclosed("nope") {
+		t.Error("모르는 상태는 숨긴다")
+	}
+	if ChainActive(StatusApproved) || !ChainActive(StatusIssued) || ChainActive(StatusClosed) {
+		t.Error("ChainActive")
+	}
+}

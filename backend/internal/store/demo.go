@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"gorm.io/gorm"
@@ -41,12 +42,17 @@ func NewScoreRun(eventID, kind string, inputVersion int, in score.Input, reinf *
 	}, nil
 }
 
-// SeedDemo 는 데모 계정과 시드 종목을 넣는다. reset 이면 모든 종목(과 연쇄로 전이 · 채점 기록)을
-// 지우고 시드로 다시 넣는다. 계정 · 세션은 지우지 않는다(로그인이 끊기지 않게).
+// SeedDemo 는 데모 계정과 시드 종목을 넣는다. reset 이면 모든 종목(과 연쇄로 전이 · 채점 · 신고서 기록)을
+// 지우고 시드로 다시 넣는다. 계정 · 세션은 지우지 않는다(로그인이 끊기지 않게). 체인 호출 기록은 남고
+// 종목과의 연결만 끊긴다(다음 발행은 새 mint). preset 은 시작 상태(seed.Preset, 빈 값 = 기본).
 // passwordHash 는 데모 계정 공통 비밀번호의 해시다.
-func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool) (int, error) {
+func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool, preset seed.Preset) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
+	events, ok := seed.EventsFor(preset)
+	if !ok {
+		return 0, ErrUnknownPreset
+	}
 	inserted := 0
 	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, u := range seed.Users() {
@@ -66,17 +72,18 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool)
 		}
 		operator := seed.UserOperator
 		base := time.Now().UTC()
-		for i, e := range seed.Events() {
+		for i, e := range events {
 			input, err := json.Marshal(e.Input)
 			if err != nil {
 				return err
 			}
 			starts, ends, liq := e.StartsOn, e.EndsOn, e.LiquidationOn
 			now := base.Add(-time.Duration(i) * time.Second) // 목록(최근 것부터)에서 시드 순서대로 — WAVE-27 이 맨 위
+			version := max(e.InputVersion, 1)
 			ev := Event{
 				ID: e.ID, Code: e.Code, Name: e.Name, Scene: e.Scene, VenueName: e.VenueName,
 				StartsOn: &starts, EndsOn: &ends, LiquidationOn: &liq, Summary: e.Summary,
-				Status: string(e.Status), Input: input, InputVersion: 1, IsSeed: true, CreatedBy: &operator,
+				Status: string(e.Status), Input: input, InputVersion: version, IsSeed: true, CreatedBy: &operator,
 				CreatedAt: now, UpdatedAt: now,
 			}
 			res := tx.Exec(`INSERT INTO events (id, code, name, scene, venue_name, starts_on, ends_on, liquidation_on,
@@ -95,11 +102,12 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool)
 				ActorID: &operator, CreatedAt: now}).Error; err != nil {
 				return err
 			}
-			if e.ScoreOnSeed {
-				run, err := NewScoreRun(ev.ID, "base", 1, e.Input, nil, score.Score(e.Input), &operator)
+			for j, r := range e.Runs {
+				run, err := NewScoreRun(ev.ID, r.Kind, r.InputVersion, r.Input, r.Reinforcement, score.Score(r.Input), &operator)
 				if err != nil {
 					return err
 				}
+				run.CreatedAt = now.Add(time.Duration(j+1) * time.Millisecond) // 순서대로(마지막이 최신)
 				if err := InsertScoreRun(tx, run); err != nil {
 					return err
 				}
@@ -110,12 +118,15 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool)
 	return inserted, err
 }
 
-// ResetDemo 는 데모를 시드 상태로 되돌린다.
-func (s *Store) ResetDemo(ctx context.Context, passwordHash string) (int, error) {
+// ErrUnknownPreset 은 모르는 시작 상태 이름이다.
+var ErrUnknownPreset = errors.New("모르는 시작 상태")
+
+// ResetDemo 는 데모를 시드 상태(preset, 빈 값 = 기본)로 되돌린다.
+func (s *Store) ResetDemo(ctx context.Context, passwordHash string, preset seed.Preset) (int, error) {
 	db, cancel, err := s.DB(ctx)
 	defer cancel()
 	if err != nil {
 		return 0, err
 	}
-	return SeedDemo(ctx, db, passwordHash, true)
+	return SeedDemo(ctx, db, passwordHash, true, preset)
 }

@@ -1,18 +1,89 @@
 import {
   AppHeader,
+  AppLink,
   BottomNav,
   Button,
+  ButtonLink,
   EventCard,
   EventCover,
   FlagBadge,
   IconButton,
+  type LinkComponentProps,
   SceneBadge,
   Sidebar,
+  UIProvider,
   Wordmark,
 } from "@bustar/ui";
-import { Bell, Home, PieChart, Share2, Ticket, Wallet } from "lucide-react";
-import { useState } from "react";
+import { Bell, ExternalLink, Home, PieChart, Share2, Ticket, Wallet } from "lucide-react";
+import { createContext, useContext, useState } from "react";
 import { Demo, Label, Section } from "./Demo";
+
+/** 갤러리용 가짜 라우터 — 문서를 새로 받지 않고 받은 주소만 적는다(앱에서는 react-router 의 Link) */
+const DemoNavigate = createContext<(to: string) => void>(() => {});
+
+function DemoRouterLink({ href, ref, onClick, ...rest }: LinkComponentProps) {
+  const navigate = useContext(DemoNavigate);
+  return (
+    <a
+      ref={ref}
+      href={href}
+      {...rest}
+      onClick={(e) => {
+        onClick?.(e);
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        navigate(href);
+      }}
+    />
+  );
+}
+
+function LinkInjectionDemo() {
+  const [path, setPath] = useState("/");
+  const [tab, setTab] = useState("home");
+  return (
+    <DemoNavigate value={setPath}>
+      <UIProvider linkComponent={DemoRouterLink}>
+        <div className="flex flex-col gap-4">
+          <p className="m-0 text-sm text-fg-body" aria-live="polite">
+            라우터가 받은 주소: <code className="font-mono text-fg">{path}</code>{" "}
+            <span className="text-xs text-fg-muted">(문서를 새로 받지 않았다)</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <ButtonLink href="/events/WAVE-27" variant="primary" size="sm">
+              종목 보기
+            </ButtonLink>
+            <AppLink href="/disclosures" className="text-sm font-semibold text-fg underline">
+              공시 목록
+            </AppLink>
+            <ButtonLink
+              href="https://example.com/booking"
+              external
+              size="sm"
+              iconEnd={<ExternalLink />}
+            >
+              예매처로 가기
+            </ButtonLink>
+            <span className="text-xs text-fg-muted">← external 은 늘 새 창(주입과 무관)</span>
+          </div>
+          <div className="max-w-app overflow-hidden rounded-md border border-line">
+            <BottomNav
+              position="static"
+              value={tab}
+              onNavigate={setTab}
+              items={[
+                { id: "home", label: "홈", icon: <Home />, href: "/" },
+                { id: "invest", label: "내 투자", icon: <PieChart />, href: "/portfolio" },
+                { id: "tickets", label: "예매", icon: <Ticket />, href: "/tickets" },
+                { id: "wallet", label: "내 지갑", icon: <Wallet />, href: "/wallet" },
+              ]}
+            />
+          </div>
+        </div>
+      </UIProvider>
+    </DemoNavigate>
+  );
+}
 
 export function ComponentsFrame() {
   const [nav, setNav] = useState("home");
@@ -23,6 +94,27 @@ export function ComponentsFrame() {
       title="컴포넌트 · 틀"
       lead="design.md 7.5 · 11. 머리말 · 하단 탭 · 사이드바 · 행사 카드."
     >
+      <Demo
+        id="c-link"
+        title="UIProvider · AppLink (라우터 링크 주입)"
+        note="ButtonLink · BottomNav · Sidebar · EventCard · AppLink 의 안쪽 링크가 주입한 컴포넌트로 — SPA 이동"
+        code={`// 앱 뿌리에 한 번 (react-router)
+import { Link } from "react-router";
+import { UIProvider, type LinkComponentProps } from "@bustar/ui";
+
+function RouterLink({ href, ref, ...rest }: LinkComponentProps) {
+  return <Link ref={ref} to={href} {...rest} />;
+}
+
+<UIProvider linkComponent={RouterLink}>
+  <App />
+</UIProvider>
+
+// 평범한 <a> 로 남는 것: external(새 창) · https: · mailto: · // · #앵커 · download`}
+      >
+        <LinkInjectionDemo />
+      </Demo>
+
       <Demo
         id="c-header"
         title="AppHeader"

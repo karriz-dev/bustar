@@ -1,0 +1,547 @@
+{
+  "address": "FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH",
+  "metadata": {
+    "name": "bustar_distribution",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "BUSTAR 분배 — 보유자 스냅샷(공급량 전부) → 보유 비율대로 정산액 지급 · 배분 내역 기록"
+  },
+  "instructions": [
+    {
+      "name": "close_distribution",
+      "docs": [
+        "닫기 — 모두 지급했으면 단수를, 하나도 지급 전이면(취소) 전액을 원천 계정으로 돌려주고 금고를 닫는다."
+      ],
+      "discriminator": [
+        238,
+        70,
+        219,
+        176,
+        69,
+        243,
+        141,
+        230
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "distribution",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "distribution"
+              }
+            ]
+          },
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "payout_mint",
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "refund_to",
+          "writable": true,
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "open_distribution",
+      "docs": [
+        "분배 열기 — 정산액을 금고로 옮기고 공급량을 기록한다."
+      ],
+      "discriminator": [
+        38,
+        163,
+        254,
+        69,
+        190,
+        20,
+        252,
+        107
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "funder",
+          "docs": [
+            "원천 토큰 계정의 소유자(신탁 · treasury)"
+          ],
+          "signer": true
+        },
+        {
+          "name": "security_mint"
+        },
+        {
+          "name": "payout_mint"
+        },
+        {
+          "name": "source",
+          "writable": true
+        },
+        {
+          "name": "distribution",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  105,
+                  115,
+                  116,
+                  114,
+                  105,
+                  98,
+                  117,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "security_mint"
+              },
+              {
+                "kind": "arg",
+                "path": "id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "distribution"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "id",
+          "type": "u64"
+        },
+        {
+          "name": "total_amount",
+          "type": "u64"
+        },
+        {
+          "name": "max_holders",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "pay",
+      "docs": [
+        "봉인된 스냅샷의 index 번째 보유자에게 지급(한 번만)."
+      ],
+      "discriminator": [
+        119,
+        18,
+        216,
+        65,
+        192,
+        117,
+        122,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "distribution",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "distribution"
+              }
+            ]
+          },
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "payout_mint",
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "recipient",
+          "writable": true
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "index",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "snapshot",
+      "docs": [
+        "보유자 스냅샷 — remaining_accounts = 종목 토큰 계정들. 잔고 0 인 계정은 건너뛴다.",
+        "기록한 잔고 합이 공급량과 같아지면 봉인하고 지급액을 계산한다."
+      ],
+      "discriminator": [
+        144,
+        236,
+        6,
+        133,
+        233,
+        160,
+        21,
+        94
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "signer": true,
+          "relations": [
+            "distribution"
+          ]
+        },
+        {
+          "name": "distribution",
+          "writable": true
+        },
+        {
+          "name": "security_mint",
+          "relations": [
+            "distribution"
+          ]
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Distribution",
+      "discriminator": [
+        176,
+        85,
+        17,
+        11,
+        13,
+        194,
+        18,
+        1
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "BUSTAR: signer is not the security's operating authority"
+    },
+    {
+      "code": 6001,
+      "name": "ZeroAmount",
+      "msg": "BUSTAR: distribution amount must be greater than zero"
+    },
+    {
+      "code": 6002,
+      "name": "ZeroSupply",
+      "msg": "BUSTAR: security supply is zero"
+    },
+    {
+      "code": 6003,
+      "name": "TooManyHolders",
+      "msg": "BUSTAR: too many holders for this distribution"
+    },
+    {
+      "code": 6004,
+      "name": "NotOpen",
+      "msg": "BUSTAR: distribution is not open for snapshot"
+    },
+    {
+      "code": 6005,
+      "name": "NotSealed",
+      "msg": "BUSTAR: distribution snapshot is not sealed"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidHolderAccount",
+      "msg": "BUSTAR: holder account is not a token account of this security"
+    },
+    {
+      "code": 6007,
+      "name": "DuplicateHolder",
+      "msg": "BUSTAR: holder account already recorded"
+    },
+    {
+      "code": 6008,
+      "name": "SnapshotExceedsSupply",
+      "msg": "BUSTAR: recorded balances exceed the security supply"
+    },
+    {
+      "code": 6009,
+      "name": "SupplyChanged",
+      "msg": "BUSTAR: security supply changed since the distribution opened"
+    },
+    {
+      "code": 6010,
+      "name": "InvalidIndex",
+      "msg": "BUSTAR: holder index out of range"
+    },
+    {
+      "code": 6011,
+      "name": "AlreadyPaid",
+      "msg": "BUSTAR: holder already paid"
+    },
+    {
+      "code": 6012,
+      "name": "WrongRecipient",
+      "msg": "BUSTAR: recipient token account is not owned by the snapshot wallet"
+    },
+    {
+      "code": 6013,
+      "name": "CannotClose",
+      "msg": "BUSTAR: distribution cannot be closed until every holder is paid"
+    },
+    {
+      "code": 6014,
+      "name": "MathOverflow",
+      "msg": "BUSTAR: arithmetic overflow"
+    }
+  ],
+  "types": [
+    {
+      "name": "Distribution",
+      "docs": [
+        "분배 한 건의 기록. 닫지 않는다(배분 내역)."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "security_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "payout_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "refund_to",
+            "docs": [
+              "정산액을 낸 원천 토큰 계정 — 단수 · 취소 환급이 여기로 간다."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "total_amount",
+            "type": "u64"
+          },
+          {
+            "name": "snapshot_supply",
+            "type": "u64"
+          },
+          {
+            "name": "recorded_balance",
+            "type": "u64"
+          },
+          {
+            "name": "paid_amount",
+            "type": "u64"
+          },
+          {
+            "name": "dust",
+            "type": "u64"
+          },
+          {
+            "name": "refunded",
+            "type": "u64"
+          },
+          {
+            "name": "created_slot",
+            "type": "u64"
+          },
+          {
+            "name": "sealed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "closed_slot",
+            "type": "u64"
+          },
+          {
+            "name": "max_holders",
+            "type": "u16"
+          },
+          {
+            "name": "paid_count",
+            "type": "u16"
+          },
+          {
+            "name": "status",
+            "docs": [
+              "0 open · 1 sealed · 2 closed · 3 cancelled"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "holders",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Holder"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Holder",
+      "docs": [
+        "보유자 한 명의 스냅샷 · 지급 기록."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "token_account",
+            "type": "pubkey"
+          },
+          {
+            "name": "balance",
+            "docs": [
+              "스냅샷 잔고(종목 토큰 수량)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "지급액(가상 원화 토큰 최소 단위) = floor(total_amount × balance ÷ snapshot_supply)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "paid",
+            "type": "bool"
+          }
+        ]
+      }
+    }
+  ]
+}

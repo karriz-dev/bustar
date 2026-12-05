@@ -1,11 +1,51 @@
 import type { RecruitPhase, Scene } from "@bustar/ui";
 import type { MockExtras } from "../../api/mock/events";
-import type { EventScene, PublicEvent, Rate, StatusCode } from "../../api/types";
+import type {
+  EventScene,
+  PublicEvent,
+  PublicMetrics,
+  StatusCode,
+  Threshold,
+} from "../../api/types";
+
+/** 공시 전 안내 — 서버가 문구를 주지 않을 때(옛 응답)만 쓴다 */
+export const UNDISCLOSED_NOTICE = "증권신고서와 함께 공시";
+
+/**
+ * D-24 위험 숫자(@bustar/ui RiskSummary 의 state 와 값). 공시 여부는 서버가 정한다 — 화면은 판단 · 계산하지 않고
+ * 받은 값만 옮긴다. 승인 전(또는 metrics 가 없는 옛 응답)에는 숫자 없이 안내 문구만.
+ * 공시라도 세 값(손익분기 · 손실 시작 · 후순위) 중 하나가 빠지면 숫자를 지어내지 않고 공시 전처럼 둔다(안전한 쪽).
+ * 수익률은 공개 종목 페이지에 두지 않는다(design.md 12.2 — 위험 칸 셋만).
+ */
+export type RiskView =
+  | {
+      disclosed: true;
+      breakEven: Threshold;
+      lossStart: Threshold;
+      subordinated: number;
+      /** 서버 고지 한 줄(예: 승인된 증권신고서의 값입니다 · 가상 데이터 · 원금 비보장) */
+      notice: string | null;
+    }
+  | { disclosed: false; notice: string };
+
+export function toRiskView(m: PublicMetrics | undefined): RiskView {
+  if (m?.disclosed && m.breakEven && m.lossStart && typeof m.subordinatedAmount === "number") {
+    return {
+      disclosed: true,
+      breakEven: m.breakEven,
+      lossStart: m.lossStart,
+      subordinated: m.subordinatedAmount,
+      notice: m.notice || null,
+    };
+  }
+  return { disclosed: false, notice: m?.notice || UNDISCLOSED_NOTICE };
+}
 
 /**
  * 화면이 그리는 꼴. 서버(또는 목업) 값을 옮겨 담기만 한다 — 수치를 만들지 않는다.
- * 계약에 아직 없는 칸(위험 기준선 · 판매율 공시 · 수시공시 · 혜택 · 보유)은 목업에서만 채워지고, 실제 응답이면 null
+ * 계약에 아직 없는 칸(판매율 공시 · 수시공시 · 혜택 · 보유)은 목업에서만 채워지고, 실제 응답이면 null
  * → 화면은 "공시 전"으로 보인다.
+ * STAR Score(점수 · 판정 · 지표)는 투자자 앱에 싣지 않는다(D-25) — 이 꼴에 그 칸을 두지 않는다.
  */
 export interface EventView {
   code: string;
@@ -15,7 +55,6 @@ export interface EventView {
   place: string;
   initials: string;
   phase: RecruitPhase;
-  statusLabel: string;
   daysLeft?: number;
   raiseAmount: number;
   unitPrice: number;
@@ -26,7 +65,7 @@ export interface EventView {
   scheduleLabel?: string;
   disclosureLines: string[];
   principalProtected: boolean;
-  risk: { breakEven: Rate; lossStart: Rate; subordinated: number } | null;
+  risk: RiskView;
   sales: { ticketSalesRate: number; sponsor: { confirmed: number; target: number } } | null;
   notices: { date: string; title: string }[] | null;
   perks: string | null;
@@ -81,7 +120,6 @@ export function toEventView(e: PublicEvent, extras: MockExtras | null): EventVie
     place: e.venueName,
     initials: initialsOf(e.code),
     phase: phaseOf(e.status.code),
-    statusLabel: e.status.label,
     ...(extras?.daysLeft !== undefined ? { daysLeft: extras.daysLeft } : {}),
     raiseAmount: e.offering.amount,
     unitPrice: e.offering.unitPrice,
@@ -90,7 +128,7 @@ export function toEventView(e: PublicEvent, extras: MockExtras | null): EventVie
     ...(schedule ? { scheduleLabel: schedule } : {}),
     disclosureLines: e.disclosure.lines,
     principalProtected: e.disclosure.principalProtected,
-    risk: extras?.risk ?? null,
+    risk: toRiskView(e.metrics),
     sales: extras?.sales ?? null,
     notices: extras?.notices ?? null,
     perks: extras?.perks ?? null,

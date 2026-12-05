@@ -1,6 +1,6 @@
 # BUSTAR 디자인 정본 (design.md)
 
-갱신: 2026-12-03 — 최초 작성(피치덱 v2 기준). 작성: bustar-designer
+갱신: 2026-12-05 — D-24(승인 전 위험 숫자 → "증권신고서와 함께 공시") · D-25(STAR Score 는 투자자 앱에 없음) 반영, 체인 거부 두 겹 표시 · 사전 실행(replay) 표시, 라우터 링크 주입(`UIProvider`), 백오피스 토스트 자리, 지표 점수 내림 표시. 이전: 2026-12-03 최초 작성(피치덱 v2 기준). 작성: bustar-designer
 
 > 색 · 글자 · 간격 · 컴포넌트 · 움직임 · 문구 · 접근성의 기준은 이 문서 하나다. 컴포넌트 라이브러리 `@bustar/ui`(`frontend/packages/ui`)와 갤러리(https://bustar-design.carl-lee.dev, `frontend/apps/design`)는 이 문서의 예시이고, 둘이 다르면 이 문서가 맞다.
 > 상품의 사실(용어 · 상태 · 수치)은 `docs/concept.md`, 폴더 · 주소는 `docs/architecture.md`, 일정 · 범위는 `pmo/` 를 따른다.
@@ -32,6 +32,9 @@
 | 장면 색 · 무늬 | 카드 · 히어로의 자리 표시 그림 | 목록의 점 하나 |
 | 핑크 | 하단 고정 "청약하기", 모집중 배지 | 현재 메뉴, 다음 단계 단추 하나 |
 | 고지 | 첫 화면 안 + 청약 단추 바로 위 + 바닥글 | 바닥글 + 승인 · 발행 확인 창 |
+| STAR Score | **보이지 않는다**(점수 · 판정 · 지표 모두, D-25) | 점수판 · 10지표 · 판정 배지 |
+| 위험 숫자 | 승인 전 = "증권신고서와 함께 공시", 승인 뒤 = 숫자(D-24) | 늘 숫자(내부 판단용) |
+| 토스트 | 아래 가운데, 내용 폭(480px) | 오른쪽 아래, 최대 400px |
 | 움직임 | 겹 층(시트) 열림 · 값 변화 | 값 변화만 |
 
 ## 2. 디자인 원칙
@@ -228,7 +231,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 토큰(클래스) | 크기 | 줄 간격 | 굵기 | 쓰임 |
 |---|---|---|---|---|
 | `text-hero` | 56px | 1 | 700 | 콘솔 점수판 숫자(`ScoreDial size="lg"`)만 |
-| `text-display` | 40px | 1.1 | 700 | 앱 점수판 숫자, 히어로 큰 숫자 |
+| `text-display` | 40px | 1.1 | 700 | 콘솔 목록 · 비교 점수판 숫자(`ScoreDial size="md"`), 히어로 큰 숫자 |
 | `text-h1` | 28px | 1.3 | 700 | 앱 화면 제목(종목명), 큰 숫자 칸 |
 | `text-h2` | 22px | 1.35 | 700 | 숫자 칸 값, 슬라이더 값, 섹션 제목 |
 | `text-h3` | 18px | 1.45 | 700 | 카드 제목, 콘솔 화면 제목, 확인 창 제목 |
@@ -281,6 +284,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 - **선:** 1px 하나. `line` 은 구분용 장식(정보 전달 금지), 컨트롤 경계는 `line-strong`. 강조 카드는 1px 전체 테두리(`border-danger` 등). **왼쪽만 굵은 테두리 카드는 쓰지 않는다.** 사이드바 · 하단 탭의 현재 위치 표시선(3px · 2px)은 카드가 아니라 내비게이션 표시라 예외.
 - **그림자:** `shadow-overlay` 하나 — 확인 창 · 시트 · 토스트에만. 카드에는 그림자 대신 바탕 단계.
 - **층(z):** sticky 20 · 하단 탭 30 · 확인 창 · 시트 50 · 토스트 60.
+- **토스트 자리:** 투자자 앱은 아래 가운데 · 내용 폭(`max-w-app`) · 좌우 16px · 아래 안전 영역. 백오피스는 **오른쪽 아래 · 폭 최대 400px(`max-w-toast`) · 화면 끝에서 24px** — 사이드바 · 표 위를 가로지르지 않게.
 
 ## 6. 움직임
 
@@ -308,8 +312,13 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 - 접근성: 44px 이상(모바일), 초점선, 비활성일 때 이유를 옆에 글자로("승인 전에는 발행할 수 없습니다").
 - 하지 않는 것: 한 화면에 primary 둘, 흰 글자를 `accent` 원색 위에, 이유 없는 비활성.
 
-**ButtonLink** — 이동은 링크로: 단추 모양의 `<a>`(예매처로 가기 · 다른 화면 · 전체 화면 열기). `Button` 과 같은 `variant` · `size` · `block` · 아이콘, 기본 `variant` secondary. `external` 이면 새 창 + 낭독기용 "(새 창)". 모양만 필요하면 `buttonClass({ variant, size })`.
+**ButtonLink** — 이동은 링크로: 단추 모양의 `<a>`(예매처로 가기 · 다른 화면 · 전체 화면 열기). `Button` 과 같은 `variant` · `size` · `block` · 아이콘, 기본 `variant` secondary. `external` 이면 새 창 + 낭독기용 "(새 창)". 모양만 필요하면 `buttonClass({ variant, size })`. 안쪽 이동은 `UIProvider` 로 주입한 라우터 링크로 그린다(아래).
 - 하지 않는 것: `<a>` 안에 `<button>` 넣기, 행동(제출 · 청약)을 링크로 만들기, 이동을 `<button onClick>` 으로 만들기.
+
+**UIProvider · AppLink** — 라우터 링크 주입. 라이브러리의 안쪽 이동 링크(`ButtonLink` · `BottomNav` · `Sidebar` · `EventCard` · `AppLink`)는 앱이 `UIProvider linkComponent={…}` 로 넘긴 컴포넌트로 그려져 문서를 새로 받지 않는다(SPA 이동). 넘긴 컴포넌트는 `href` · `ref` · `<a>` 속성을 받는다 — react-router 는 `href` 를 `to` 로 바꾸는 얇은 감싸개를 넘긴다(13장 예). 주입이 없으면 평범한 `<a>`.
+- 늘 평범한 `<a>` 로 남는 것: `external`(새 창 · `rel="noreferrer noopener"` · 바깥 링크 아이콘 · 낭독기 "(새 창)"), 바깥 주소(`https:` · `mailto:` · `//`), 같은 쪽 `#앵커`, `download`. **바깥 링크(예매처 · 탐색기)는 `external` 을 켜서 새 창**으로(11장).
+- `AppLink` 는 모양 없는 링크(글자 링크 · 목록 줄을 감쌀 때). `external` 이면 위 규칙대로.
+- 하지 않는 것: 앱에서 문서 전체에 클릭 가로채기를 거는 우회(주입으로 대신한다), 바깥 링크를 같은 창으로.
 
 **IconButton** — 아이콘만 있는 행동(뒤로 · 공유 · 복사). `label` 필수(낭독기 이름 + 툴팁). md 44px · sm 32px. 하지 않는 것: 뜻이 모호한 아이콘만 두기(행동이 중요하면 Button).
 
@@ -334,7 +343,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 **BottomSheet** — 모바일 하단 시트(청약 수량 · 공유). Dialog 와 같은 초점 규칙, 위 모서리 20px, 최대 높이 85%, 아래 안전 영역을 비운 고정 행동 줄. 하지 않는 것: 백오피스에서 쓰기(확인 창을 쓴다).
 
-**Toast · ToastViewport** — 잠깐 뜨는 결과("서명을 복사했습니다"). `aria-live="polite"`. 하지 않는 것: 오류 · 체인 실패 · 되돌릴 수 없는 결과의 **유일한** 알림으로 쓰기(화면에도 남긴다).
+**Toast · ToastViewport** — 잠깐 뜨는 결과("서명을 복사했습니다"). `aria-live="polite"`. ToastViewport `placement` app(기본 — 아래 가운데, 내용 폭 480px) · console(백오피스 — 오른쪽 아래, 최대 400px, 끝에서 24px). 하지 않는 것: 오류 · 체인 실패 · 되돌릴 수 없는 결과의 **유일한** 알림으로 쓰기(화면에도 남긴다), 백오피스에서 화면 가운데 아래에 띄우기(표 · 행동 줄을 가린다).
 
 **EmptyState · Spinner · Skeleton** — 빈 상태(왜 비었는지 + 채우는 법 + 행동), 불러오는 중(`role="status"` + 글자), 자리 잡기 막대(같은 모양 · 크기로). 하지 않는 것: 3초 넘게 스피너만, 빈 화면에 장식 그림만.
 
@@ -349,6 +358,19 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 **FlagBadge** — 대체 · 규제 표시: `kind` virtual "가상 데이터" · mock "모의 연동" · ai-draft "AI 초안" · cached "캐시 응답" · pre-executed "사전 실행". 테두리 사각 + 아이콘으로 상태 배지와 모양을 달리한다. **지우거나 흐리게(투명도 · 비활성 색) 하지 않는다.**
 
 **StatTile** — 숫자 요약 칸. 라벨(작게) · 값(22px · 고정폭) · 단위(한 단계 작게) · 설명. `tone="risk"` 는 위험 아이콘 + 1px 위험 테두리 + 진한 라벨 — **값은 같은 크기**. `size` md · lg. 하지 않는 것: 수익 칸만 lg, 위험 칸은 md.
+- `withheld`(공시 전 — D-24): 값 자리에 서류 아이콘 + "증권신고서와 함께 공시"(14px · 600 · `fg`). 라벨 · 설명 · `tone="risk"` 모양(테두리 · 아이콘)은 그대로 둔다 — **위험 기준이 있다는 사실은 숫자 전에도 보인다.** 칸 크기는 숫자 칸과 같은 자리에 같은 개수.
+- 하지 않는 것: 공시 전 칸을 "—" · 빈칸 · 흐린 글자 · 자물쇠만으로 두기(왜 없는지 글자로), 공시 전이라고 위험 칸을 빼서 칸 수를 줄이기.
+
+**RiskSummary** — 종목 페이지의 "위험 먼저" 묶음(12.2 순서 3): 원금 비보장 고지(`Alert regulatory`) + 숫자 칸 셋(손익분기 판매율 · 원금 손실 시작(`risk`) · 발행인 후순위 자기투자). `state` 로 둘 중 하나:
+
+| `state` | 언제 | 고지 본문 | 숫자 칸 |
+|---|---|---|---|
+| `pending` | 증권신고서 승인(⑤) 전 — 공개 페이지(D-24) | "투자계약증권은 원금 보장 상품이 아닙니다. 손익분기 · 원금 손실 시작 판매율과 발행인 후순위 금액은 증권신고서가 승인되면 함께 공시합니다." | 셋 다 `withheld` |
+| `disclosed` | 승인 뒤 | "…티켓 판매율이 37.5% 아래로 떨어지면 발행인 후순위 2억 원이 모두 쓰이고 투자자 원금 손실이 시작됩니다." | 65.3% · 37.5% 미만 · 2억 원 |
+
+- 판단은 백엔드가 종목 상태로 하고 화면은 받은 값만 그린다 — `disclosed` 는 세 값(`breakEven` · `lossStart` 판매율 %, `subordinated` 원)이 있어야 한다(타입으로 강제).
+- 배치: 2단 — 손익분기 · 손실 시작이 한 줄, 후순위가 다음 줄 전체. 두 상태의 칸 수 · 순서가 같아 승인 뒤 화면이 뛰지 않는다.
+- 하지 않는 것: 고지 상자를 숫자 칸 뒤로 · 접기, 공시 전 상태에서 고지를 빼기(원금 비보장은 승인 전에도 사실이다), 수익률 칸을 이 묶음에 더하기.
 
 **ProgressBar** — 모집률 · 판매율. 라벨 · 값(글자) · 막대(그림, `aria-hidden`) · 기준선(손익분기 · 원금 손실 시작) · 범례(기준선 이름 + 값 글자) · 출처(`meta` 에 "예매처 · 모의 연동"). `tone` accent(지금 보는 숫자) · neutral(목록의 모집률). 하지 않는 것: 막대만 두고 숫자 빼기, 기준선을 색으로만.
 
@@ -360,9 +382,11 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 ### 7.3 STAR Score · STAR Agent
 
-**ScoreDial** — 원형 점수판. 링(그림) + 점수 숫자(핑크 · 고정폭) + "/ 100" + 판정 배지(적극추진 success · 조건부추진 accent · 구조보완 warning · 보류 danger) + 묶음 소계 + 비교 점수("보강 시 78점"). 링 위 눈금은 판정 경계 50 · 70 · 85. 판정은 백엔드가 준 값. `size` md(앱) · lg(콘솔).
+**이 절의 컴포넌트는 백오피스 전용이다.** STAR Score(점수 · 판정 · 지표)는 발행 심사용 내부 점수라 투자자 앱 · 공개 페이지에 두지 않는다(D-25 — 등급 · 투자 권유로 읽힐 수 있다). 투자자 앱의 "위험 먼저" 자리는 `RiskSummary`(7.2)가 맡는다.
 
-**IndicatorBar · IndicatorGroup** — 10지표 한 줄: 이름 · 막대 · "6/15". 약한 지표(기본: 만점의 50% 미만)는 경고색 막대 + 경고 아이콘 + 낭독기 "보강 필요". 보강으로 오른 점수는 "↑+4". 근거 한 줄(`note`)은 AI 근거면 `FlagBadge ai-draft` 와 함께. IndicatorGroup = 묶음 머리(자산안정성 20/35).
+**ScoreDial** — 원형 점수판. 링(그림) + 점수 숫자(핑크 · 고정폭) + "/ 100" + 판정 배지(적극추진 success · 조건부추진 accent · 구조보완 warning · 보류 danger) + 묶음 소계 + 비교 점수("보강 시 78점"). 링 위 눈금은 판정 경계 50 · 70 · 85. 판정은 백엔드가 준 값. `size` md(콘솔 목록 · 비교 카드) · lg(콘솔 ① 점수판).
+
+**IndicatorBar · IndicatorGroup** — 10지표 한 줄: 이름 · 막대 · "6/15". 약한 지표(기본: 만점의 50% 미만)는 경고색 막대 + 경고 아이콘 + 낭독기 "보강 필요". 점수 변화(`change`)는 방향을 화살표 · 부호 · 낭독기 글자로: 오름 "↑+4"(`accent-text`), 내림 "↓−2"(`fg-body`, 음수는 U+2212) — 낭독기 "보강 비교로 4점 오름" · "2점 내림"(앞말은 `changeLabel`). 내림에 위험색을 쓰지 않는다(위험 상태가 아니다). 근거 한 줄(`note`)은 AI 근거면 `FlagBadge ai-draft` 와 함께. IndicatorGroup = 묶음 머리(자산안정성 20/35).
 
 **Checklist · ChecklistItem · ChecklistSummary** — 신고서 항목 상태: 작성완료(success · CheckCircle2) · 확인필요(warning · AlertTriangle) · 근거첨부(neutral · Paperclip) · 누락(danger · XCircle, 항목 이름 굵게). 줄을 누르면 해당 항목 열기(`onSelect`, 44px 줄). 요약 줄은 상태별 개수.
 
@@ -373,6 +397,13 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 ### 7.4 체인 · 운영
 
 **TxSignature** — 트랜잭션 결과 칸: 무엇(인가 지갑 전송 · 비인가 지갑 전송 · 분배 · 소각) · 상태 배지 · 서명(줄임 + 복사) · 탐색기 링크 · 사유 · 네트워크 · 시각. 상태 성공 · 실패 · 처리 중 · 대체 기록. 실패는 위험 테두리 + 사유 필수, 대체 기록은 경고 테두리 + 기본 사유("라이브 실행 대신 미리 실행해 둔 트랜잭션을 보여 줍니다"). 대체 기록에는 `FlagBadge` "사전 실행"이 자동으로 붙는다(지울 수 없음).
+- `rejection`(체인 거부 — 게이트웨이 `error`): 실패 칸 안에 `ChainRejection` 을 그린다(사유 글자 대신). `reason` 을 같이 주면 그 글이 설명을 바꾼다.
+- `source`(게이트웨이 `source`): `"replay"` 면 상태(성공 · 실패)는 그대로 두고 `FlagBadge` "사전 실행" + 안내 줄(History 아이콘 · 경고색) "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다." + 시각 앞에 "기록". 테두리는 실패면 위험, 아니면 경고. **replay 를 live 처럼 보이게 하지 않는다** — 배지 · 안내 줄은 지울 수 없다. `status="substituted"` 는 결과를 나누지 않는 대체(이전 꼴)로 남긴다 — 게이트웨이 응답에서는 `status` + `source="replay"` 를 쓴다.
+
+**ChainRejection** — 체인 거부를 **누가 거부했나(두 겹)**로 나눠 보이는 칸(게이트웨이 `error.layer` · `error.code`, docs/chain-api.md §3.3). 구조: 제목(위험 아이콘 + 굵은 위험색 글자 — 8.5 문구) · 설명(본문색) · 검사 순서 두 칸 "① Token-2022 · 계정 잠김 → ② Transfer Hook · 허가 목록"(칸마다 아이콘 + "통과" · "거부" · "가지 않음") · 코드(모노) · 체인 로그 한 줄(모노 · 보조색, 증거).
+- `layer="token-2022"` → ① 거부 · ② 가지 않음. `layer="hook"` → ① 통과 · ② 거부. 계정 생성 · 런타임 실패(`associated-token` · `system` · `runtime`)는 검사 순서 없이 "체인 실행 실패", 체인에 가지 않은 오류(`gateway` · `rpc`)는 "체인에 보내지 못함 · 체인 응답 없음" + "서명 없음".
+- 접근성: 검사 순서는 순서 목록(`<ol>`), 칸마다 낭독기 "1단계 Token-2022 계정 잠김 검사: 거부". 상태는 아이콘 + 글자 + 색.
+- 하지 않는 것: Token-2022 거부(동결)를 "Transfer Hook 거부"라고 말하기, 거부를 토스트로만, 체인 로그를 지우고 번역 문구만 두기.
 
 **ChainAddress · CopyButton · ExplorerLink · NetworkTag** — 주소 줄임 + 복사(복사 결과를 낭독기에) · 탐색기(새 창 표시) · "Solana devnet" 표식.
 
@@ -426,7 +457,10 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 가상 데이터 | 더미 · 샘플 · 테스트 | 화면의 회사 · 행사 · 수치 |
 | 모의 연동 | 연동됨 · 실시간(외부 기관에) | DART · 예탁원 · 신탁 · 증권사 · 예매처 |
 | AI 초안 | AI 작성 완료 · 자동 확정 | 사람 승인 전 |
-| 사전 실행(배지) · 대체 기록(상태) | 시뮬레이션 · 녹화 | 라이브 대신 미리 남긴 트랜잭션 |
+| 사전 실행(배지) · 대체 기록(상태) | 시뮬레이션 · 녹화 · 리플레이 | 라이브 대신 미리 남긴 트랜잭션(게이트웨이 `source: "replay"`) |
+| 허가 목록(KYC 화이트리스트) | 화이트리스트 단독 · 블랙리스트 | 이 종목을 주고받을 수 있는 지갑 목록. 제목은 "허가 목록", 설명 첫 번째에 "(KYC 화이트리스트)"를 한 번 붙인다(덱 08 과 잇기) |
+| 계정 잠김(동결) | 계정 정지 · 차단 | KYC 승인 전 토큰 계정의 기본 상태(Token-2022 Default Frozen) |
+| 증권신고서와 함께 공시 | 비공개 · 준비 중 · 추후 공개 | 승인 전 종목의 위험 숫자 자리(D-24) |
 | 행사 홍보 · 투자 광고 · 반려 / 처리: 준법 심사 | 광고 승인 · 마케팅 OK | 홍보 문구 분류(D-11 기본안) |
 | 적극추진 · 조건부추진 · 구조보완 · 보류 | 합격 · 불합격 · A등급 | STAR Score 판정 |
 | 작성완료 · 확인필요 · 근거첨부 · 누락 | 완료 · 에러 | 신고서 항목 상태 |
@@ -445,8 +479,32 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 불러오는 중 | 무엇을 + 불러오는 중 | "판매율을 불러오는 중" · "AI 가 신고서 초안을 쓰는 중(최대 30초)" |
 | 오류(일반) | 무엇이 안 됐다 + 왜(아는 만큼) + 다음 행동 | "점수를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요." [다시 시도] |
 | 입력 오류 | 무엇이 + 어떻게 고치나 | "사업비는 0보다 큰 숫자로 적어 주세요." |
-| 체인 실패 | 무엇이 실패 + 사유 + 증거 | "전송이 거부되었습니다 — 받는 지갑이 KYC 화이트리스트에 없습니다." + 서명 · 탐색기 |
-| 대체 경로 | 무엇을 대신 보였나 | "LLM 응답이 늦어 저장된 응답(캐시)을 보여 줍니다." + `FlagBadge cached` |
+| 체인 실패 | 무엇이 실패 + 누가 거부(겹) + 사유 + 증거 | "비인가 지갑 전송 · 실패" / "허가 목록 거부 — 받는 지갑이 이 종목의 허가 목록(KYC 화이트리스트)에 없습니다." + 검사 순서 + 서명 · 탐색기(8.5) |
+| 대체 경로 | 무엇을 대신 보였나 | "LLM 응답이 늦어 저장된 응답(캐시)을 보여 줍니다." + `FlagBadge cached` / "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다." + `FlagBadge pre-executed` |
+| 공시 전 숫자 | 무엇이 + 언제 공개되나 | "증권신고서와 함께 공시" + 설명 "손익분기 · 원금 손실 시작 판매율과 발행인 후순위 금액은 증권신고서가 승인되면 함께 공시합니다." |
+
+### 8.5 체인 거부 문구
+
+게이트웨이 `error.layer` · `error.code`(docs/chain-api.md §3.3)를 화면 문구로 바꾸는 표 — 문구의 정본은 이 표다(게이트웨이 `message` 는 표에 없는 코드일 때만). `@bustar/ui` 의 `describeChainRejection(layer, code, side)` 가 이 표를 구현한다.
+
+| `layer` | `code` | 제목 | 설명 | 검사 순서 |
+|---|---|---|---|---|
+| token-2022 | `ACCOUNT_FROZEN` | KYC 전 — 계정 잠김 | 받는(보내는) 지갑의 토큰 계정이 잠겨 있습니다(KYC 승인 전 동결). Transfer Hook 까지 가지 않았습니다. — `error.frozen` 으로 받는 · 보내는 쪽을 고른다 | ① 거부 · ② 가지 않음 |
+| token-2022 | `INSUFFICIENT_FUNDS` | 보유 수량 부족 | 보내는 지갑의 보유 수량이 모자랍니다. | ① 거부 · ② 가지 않음 |
+| token-2022 | 그 밖 | Token-2022 거부 | 토큰 프로그램이 전송을 거부했습니다. 체인 로그를 확인해 주세요. | ① 거부 · ② 가지 않음 |
+| hook | `RECIPIENT_NOT_WHITELISTED` | 허가 목록 거부 | 받는 지갑이 이 종목의 허가 목록(KYC 화이트리스트)에 없습니다. Transfer Hook 이 거부했습니다. | ① 통과 · ② 거부 |
+| hook | `SENDER_NOT_WHITELISTED` | 허가 목록 거부 | 보내는 지갑이 이 종목의 허가 목록(KYC 화이트리스트)에 없습니다(KYC 철회 등). Transfer Hook 이 거부했습니다. | ① 통과 · ② 거부 |
+| hook | `RECIPIENT_LIMIT_EXCEEDED` | 보유 한도 초과 | 전송 뒤 받는 지갑의 보유 수량이 한도를 넘습니다. Transfer Hook 이 거부했습니다. | ① 통과 · ② 거부 |
+| hook | `SENDER_RESTRICTED` | 처분 제한 | 보내는 지갑의 보유분에 처분 제한이 걸려 있습니다. Transfer Hook 이 거부했습니다. | ① 통과 · ② 거부 |
+| hook | `NOT_TRANSFERRING` | 우회 호출 차단 | 토큰 전송 밖에서 Transfer Hook 을 부른 시도를 막았습니다. | ① 통과 · ② 거부 |
+| hook | `UNAUTHORIZED` | 권한 없음 | 권한자가 아닌 서명으로 허가 목록을 바꾸려 했습니다. | ① 통과 · ② 거부 |
+| hook | 그 밖 | Transfer Hook 거부 | Transfer Hook 규칙이 전송을 거부했습니다. 체인 로그를 확인해 주세요. | ① 통과 · ② 거부 |
+| associated-token · system · runtime | — | 체인 실행 실패 | 트랜잭션이 체인에서 실패했습니다. 체인 로그를 확인해 주세요. | 없음 |
+| gateway | — | 체인에 보내지 못함 | 요청이 체인에 가기 전에 멈췄습니다. 서명은 없습니다. | 없음 |
+| rpc | — | 체인 응답 없음 | 체인(RPC)이 응답하지 않아 결과를 확인하지 못했습니다. 같은 요청으로 다시 시도해 주세요. 서명은 없습니다. | 없음 |
+
+- 제목은 단추 · 배지처럼 마침표 없이, 설명은 문장으로 마침표.
+- 데모(S9)의 두 장면: 비인가 지갑 X → "허가 목록 거부"(① 통과 · ② 거부), KYC 전 지갑 → "KYC 전 — 계정 잠김"(① 거부 · ② 가지 않음). 발표 문구도 이 둘을 섞지 않는다.
 
 ## 9. 규제 표시 규칙
 
@@ -455,7 +513,9 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 무엇 | 어디에 | 어떻게 |
 |---|---|---|
 | **원금 비보장** | 투자자 앱 종목 페이지 첫 화면 안(히어로 바로 아래), **청약 단추 바로 위 한 줄**, 청약 시트 안(체크 확인, 미리 체크 금지), 바닥글 | `Alert variant="regulatory"` 제목 "원금이 보장되지 않습니다"(16px · 700 · `fg`), 본문 14px `fg`. 하단 고정 줄은 방패 아이콘 + 13px `fg` |
-| **손실 시작 판매율 · 손익분기** | 종목 페이지 숫자 칸 · 판매율 막대, 콘솔 STAR Score 시뮬레이션, 신고서 요약 첫 장 | `StatTile`(손실 시작은 `tone="risk"`) + 막대 기준선 · 범례. **수익률이 보이는 화면에서는 같은 크기 · 같은 컴포넌트로 나란히** |
+| **손실 시작 판매율 · 손익분기** | 종목 페이지 숫자 칸 · 판매율 막대, 콘솔 STAR Score 시뮬레이션, 신고서 요약 첫 장 | `StatTile`(손실 시작은 `tone="risk"`) + 막대 기준선 · 범례. **수익률이 보이는 화면에서는 같은 크기 · 같은 컴포넌트로 나란히**. 종목 페이지는 `RiskSummary` |
+| **승인 전 위험 숫자(D-24)** | 공개 종목 페이지(로그인 없음) — 승인(⑤) 전 종목 | 손익분기 · 손실 시작 · 후순위 · 수익률 숫자를 싣지 않고 `RiskSummary state="pending"` — 칸마다 "증권신고서와 함께 공시". 원금 비보장 고지 상자 · 하단 고정 줄은 **그대로 둔다**(문구만 숫자 없는 꼴로). 판매율 막대는 기준선 없이 + 한 줄 "손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다." |
+| **STAR Score(D-25)** | 투자자 앱 · 공개 페이지에는 **두지 않는다** | 점수 · 판정 배지 · 10지표 · "보강 시 78점" 모두. 백오피스(발행사 · 운영 · 증권사 · 신탁)에서만 |
 | **투자 위험 고지(투자 광고)** | STAR Stage 에서 "투자 광고"로 분류된 문구의 미리보기 · 게시본 | 문구 바로 아래 고지 상자(`Alert regulatory`). 행사 홍보 문구에는 붙이지 않는다(분류로 나눈다) |
 | **혜택은 증권과 별도** | 종목 페이지 혜택 줄, 혜택 안내 | 라벨에 "(증권과 별도)"를 붙이고 한 줄 설명 "증권 권리가 아닌 별도 소비자 혜택입니다. 내용과 한도는 신고서에 적습니다." |
 | **공유 보상은 예매에만** | 공유 단추 아래 · 공유 시트 | "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다." |
@@ -476,9 +536,13 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 상태 | 색 · 아이콘 · 글자 | 칸 | 꼭 같이 |
 |---|---|---|---|
 | 성공 | success · CheckCircle2 · "성공" | 기본 테두리 | 서명 · 탐색기 |
-| 실패 | danger · XCircle · "실패" | 위험 테두리 | **사유**(예: "Transfer Hook 거부 — 받는 지갑이 KYC 화이트리스트에 없음") · 서명 · 탐색기 |
+| 실패 | danger · XCircle · "실패" | 위험 테두리 | **사유 — 체인 거부면 `ChainRejection`(누가 거부했나 · 8.5 문구 · 코드 · 체인 로그)** · 서명 · 탐색기 |
 | 처리 중 | neutral · 도는 Loader · "처리 중" | 기본 테두리 | "체인 응답을 기다리는 중입니다." |
 | 대체 기록 | warning · History · "대체 기록" | 경고 테두리 | 사유 + `FlagBadge pre-executed` · 원래 서명 · 탐색기 |
+
+- **출처(`source`)는 상태와 따로 적는다.** 게이트웨이 `source: "replay"` 면 성공 · 실패는 체인 기록 그대로 두고 `FlagBadge` "사전 실행" + 안내 줄 + "기록 시각"을 더한다(테두리: 실패 = 위험, 그 밖 = 경고). `live` 는 아무 표시도 더하지 않는다.
+- **거부는 두 겹으로.** `error.layer` 가 `token-2022` 면 "KYC 전 — 계정 잠김"(Transfer Hook 까지 가지 않음), `hook` 이면 "허가 목록 거부" 등 Hook 규칙. 둘을 한 문구로 뭉치지 않는다(8.5).
+- 체인에 가지 않은 오류(`gateway` · `rpc`)는 서명 · 탐색기 칸 없이 "서명 없음"을 적는다 — 없는 서명을 지어내지 않는다.
 
 - **네트워크:** 늘 "Solana devnet"을 적는다(메인넷처럼 보이지 않게). 보라 · 초록 점은 이 표식에만.
 - **권리의 정본:** 체인 화면 · 발행 화면에 한 줄 — "권리의 정본은 전자등록 계좌부이고, 솔라나는 실행 · 투명성 기록입니다."(덱 08).
@@ -512,7 +576,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 |---|---|---|---|
 | 1 | 머리말 | `AppHeader app` + `IconButton` | 뒤로 · "WAVE-27" · 공유 |
 | 2 | 히어로 | `EventCover hero` + `SceneBadge` + `DdayBadge` + 제목 + `FlagBadge virtual` | FESTIVAL · 광안리, 모집중 D-12, "광안리 썸머 웨이브 페스티벌 2027", 해변 음악 페스티벌 2일 |
-| 3 | **위험 먼저** | `Alert regulatory` + `StatTile` ×2 | 원금이 보장되지 않습니다 / 손익분기 65.3% · 원금 손실 시작 37.5% 미만(risk). 360 × 740 에서도 고지 상자가 첫 화면 안에 들어오도록 히어로 바로 아래 |
+| 3 | **위험 먼저** | `RiskSummary`(= `Alert regulatory` + `StatTile` ×3) | 원금이 보장되지 않습니다 / 손익분기 65.3% · 원금 손실 시작 37.5% 미만(risk) · 발행인 후순위 2억 원. 승인 전이면 `state="pending"`(D-24). 360 × 740 에서도 고지 상자가 첫 화면 안에 들어오도록 히어로 바로 아래 |
 | 4 | 핵심 숫자 | `StatTile` ×4 | 모집 4억 원 · 1주 1만 원 · 모집 4만 주 · 청산 2027.09 |
 | 5 | 판매율 공시 | `Card` + `ProgressBar`(기준선 둘) + `FlagBadge mock` | 티켓 판매율 81.4%(예매처 · 모의 연동), 협찬 확정 2.0억 / 2.0억 원 |
 | 6 | 수시공시 | `Card` + 목록 + `Badge` | 07.14 헤드라이너 확정 |
@@ -522,9 +586,12 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 10 | 바닥글 | `DataNotice` | 화면 예시 · 가상 데이터 · 모의 연동 · 원금 비보장 상품 |
 | 고정 | 하단 행동 줄 | 고지 한 줄 + `Button lg` ×2 | 원금 비보장 · 37.5% 미만이면 원금 손실 / 예매하기 · 청약하기 |
 
+- 이 화면에 STAR Score(점수 · 판정 · 지표)를 두지 않는다(D-25).
+
 상태:
 - 불러오는 중: 히어로 · 숫자 칸 · 막대 자리를 `Skeleton` 으로(같은 크기). 고지 상자는 정적 글이라 먼저 보인다.
 - 오류: 숫자 칸 자리에 `Alert danger` "종목 정보를 불러오지 못했습니다" + 다시 시도. 청약하기는 비활성 + 이유.
+- **승인 전(D-24 — 백엔드가 위험 숫자를 싣지 않은 종목):** 순서 3 = `RiskSummary state="pending"`(칸 셋 모두 "증권신고서와 함께 공시", 고지 상자는 숫자 없는 문구로 그대로), 순서 5 = 판매율 막대에 기준선 · 범례 없이 + 한 줄 "손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다.", 하단 고정 줄 = "원금 비보장 · 손실 시작 판매율은 증권신고서와 함께 공시". 청약하기는 비활성 + "증권신고서 승인 뒤 청약할 수 있습니다". 수익률은 어디에도 없다. 갤러리 「화면 조합 · 투자자 앱」의 "승인 전" 전환이 예시다.
 - 모집 전 · 마감: `DdayBadge upcoming / closed`, 청약하기 대신 "오픈 알림 받기"(다음 판) · 비활성 + "모집이 끝났습니다".
 - 판매율 연동 지연: 막대 옆 마지막 갱신 시각 + `FlagBadge mock`.
 - 체인 대기 · 실패(청약 뒤 토큰 수령): 내 보유 칸에 `TxSignature pending / failed`.
@@ -533,7 +600,8 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 - `Sidebar`(232px: ISSUE — 행사 등록 · ① STAR Score · ② 구조 설계 · ③ 증권신고서 · ④ 광고 심사 · ⑤ 승인 · 제출 / OPERATE — 청약 · 배정 · 매출 연동 · 정산 · 분배 · 공시) + `AppHeader console`(화면 제목 · 종목 · 오른쪽 행동) + 본문(12단, 최대 1200px) + `DataNotice` 바닥글.
 - 앞 단계 승인 전의 메뉴는 `status="locked"` + 이유("⑤ 승인 뒤에 열립니다").
-- 화면별 주요 컴포넌트: ③ 신고서 = `Checklist` + 본문 + `DiffBlock` + `FlagBadge ai-draft` + 승인 `ConfirmDialog` / ④ 광고 심사 = `AdReviewItem` 목록 + `Textarea` 즉석 분류 / STAR Launch = `TxSignature` 목록(mint · 인가 전송 성공 · **비인가 전송 실패** · 분배 · 소각) + `ChainAddress` / 운영 = `ApprovalItem` + `ReconcileSummary`.
+- `ToastViewport placement="console"`(오른쪽 아래, 최대 400px).
+- 화면별 주요 컴포넌트: ③ 신고서 = `Checklist` + 본문 + `DiffBlock` + `FlagBadge ai-draft` + 승인 `ConfirmDialog` / ④ 광고 심사 = `AdReviewItem` 목록 + `Textarea` 즉석 분류 / STAR Launch(S7 · S9, T13) = `TxSignature` 목록(mint · 인가 전송 성공 · **비인가 전송 실패 — `rejection` hook "허가 목록 거부"** · (선택) KYC 전 전송 실패 — `rejection` token-2022 "KYC 전 — 계정 잠김" · 분배 · 소각) + `ChainAddress`, 대체했으면 같은 칸에 `source="replay"` / 운영 = `ApprovalItem` + `ReconcileSummary`.
 
 ### 12.4 화면 명세 — 발행 콘솔 ① STAR Score 72점(데스크톱)
 
@@ -563,7 +631,19 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 import { Button, StatTile, Alert, formatWon } from "@bustar/ui";
 ```
 
-- Tailwind 의 기본 팔레트 · 글자 크기 · 반경 · 그림자 · 흐림은 지워 두었다. 쓸 수 있는 클래스: 색 `bg-surface` `text-fg-muted` `border-line-strong` `bg-accent-fill` `text-danger` … / 글자 `text-md` `text-h2` `font-bold` `tracking-tight` / 반경 `rounded-md` `rounded-lg` / 그림자 `shadow-overlay` / 폭 `max-w-app` `max-w-content`.
+```tsx
+// 라우터 링크 주입 — 앱 뿌리에 한 번(react-router). 라이브러리 링크가 SPA 로 이동한다
+import { Link } from "react-router";
+import { UIProvider, type LinkComponentProps } from "@bustar/ui";
+
+function RouterLink({ href, ref, ...rest }: LinkComponentProps) {
+  return <Link ref={ref} to={href} {...rest} />;
+}
+
+<UIProvider linkComponent={RouterLink}>{/* 앱 */}</UIProvider>
+```
+
+- Tailwind 의 기본 팔레트 · 글자 크기 · 반경 · 그림자 · 흐림은 지워 두었다. 쓸 수 있는 클래스: 색 `bg-surface` `text-fg-muted` `border-line-strong` `bg-accent-fill` `text-danger` … / 글자 `text-md` `text-h2` `font-bold` `tracking-tight` / 반경 `rounded-md` `rounded-lg` / 그림자 `shadow-overlay` / 폭 `max-w-app` `max-w-content` `max-w-toast`.
 - `bg-[#…]` · `text-[13px]` 같은 임의 값을 쓰지 않는다(디자인 리뷰에서 grep 으로 찾는다). 필요한 값이 없으면 이 문서를 먼저 고친다.
 - 갤러리 미리보기: `cd frontend && npm run dev -w apps/design -- --host 0.0.0.0 --port 3063 --strictPort`(터널 뒤에서는 `VITE_ALLOWED_HOSTS` · `VITE_HMR_CLIENT_PORT`).
 - 확인: `npm run typecheck && npm run lint && npm run build -w packages/ui -w apps/design`.
@@ -727,6 +807,7 @@ import { Button, StatTile, Alert, formatWon } from "@bustar/ui";
   --bx-app-max: 480px;
   --bx-sidebar-w: 232px;
   --bx-content-max: 1200px;
+  --bx-toast-max: 400px;
 
   /* 층 */
   --bx-z-sticky: 20;
@@ -744,3 +825,9 @@ import { Button, StatTile, Alert, formatWon } from "@bustar/ui";
 | 2026-12-03 | 최초 작성: 컨셉 · 원칙 8 · 색(다크 기본 + 라이트 예비) · 대비 표 · 글자 · 숫자 표기 · 간격 · 움직임 · 컴포넌트 40여 개 · 문구 · 규제 · 체인 · 웹뷰 규칙 · 화면 명세 2 · 토큰 | 데모데이(12-15) 화면 작업 시작(12-04) 전 기준 | 전체 |
 | 2026-12-03 | 덱에서 바꾼 것: 채움 단추 `#fc2088` → `accent-fill #d6136f`, 바닥글 `--dim` → `fg-muted`, 고지 10.5px → 14px, 손익 초록 · 빨강 → 부호 + 글자, 단추 "투자하기" → "청약하기" | 대비 기준(3.68:1 · 3.03:1), 규제 표시 규칙, 국내 시세 색 관습, 법적 용어 | 투자자 앱 종목 페이지 · 홈, 콘솔 STAR Score |
 | 2026-12-03 | `ButtonLink` · `buttonClass` 추가(7.1), TxSignature 대체 기록에 "사전 실행" 배지 자동(7.4), 비활성 토글 · 체크 라벨 `fg-disabled` → `fg-muted`(읽혀야 하는 이유 글자), 투자자 종목 페이지 블록 순서: 위험 먼저 → 핵심 숫자(12.2) | `<a>` 안 `<button>` 금지(HTML 규칙) · 규제 표시 규칙 9 · 360 × 740 첫 화면에 고지 상자가 들어오도록 | 투자자 앱 종목 페이지 · 예매 이동, 콘솔 체인 결과 칸 · 보강 시뮬레이션 |
+| 2026-12-05 | **D-24** `StatTile withheld`(값 자리 "증권신고서와 함께 공시") · `RiskSummary`(고지 + 칸 셋, `state` pending · disclosed) 추가, 9장에 "승인 전 위험 숫자" 줄, 12.2 승인 전 상태 · 블록 3 을 `RiskSummary` 로 | 사용자 결정 D-24(공개 페이지는 승인 전 위험 숫자 · 수익률을 숨기고 신고서와 함께 공시) — 칸이 비어 보이지 않고 이유가 읽히게, 승인 전 · 뒤 칸 수가 같게 | 투자자 앱 종목 페이지(공개) |
+| 2026-12-05 | **D-25** STAR Score 는 투자자 앱에 두지 않음 — 1장 표 · 4.2 `text-display` · 7.3 머리말 · `ScoreDial size` 설명 · 9장 · 12.2 | 사용자 결정 D-25(점수 · 판정이 등급 · 권유로 읽힐 수 있음) | 투자자 앱 전체(점수 없음 확인), 콘솔은 그대로 |
+| 2026-12-05 | 체인 거부 두 겹 표시: `ChainRejection` · `describeChainRejection` · 8.5 문구 표, `TxSignature` 에 `rejection` · `source`("replay" → 사전 실행 배지 + 안내 줄 + 기록 시각) · `replayNotice` 더함, 10장 상태 표 · 12.3 STAR Launch, 용어(허가 목록 · 계정 잠김 · 증권신고서와 함께 공시) | docs/chain-api.md §3.3 `error.layer`(token-2022 · hook) · §3.8 `source: replay` — Token-2022 동결 거부를 Transfer Hook 거부로 잘못 말하지 않게, 사전 실행을 라이브로 보이지 않게(T13 대비) | 백오피스 STAR Launch(S7 · S9), 투자자 앱 내 보유(체인 대기 · 실패) |
+| 2026-12-05 | 라우터 링크 주입 `UIProvider linkComponent` · `AppLink` · `LinkComponentProps`, ButtonLink · BottomNav · Sidebar · EventCard 안쪽 링크가 주입 컴포넌트로 | 두 앱이 문서 전체 클릭 가로채기(`useSpaLinks`)로 우회하던 것을 없애려고. 바깥 링크는 그대로 새 창 | 두 앱의 모든 라이브러리 링크 |
+| 2026-12-05 | 토큰 `--bx-toast-max: 400px`(Tailwind `max-w-toast`) 추가, `ToastViewport placement` app · console, 5장 토스트 자리 | 백오피스에서 토스트가 화면 가운데 아래 480px 로 떠 사이드바 · 표를 가로질렀다 | 백오피스 전체 토스트 |
+| 2026-12-05 | `IndicatorBar change` 음수 = "↓−2"(U+2212 · `fg-body`) + 낭독기 "내림", `changeLabel` 더함 | 값이 내려가도 위쪽 화살표가 나오던 결함(원칙 ③ — 방향을 글자 · 기호로) | 콘솔 ① STAR Score 보강 비교 |

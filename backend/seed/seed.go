@@ -33,9 +33,34 @@ type Event struct {
 	LiquidationOn time.Time
 	Summary       string
 	Status        domain.Status
-	Input         score.Input
-	ScoreOnSeed   bool // 시드할 때 기본 채점 기록을 함께 남긴다(상태 scored)
+	Input         score.Input // 지금 입력(InputVersion 판)
+	InputVersion  int         // 0 이면 1
+	Runs          []Run       // 시드할 때 함께 남기는 채점 기록(오래된 것부터)
 }
+
+// Run 은 시드 채점 기록이다. 점수는 시드가 정하지 않는다 — 넣을 때 룰 엔진(score.Score)이 채점한다.
+type Run struct {
+	Kind          string // base · structured
+	InputVersion  int
+	Input         score.Input
+	Reinforcement *score.Reinforcement // structured 일 때 적용한 보강 토글
+}
+
+// Preset 은 데모 리셋의 시작 상태다.
+type Preset string
+
+// 시작 상태.
+const (
+	// PresetDefault 는 기본: WAVE-27 등록 · YEONGDO-27 채점(70).
+	PresetDefault Preset = "default"
+	// PresetApproved 는 WAVE-27 을 승인(⑤) 상태로 둔다: 기본 채점 72(입력 판 1) → 기본 보강(우천 보험 · 협찬 선입금 확정)
+	// 구조 설계 78(입력 판 2) → 승인. 신고서 · 광고 심사 기록은 넣지 않는다(시드는 그 단계를 흉내 내지 않는다).
+	// 쓰임: 투자자 앱 공개 종목의 승인 뒤 투자 정보(D-24) · 발행(S7) 이후 단계를 바로 리허설할 때.
+	PresetApproved Preset = "approved"
+)
+
+// Presets 는 고를 수 있는 시작 상태다.
+var Presets = []Preset{PresetDefault, PresetApproved}
 
 // 고정 ID.
 const (
@@ -170,6 +195,27 @@ func YeongdoInput() score.Input {
 	}
 }
 
+// EventsFor 는 시작 상태별 시드 종목이다(모르는 이름이면 false).
+func EventsFor(p Preset) ([]Event, bool) {
+	evs := Events()
+	switch p {
+	case "", PresetDefault:
+		return evs, true
+	case PresetApproved:
+		base := Wave27Input()
+		r := score.DefaultReinforcement()
+		structured := r.Apply(base)
+		w := &evs[0]
+		w.Status, w.Input, w.InputVersion = domain.StatusApproved, structured, 2
+		w.Runs = []Run{
+			{Kind: "base", InputVersion: 1, Input: base},
+			{Kind: "structured", InputVersion: 2, Input: structured, Reinforcement: &r},
+		}
+		return evs, true
+	}
+	return nil, false
+}
+
 // Events 는 시드 종목이다.
 //
 // 날짜는 덱에 "청산 2027.09"(A) · "D-45 청약 → D+45 정산, 90일"(B)만 있어 bustar-backend 가
@@ -191,7 +237,7 @@ func Events() []Event {
 			Summary:       "3주 팝업, 5,000만 원 소액공모. 모집 미달 시 전액 반환합니다(가상 데이터 · 오픈 예정).",
 			Status:        domain.StatusScored,
 			Input:         YeongdoInput(),
-			ScoreOnSeed:   true,
+			Runs:          []Run{{Kind: "base", InputVersion: 1, Input: YeongdoInput()}},
 		},
 	}
 }

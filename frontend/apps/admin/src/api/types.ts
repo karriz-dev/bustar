@@ -389,3 +389,174 @@ export interface DemoResetResponse {
   chainReset: boolean;
   note: string;
 }
+
+/* ---------- STAR Agent 공통 (§6.1) ---------- */
+
+/** live = 이번에 Claude 를 불렀다 · cache = 같은 입력의 이전 응답 · fallback = 규칙 기반 대체 응답 */
+export type AgentSource = "live" | "cache" | "fallback";
+
+export interface AgentInfo {
+  source: AgentSource;
+  /** fallback 일 때만: unconfigured · cache_only · limit_user · limit_global · timeout · upstream_error · invalid_output · refusal · not_generated */
+  fallbackReason: string;
+  task: string;
+  /** 쓴 모델. fallback 이면 "rules" */
+  model: string;
+  promptVersion: string;
+  generatedAt: string;
+  latencyMs: number;
+  usage: { inputTokens: number; outputTokens: number };
+}
+
+/** 근거 · 문단의 출처 — field 는 §4.1 입력 칸 이름 */
+export interface FieldSource {
+  field: string;
+  label: string;
+}
+
+/* ---------- T07 지표별 근거 문장 (§6.4 초안 — 12-05 실제 응답과 맞춤, api.md 글은 아직 초안) ---------- */
+
+export interface EvidenceSentence {
+  text: string;
+  sources: FieldSource[];
+  /** 문장을 쓴 쪽(예: rules · llm) */
+  origin?: string;
+}
+
+export interface EvidenceIndicator {
+  key: string;
+  name: string;
+  /** 채점 기록 그대로 — 근거 문장이 점수를 바꾸지 않는다 */
+  score: number;
+  max: number;
+  sentences: EvidenceSentence[];
+}
+
+export interface EvidenceResponse {
+  event: EventRef;
+  runId: string;
+  kind?: string;
+  inputVersion: number;
+  total: number;
+  indicators: EvidenceIndicator[];
+  agent: AgentInfo;
+  disclosure: Disclosure;
+}
+
+/* ---------- T08 증권신고서 목차 · 누락 점검 (§6.5 초안 — 12-05 실제 응답과 맞춤, api.md 글은 아직 초안) ---------- */
+
+/** done 작성완료 · check 확인필요 · evidence 근거첨부 · missing 누락 (R2.1) */
+export type FilingSectionCode = "done" | "check" | "evidence" | "missing";
+
+export interface FilingSection {
+  key: string;
+  no: number;
+  title: string;
+  status: { code: FilingSectionCode; label: string };
+  /** 항목별 초안 문단(LLM 또는 대체 응답). 누락이면 비어 있다 */
+  paragraphs: string[];
+  sources: FieldSource[];
+  /** 문단을 쓴 쪽(예: llm · rules) */
+  origin?: string;
+}
+
+export interface FilingCheck {
+  key: string;
+  label: string;
+  ok: boolean;
+  severity: string;
+  message: string;
+  /** 고치는 자리(예: facts.conflictDisclosed). 통과면 null */
+  fix?: { field: string } | null;
+  /** 관련 목차 항목 key */
+  section?: string;
+}
+
+/** S3 기재 사항 — 점수 입력이 아니다(§4.11). 신고서 판에만 저장되고 점검표에만 반영된다 */
+export interface FilingFacts {
+  conflictDisclosed?: boolean;
+}
+
+export interface Filing {
+  version: number;
+  /** 이 판이 쓴 채점 기록 */
+  scoreRunId?: string;
+  createdAt: string;
+  /** 만든 사용자 id(이름은 아직 응답에 없다) */
+  createdBy: string;
+  facts: FilingFacts;
+  sections: FilingSection[];
+  checks: FilingCheck[];
+  summary: {
+    sections: number;
+    done: number;
+    check: number;
+    evidence: number;
+    missing: number;
+    failedChecks?: number;
+  };
+}
+
+export interface FilingResponse {
+  event: EventRef;
+  filing: Filing;
+  agent: AgentInfo;
+  disclosure: Disclosure;
+}
+
+/** GET /filing/checks — 계약은 "filing.checks 와 같은 꼴의 점검표"까지만 적혀 있어 checks 만 읽는다 */
+export interface FilingChecksResponse {
+  checks: FilingCheck[];
+}
+
+export interface DraftFilingRequest {
+  facts?: FilingFacts;
+}
+
+/* ---------- 체인 결과 (T13 대비) ---------- */
+
+/**
+ * [임시 꼴] 백엔드 ↔ 프런트 M3 계약(api.md)이 아직 없다. docs/chain-api.md §3.2 · §3.3 · §3.8 의 게이트웨이 응답 중
+ * §3.10 "화면 · 응답으로 넘길 것"(error.layer · code · reason · explorerUrl · source)만 옮겼다. 계약이 오면 맞춘다.
+ */
+export type ChainErrorLayer =
+  | "token-2022"
+  | "hook"
+  | "associated-token"
+  | "system"
+  | "runtime"
+  | "gateway"
+  | "rpc";
+
+export interface ChainError {
+  layer: ChainErrorLayer;
+  code: string;
+  /** 체인 로그 그대로(영문) */
+  reason?: string;
+  /** 기본 한국어 문구(화면 문구의 정본은 design.md — code 로 바꿔 쓴다) */
+  message?: string;
+  hookLog?: string | null;
+  frozen?: { sender: boolean; recipient: boolean };
+}
+
+export interface ChainParty {
+  label: string;
+  wallet?: string;
+}
+
+export interface ChainTxResult {
+  ok: boolean;
+  /** live = 방금 실행 · replay = 미리 실행해 devnet 에 남긴 기록(화면에 "사전 실행") */
+  source: "live" | "replay";
+  operation: string;
+  signature: string | null;
+  explorerUrl: string | null;
+  commitment: string | null;
+  error: ChainError | null;
+  transfer?: { from: ChainParty; to: ChainParty; amount: string };
+  /** replay 일 때만 */
+  scene?: string;
+  title?: string;
+  recordedAt?: string;
+  notice?: string;
+}

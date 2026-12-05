@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
+import { LinkBase } from "../Link/Link";
 
 export interface BottomNavItem {
   id: string;
   label: string;
   icon: ReactNode;
+  /** 있으면 링크(UIProvider 로 주입한 라우터 링크), 없으면 단추 + onNavigate */
   href?: string;
   /** 새 소식 개수(예: 공시) */
   badge?: number;
@@ -76,14 +78,14 @@ export function BottomNav({
           return (
             <li key={item.id} className="flex">
               {item.href ? (
-                <a
+                <LinkBase
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   onClick={() => onNavigate?.(item.id)}
                   className={cls}
                 >
                   {inner}
-                </a>
+                </LinkBase>
               ) : (
                 <button
                   type="button"

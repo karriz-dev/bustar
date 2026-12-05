@@ -7,4 +7,5 @@ cd /work
 anchor build --ignore-keys "$@"
 rm -f target/deploy/*-keypair.json
 cp target/idl/bustar_hook.json gateway/idl/bustar_hook.json
+cp target/idl/bustar_distribution.json gateway/idl/bustar_distribution.json
 ls -l target/deploy/*.so gateway/idl/*.json

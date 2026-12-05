@@ -21,12 +21,80 @@ import {
   TH,
   THead,
   Toast,
+  ToastViewport,
   Toggle,
   TR,
 } from "@bustar/ui";
 import { ArrowRight, Copy, FileText, Share2, Ticket } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Demo, Label, Row, Section } from "./Demo";
+
+/** 토스트 자리 — 그림(정적) + 실제로 띄워 보기(fixed) */
+function ToastPlacementDemo() {
+  const [live, setLive] = useState<"app" | "console" | null>(null);
+  useEffect(() => {
+    if (!live) return;
+    const t = setTimeout(() => setLive(null), 3000);
+    return () => clearTimeout(t);
+  }, [live]);
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-4">
+        <div className="min-w-72 flex-1">
+          <Label>console — 오른쪽 아래 · 최대 400px · 끝에서 24px</Label>
+          <div
+            aria-hidden
+            className="relative flex h-56 overflow-hidden rounded-md border border-line"
+          >
+            <div className="w-1/5 shrink-0 border-r border-line bg-bg p-3">
+              <Skeleton className="mb-2 h-3 w-3/4" />
+              <Skeleton className="mb-2 h-3 w-2/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+            <div className="flex-1 bg-bg p-4">
+              <Skeleton className="mb-3 h-4 w-1/3" />
+              <Skeleton className="h-24 w-full rounded-md" />
+            </div>
+            {/* 축소 그림 — 실제는 max-w-toast(400px) · p-6 */}
+            <div className="absolute right-0 bottom-0 flex w-3/5 flex-col gap-2 p-3">
+              <Toast tone="success">배정을 확정했습니다</Toast>
+            </div>
+          </div>
+        </div>
+        <div>
+          <Label>app — 아래 가운데 · 내용 폭</Label>
+          <div
+            aria-hidden
+            className="relative h-56 w-64 overflow-hidden rounded-md border border-line bg-bg"
+          >
+            <div className="p-3">
+              <Skeleton className="mb-2 h-20 w-full rounded-md" />
+              <Skeleton className="h-3 w-2/3" />
+            </div>
+            <div className="absolute inset-x-0 bottom-0 p-3">
+              <Toast tone="success">서명을 복사했습니다</Toast>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" onClick={() => setLive("console")}>
+          console 자리에 띄우기
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => setLive("app")}>
+          app 자리에 띄우기
+        </Button>
+      </div>
+      <ToastViewport placement={live ?? "app"}>
+        {live && (
+          <Toast tone="success" onDismiss={() => setLive(null)}>
+            {live === "console" ? "배정을 확정했습니다" : "서명을 복사했습니다"}
+          </Toast>
+        )}
+      </ToastViewport>
+    </div>
+  );
+}
 
 export function ComponentsBasic() {
   const [tab, setTab] = useState("all");
@@ -378,6 +446,18 @@ export function ComponentsBasic() {
             <Toast>LLM 응답이 늦어 저장된 응답(캐시)을 보여 줍니다</Toast>
           </div>
         </div>
+      </Demo>
+
+      <Demo
+        id="c-toast"
+        title="ToastViewport 자리"
+        note="투자자 앱 app(기본) · 백오피스 console"
+        code={`// 투자자 앱
+<ToastViewport>{toasts}</ToastViewport>
+// 백오피스 — 사이드바 · 표를 가로지르지 않게
+<ToastViewport placement="console">{toasts}</ToastViewport>`}
+      >
+        <ToastPlacementDemo />
       </Demo>
     </Section>
   );

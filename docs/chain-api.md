@@ -1,6 +1,7 @@
 # BUSTAR 체인 게이트웨이 계약 · 배포 기록
 
-갱신: 2026-12-04 09:05 KST — **T01(sol) 게이트웨이 · T27 계약 완성**: `chain/gateway` 구현, compose `bustar-chain` 기동(127.0.0.1:18410, 내부 토큰), **게이트웨이를 거쳐 devnet 에서 발행 · KYC 승인 · 인가 전송 성공 · 비인가 전송 Hook 거부 · KYC 전 받기 Token-2022 거부 · 철회** 서명(2.2), 계약 §3 전체(요청 · 응답 · 오류 · 멱등 · 대체 기록 · 데모 리셋). 이전: 2026-12-04 08:30 T03 스파이크 완료 · 2026-12-03 최초 작성. 작성 · 관리: bustar-solanadev
+갱신: 2026-12-05 23:30 KST — **T12 분배 · 소각 devnet 완료**: 분배 프로그램 `bustar_distribution`(`FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH`) 배포, 분배용 **가상 원화 토큰 vKRW**(`7qAUNPbv…`, 실제 원화 아님), 게이트웨이 `POST /v1/distributions` · `POST /v1/burns` · `GET /v1/distributions/{address}` 구현(501 자리 → 구현). devnet 에서 보유자 3명 비율대로 분배(보유자별 지급 서명 3) → PermanentDelegate 전량 소각 → **공급량 0**(§2.3), 분배 프로그램 규칙 거부 서명(§2.4). 지난번 로컬만 확인한 한도 · 처분제한 · 철회+동결도 게이트웨이로 devnet 확인. **계약은 더하기만** — 새 `operation`(`distribution` · `burn`) · 새 `error.layer: "distribution"` · 새 오류 코드(§3.3) · `/v1/status` 의 `distributionProgram` 값 채움 + `payoutToken` 추가 · 대체 기록 4장면 추가. 바뀐 것 둘: ① `transfer-over-limit` · `transfer-restricted` 대체 기록이 T03 꼴 → 게이트웨이 꼴(`transfer` · `before` · `after` 포함, 서명 바뀜) ② 게이트웨이 env 를 `deploy/dev/chain.env` 로 분리(§3.1 · §3.11, 백엔드 쪽 변경 없음).
+이전 갱신: 2026-12-04 09:05 KST — **T01(sol) 게이트웨이 · T27 계약 완성**: `chain/gateway` 구현, compose `bustar-chain` 기동(127.0.0.1:18410, 내부 토큰), **게이트웨이를 거쳐 devnet 에서 발행 · KYC 승인 · 인가 전송 성공 · 비인가 전송 Hook 거부 · KYC 전 받기 Token-2022 거부 · 철회** 서명(2.2), 계약 §3 전체(요청 · 응답 · 오류 · 멱등 · 대체 기록 · 데모 리셋). 이전: 2026-12-04 08:30 T03 스파이크 완료 · 2026-12-03 최초 작성. 작성 · 관리: bustar-solanadev
 
 - 이 문서는 **백엔드 ↔ 체인 게이트웨이(`bustar-chain`) 계약**과 **devnet 에 실제로 남은 것(주소 · 서명)의 정본**이다. 백엔드는 §3 만 보고 체인 클라이언트를 짠다.
 - 클러스터는 **devnet 만** 쓴다(genesis hash `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`). mainnet-beta 에는 아무것도 보내거나 배포하지 않는다. 스크립트는 genesis hash 를 확인한 뒤에만 보낸다.
@@ -12,16 +13,16 @@
 
 ### 1.1 지갑 (devnet)
 
-키쌍 파일은 저장소 밖 `/root/.config/bustar/solana/<이름>.json`(디렉터리 700, 파일 600). 게이트웨이 컨테이너에는 읽기 전용으로만 건다. **이 문서에는 공개키만 적는다.** 백업: NAS `bustar/wallet-backup-devnet/solana/`(사용자, 2026-12-03). 2026-12-04 게이트웨이 작업에서 새 키쌍은 만들지 않았다(종목 mint 키쌍은 생성 트랜잭션에만 쓰고 저장하지 않는다 — 모든 권한이 authority 라 다시 쓸 일이 없다).
+키쌍 파일은 저장소 밖 `/root/.config/bustar/solana/<이름>.json`(디렉터리 700, 파일 600). 게이트웨이 컨테이너에는 읽기 전용으로만 건다. **이 문서에는 공개키만 적는다.** 백업: NAS `bustar/wallet-backup-devnet/solana/`(사용자, 2026-12-03). 2026-12-04 · 12-05 작업에서 **지갑** 키쌍은 새로 만들지 않았다(종목 · vKRW mint 키쌍은 생성 트랜잭션에만 쓰고 저장하지 않는다 — 모든 권한이 authority 라 다시 쓸 일이 없다). 2026-12-05 프로그램 키쌍 1개(`bustar_distribution`)를 만들었다 — §1.2.
 
 | 이름 | 공개키 | 역할 | 잔액(SOL) · 확인 시각 |
 |---|---|---|---|
-| authority | `3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8` | 프로그램 배포 · 업그레이드 권한, mint · freeze 권한, Hook Config 권한자(화이트리스트 관리), PermanentDelegate, 메타데이터 수정 권한, **수수료 지불(모든 트랜잭션의 fee payer)**. 다른 지갑에 SOL 을 나눠 준다 | **5.0427974** · 2026-12-04 09:00 KST(게이트웨이 `/v1/status` · RPC finalized 같은 값) |
+| authority | `3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8` | 프로그램 배포 · 업그레이드 권한(Hook · 분배), mint · freeze 권한, Hook Config 권한자(화이트리스트 관리), 분배 권한자, PermanentDelegate, 메타데이터 수정 권한, vKRW mint 권한, **수수료 지불(모든 트랜잭션의 fee payer)**. 다른 지갑에 SOL 을 나눠 준다 | **4.39837835** · 2026-12-05 23:22 KST(`solana balance --url devnet`) |
 | issuer | `Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9` | 발행인(최초 배정분 보유 · 인가 전송의 송신자) | 0.05 · 2026-12-04 09:00 KST |
 | investor-a | `6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN` | KYC 완료 투자자 A | 0.05 · 2026-12-04 09:00 KST |
 | investor-b | `6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g` | KYC 완료 투자자 B | 0.05 · 2026-12-04 09:00 KST |
 | investor-x | `ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9` | 비인가 지갑(화이트리스트 밖 — Transfer Hook 거부 시연) | 0.049995 · 2026-12-04 09:00 KST (T03 의 권한 없는 화이트리스트 시도 1건 수수료) |
-| treasury | `4wy3cB4KDyZ1jmFFwvtYvq51KPNdjUGsNfZLtFMh7MEG` | 분배 원천(devnet 가상 원화 토큰 보유 — T12) | 0.05 · 2026-12-04 09:00 KST |
+| treasury | `4wy3cB4KDyZ1jmFFwvtYvq51KPNdjUGsNfZLtFMh7MEG` | 분배 원천(신탁 역할 — vKRW 계정 `2dnJRShK25eTPJGZSDvH3t76pHCZt398upkugqsSZ4L5`). 분배를 열 때 정산액을 금고로 보내는 서명자(SOL 은 쓰지 않는다) | 0.05 · 2026-12-05 23:22 KST |
 
 탐색기: `https://explorer.solana.com/address/<공개키>?cluster=devnet`
 
@@ -45,23 +46,25 @@ devnet rent 실측: (128 + 바이트) × 2,575 lamports(로컬 validator 는 고
 | 항목 | 예산 SOL | 실제 SOL(2026-12-04) |
 |---|---|---|
 | Hook 배포(programdata + program, 잠김) | 1.0309 | **0.6826**(.so 264,768 B — 0.682223 + 0.000422) + 배포 수수료 0.0013 |
-| 분배 배포(잠김) | 0.7734 | — (T12) |
+| 분배 배포(잠김) | 0.7734 | **0.6244**(.so 241,680 B — programdata 0.622771 + program 0.000422 + 쓰기 수수료, 2026-12-05) |
 | 업그레이드 버퍼(일시, 돌려받음) | 1.0304 | — (Hook 업그레이드 때 약 0.683 이 잠시 든다) |
 | 업그레이드 확장 4회 | 0.1055 | — |
 | 새 프로그램 ID 재배포 여유 1회 | 1.0309 | — |
 | 계정 rent(mint · 메타 목록 · 토큰 계정 · 화이트리스트 · 분배 기록) | 0.4852 | T03 두 번 실행 0.0156(Config · mint 2개 · 토큰 계정 8개 · 항목 8개 · 수수료 포함) + **게이트웨이 devnet 확인 1회 0.00756235**(mint 1 · 메타 목록 · 토큰 계정 4 · 항목 4 · 트랜잭션 16건 수수료) |
 | 수수료 | 0.1200 | 위에 포함 |
 | 다른 지갑 5개 × 0.05 | 0.2500 | 0.2500 + 수수료 0.000025 |
-| 합계 | 4.83(×1.2 = 5.79) | **0.9572** 사용, **5.0428 남음** |
+| vKRW mint + treasury vKRW 계정(2026-12-05) | — | 0.0025 |
+| T12 devnet 확인(게이트웨이 e2e 한 회 + 분배 규칙 시험, 2026-12-05) | — | 0.0175 합(나눠 어림: e2e ≈ 0.011 — 처음 한 번 vKRW 계정 3개 rent 0.0023 · 분배 기록 계정 0.0016 포함, 규칙 시험 ≈ 0.0064) |
+| 합계 | 4.83(×1.2 = 5.79) | **1.6016** 사용, **4.3984 남음**(2026-12-05 23:22 KST) |
 
-**데모 1회분(새 mint 로 발행 · KYC 3명 · 전송 몇 건) ≈ 0.0076 SOL**(실측). 남은 5.04 SOL 로 분배 프로그램 배포(약 0.5~0.8) · Hook 업그레이드 버퍼(약 0.68, 돌려받음) · 리허설 수백 회를 덮는다. **지금 추가 SOL 은 필요 없다.**
+**데모 1회분(새 mint 로 발행 · KYC 3명 · 전송 몇 건) ≈ 0.0076 SOL**(실측), 분배 · 소각까지 하면 ≈ 0.01 SOL(분배 기록 계정 0.0016 은 남는다 — 배분 내역). 남은 4.40 SOL 로 Hook · 분배 업그레이드 버퍼(각 약 0.63~0.68, 돌려받음) · 리허설 수백 회를 덮는다. **데모 · 리허설용 최소 2 SOL 선 위 — 지금 추가 SOL 은 필요 없다.**
 
 ### 1.2 프로그램
 
 | 이름 | 프로그램 ID | 배포일 | 업그레이드 권한 | 이유 · 메모 |
 |---|---|---|---|---|
 | bustar_hook (Transfer Hook · 화이트리스트) | `igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa` | 2026-12-04 08:24:55 KST, slot 529,188,061 | authority `3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8`(2026-12-04 09:00 게이트웨이 `/v1/status` 가 ProgramData 에서 다시 읽음) | ProgramData `8QT59dtNhSyrByBt2qK4BzYXbV9Ko8guzhNhi5MTPS3D`, 264,768 B, SBPF v3. 소스 `chain/programs/bustar_hook`. 키쌍은 저장소 밖 `/root/.config/bustar/solana-programs/bustar_hook-keypair.json`(700/600) + NAS `bustar/wallet-backup-devnet/solana-programs/`(700/600, 해시 일치). IDL 사본 `chain/gateway/idl/bustar_hook.json`(sha256 `61fdcddd…a32a`, `target/idl` 과 같음) |
-| bustar_distribution (분배) | 미배포 | — | authority | T12 |
+| bustar_distribution (분배) | `FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH` | 2026-12-05 23:16:31 KST, slot 529,770,476 | authority `3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8`(`solana program show` · 게이트웨이 `/v1/status`) | ProgramData `AtrArnTkpkgvVsho8fhZ7vXDXoiV76ds5JpAsgtcBcVf`, 241,680 B, SBPF v3. 소스 `chain/programs/bustar_distribution`. 키쌍은 저장소 밖 `/root/.config/bustar/solana-programs/bustar_distribution-keypair.json`(700/600) + NAS `bustar/wallet-backup-devnet/solana-programs/`(700/600, 해시 일치). IDL 사본 `chain/gateway/idl/bustar_distribution.json` |
 
 Hook 의 고정 주소(devnet):
 
@@ -71,14 +74,22 @@ Hook 의 고정 주소(devnet):
 | ExtraAccountMetaList | mint 마다(1.3 표) | `["extra-account-metas", mint]` |
 | 화이트리스트 항목 | mint · 지갑마다 | `["whitelist", mint, 지갑]` |
 
+분배 프로그램의 주소(devnet, 프로그램 `FHB8U6LF…`):
+
+| 무엇 | 주소 | 시드 |
+|---|---|---|
+| 분배 기록 `Distribution`(닫지 않음 — 배분 내역) | 분배마다 | `["distribution", 종목 mint, id(u64 LE)]` — id 는 게이트웨이가 무작위로 |
+| 금고(vKRW 토큰 계정, 소유 = 분배 기록 PDA) | 분배마다, 닫기 때 닫힘 | `["vault", 분배 기록]` |
+
 재배포 · 업그레이드 이력:
 
 | 날짜(KST) | 프로그램 | 프로그램 ID | 무엇 · 이유 | 서명 |
 |---|---|---|---|---|
 | 2026-12-04 08:24:55 | bustar_hook | `igLsyugv3Pf9tuijnfjMQyHNFh148ETGKrSzikkMbTa` | 최초 배포(T03) | `4PVDssCLpjdsAjs1FR5XH55yf7hMTXaexBkkA9TwqfJWWf6WwxVeV6ERJFYVNyw9WJwXJ8SqRTNXkuUoycTcHiM6`(finalized) |
 | 2026-12-04 08:25:07 | bustar_hook | 〃 | Config 생성(업그레이드 권한자만 가능) | `5qdFT1751rGjPuJf8jUXezrdKTYwaPjEV75fwzYKMhTj8pHyGLXEKwNT6MJrnWahXZbSeFU8ppWhbN2HbdWQ9YuD`(finalized) |
+| 2026-12-05 23:16:31 | bustar_distribution | `FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH` | 최초 배포(T12 — 분배). 배포 rent 0.622771 = `solana rent 241725`, 버퍼 남지 않음 | `5svBnFtgGxb4VKzwpiodutUya6kJKjDNpTEJa8ALBmSHyAMiXSQsTvzXn4fiVhMQYSPxQi8H3gUSGs3ug5yPybCT`(finalized, Status Ok) |
 
-게이트웨이 작업(2026-12-04)에서는 프로그램을 다시 배포하지 않았다.
+게이트웨이 작업(2026-12-04)에서는 프로그램을 다시 배포하지 않았다. 2026-12-05 에도 bustar_hook 은 그대로(.so · IDL 해시 같음).
 
 ### 1.3 Mint
 
@@ -87,7 +98,8 @@ Hook 의 고정 주소(devnet):
 | **WAVE-27 (게이트웨이 확인 mint — 2026-12-04 09:00 기준 개발용 기본)** | `GjWbinJBLBW9WSASXidcEg2rEGpCgAGGV4XdDcG21Tpw` | TransferHook(→ `igLsyugv…`) · DefaultAccountState(**frozen**) · MetadataPointer · PermanentDelegate(→ authority) + TokenMetadata — RPC finalized 로 확인 | 0 · **40,000**(공급량 40,000) | 2026-12-04 08:56:16 KST, `POST /v1/securities` 로 발행. ExtraAccountMetaList `4ppFxPhfHYZgZ1GRbbs33WPTvN4VkbSuLasHgYNni1PH`. 메타데이터는 T03 과 같음. [탐색기](https://explorer.solana.com/address/GjWbinJBLBW9WSASXidcEg2rEGpCgAGGV4XdDcG21Tpw?cluster=devnet) |
 | WAVE-27 (T03 스파이크 mint) | `7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w` | 같음 | 0 · 40,000 발행 → **현재 39,999**(PermanentDelegate 소각 시험 1주) | 2026-12-04 08:27 KST. mint · freeze 권한 = authority(발행량을 체인에서 잠그지 않음). 메타데이터: name `WAVE-27 광안리 썸머 웨이브 페스티벌`, symbol `WAVE-27`, uri = 공시 링크, 추가 필드 `disclosure` · `notice`(가상 데이터 · 모의 연동 · 원금 비보장 (devnet 시연)) · `unit`(1 token = 1주 = 10,000원). 게이트웨이 `GET /v1/securities` 에 `origin: "t03-script"` 로 나온다. [탐색기](https://explorer.solana.com/address/7HBnqN7r6KyasLrBqMv5y7JQCauCvkkThsbNDKWks57w?cluster=devnet) |
 | WAVE-27 (1차 실행, 버림) | `7A2ggziWQCXVr4MkPfXSiHPVvBkkpsSNBSSWRXQEGtzN` | 같음 | 0 · 40,000 | 스크립트 확인 처리 오류로 중간에 멈춘 실행의 mint. investor-a 처분제한이 켜진 채 남음. 쓰지 않는다(`chain/records/devnet-t03-run1-aborted.json`) |
-| 가상 원화(분배용) | 미발행 | — | 미정 | T12. "가상" 표시, 실제 원화 아님 |
+| **vKRW 가상 원화(분배용 — 실제 원화 아님)** | `7qAUNPbvzPCCTasYsJbDqQeLmzrwQMug3iybYAMskJh6` | Token-2022 + MetadataPointer + TokenMetadata(Hook · 동결 기본값 없음) — RPC 로 확인 | **0** · 발행량은 분배 때 정산액만큼(`funding: "mint"`) | 2026-12-05 23:16:57 KST 생성 `2YVxYpr8BSxjZQ6nBiH1wXtP5ng7o54qvbdKeyzaQwuujL1RgavRBBnFjtmTLWJ38ZaAwozNvHrgZ3giqSrgQeU`, treasury 계정 `3qRSrSWS…`. 이름 `BUSTAR 가상 원화 (devnet · 가상)`, symbol `vKRW`, 추가 필드 `notice`(가상 토큰 — 실제 원화 아님 · 가치 없음 · devnet 시연용) · `unit`(1 vKRW = 1원(가상)) · `purpose`. mint 권한 authority, **동결 권한 없음**. 게이트웨이 설정 `chain/gateway/payout-token.json`. [탐색기](https://explorer.solana.com/address/7qAUNPbvzPCCTasYsJbDqQeLmzrwQMug3iybYAMskJh6?cluster=devnet) |
+| WAVE-27 (T12 확인 mint — 분배 · 소각 끝, **공급량 0**) | `8BL2sw4GuFGpGy9kUDPtwjPG5sU2hzPefkad6m31MnoF` | 종목 확장 4개(위와 같음) | 0 · 40,000 발행 → 분배 → **전량 소각, 공급량 0**(RPC finalized) | 2026-12-05 23:17 KST `POST /v1/securities`. 기록 §2.3. [탐색기](https://explorer.solana.com/address/8BL2sw4GuFGpGy9kUDPtwjPG5sU2hzPefkad6m31MnoF?cluster=devnet) |
 
 공시 링크 `https://bustar.carl-lee.dev/disclosures/WAVE-27` 은 **자리표시**다(그 경로의 화면은 아직 없다). 메타데이터 수정 권한(authority)으로 바꿀 수 있다. 발행할 때 `uri` 로 다른 값을 넘겨도 된다.
 
@@ -124,8 +136,8 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 | `kyc-revoke` investor-a KYC 철회(화이트리스트 제거, 동결 안 함) | 성공 | `somvqSUZikt6ZoXJBDRpf4mYborPPFLqYpSmqnqBxTz8KTNopTLxpq4CBBXpL58cR96LTEDcPHrRjz52afmKACr` | [tx](https://explorer.solana.com/tx/somvqSUZikt6ZoXJBDRpf4mYborPPFLqYpSmqnqBxTz8KTNopTLxpq4CBBXpL58cR96LTEDcPHrRjz52afmKACr?cluster=devnet) | 08:56:44 |
 | `transfer-sender-not-whitelisted` 철회된 investor-a → investor-b 10주 | **실패 — Transfer Hook 거부** `SENDER_NOT_WHITELISTED`(6000) | `3ZvVCqkzhS1spfBDLAdctrmNNrZRmETg4Suj1mu2D5eadkRXpgsrReBAz5gQBremB8soKjRs92iehYjKhecEaebF` | [tx](https://explorer.solana.com/tx/3ZvVCqkzhS1spfBDLAdctrmNNrZRmETg4Suj1mu2D5eadkRXpgsrReBAz5gQBremB8soKjRs92iehYjKhecEaebF?cluster=devnet) | 08:56:46 |
 | investor-a 재승인 | 성공 | `3UEP9WCvtsaFtSa8K74oT5xNFv7tcn6XxF45pd6ZJneY5BaW8o2xHd4MyeiG8Cq69vjZ8Uin1FcrrTesUikJtDxz` | [tx](https://explorer.solana.com/tx/3UEP9WCvtsaFtSa8K74oT5xNFv7tcn6XxF45pd6ZJneY5BaW8o2xHd4MyeiG8Cq69vjZ8Uin1FcrrTesUikJtDxz?cluster=devnet) | 08:56 |
-| 분배 | — (T12) | — | — | — |
-| 소각(공급량 0) | — (T12). PermanentDelegate 소각 자체는 T03 에서 1주로 확인(`burn-partial`) | — | — | — |
+| 분배 | §2.3 `distribution`(mint `8BL2sw4G…`) | — | — | 2026-12-05 |
+| 소각(공급량 0) | §2.3 `burn`(공급량 40,000 → 0). 1주 소각은 T03 `burn-partial` | — | — | 2026-12-05 |
 
 위 16개 서명은 모두 2026-12-04 RPC 로 **finalized**, 성공/실패가 게이트웨이 응답과 같음을 확인했다. 게이트웨이 응답 전문: `chain/records/devnet-gateway-2026-12-04T0857.json`(같은 멱등 키로 다시 부른 기록 — 체인에 다시 쓰지 않고 같은 서명이 돌아옴 — 은 `…T0859.json`).
 
@@ -161,14 +173,72 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 
 탐색기: `https://explorer.solana.com/tx/<서명>?cluster=devnet`
 
-## 3. 게이트웨이 계약 (T27 — 2026-12-04 완성, devnet 으로 확인)
+### 2.3 T12 — 분배 · 소각 · 관리 주소 (게이트웨이 경유, 2026-12-05, mint `8BL2sw4G…`)
+
+`scripts/gateway-e2e.ts` 를 devnet 게이트웨이(compose `bustar-chain`)에 한 회 — **47단계 모두 기대대로**. 앞 단계(발행 · KYC · 인가 전송 · 비인가 Hook 거부 · KYC 전 동결 거부 · 철회 · 재승인)는 2.1 과 같은 흐름을 새 mint 로 다시 한 것이라 표에서 줄였다(전문: `chain/records/devnet-gateway-2026-12-05T2319.json`).
+
+| 장면(`scene`) | 무엇 | 결과 | 서명 | 탐색기 | 시각(KST) |
+|---|---|---|---|---|---|
+| — | 종목 발행(새 mint `8BL2sw4G…`, 트랜잭션 4개 중 ①) | 성공 | `4WuNZBagugF2xqYKrwzLbnXyqiWohhtDKN2Bt9qSsLPyogpNHu6KSHdvpvhG1dKZX3N9XosdsqJsUSPryLM25kTp` | [tx](https://explorer.solana.com/tx/4WuNZBagugF2xqYKrwzLbnXyqiWohhtDKN2Bt9qSsLPyogpNHu6KSHdvpvhG1dKZX3N9XosdsqJsUSPryLM25kTp?cluster=devnet) | 23:18:02 |
+| `kyc-limit`(장면 없음) | investor-b 수신 한도 100주 — `POST /v1/kyc/limit` | 성공 | `5bRqGKES1CiLAkXij2MSLWt55WFWosuF3hR9F2tYvJkHSGFztgr7zgobnE3onsv5qtrBeawn7HpRNHa6sNsQUHW7` | [tx](https://explorer.solana.com/tx/5bRqGKES1CiLAkXij2MSLWt55WFWosuF3hR9F2tYvJkHSGFztgr7zgobnE3onsv5qtrBeawn7HpRNHa6sNsQUHW7?cluster=devnet) | 23:18:43 |
+| **`transfer-over-limit`** | issuer → investor-b 60주(전송 뒤 110 > 100) | **실패 — Hook** `RECIPIENT_LIMIT_EXCEEDED`(6002) | `37JaufSne4CS7CYhnpyhDRp6piub27ajAuz91661YjZP89yebRYfzJ95PN63zyW4CUUs4fmyPTwemM8U8bHzaH9z` | [tx](https://explorer.solana.com/tx/37JaufSne4CS7CYhnpyhDRp6piub27ajAuz91661YjZP89yebRYfzJ95PN63zyW4CUUs4fmyPTwemM8U8bHzaH9z?cluster=devnet) | 23:18:47 |
+| — | investor-b 한도 해제(0) | 성공 | `ZArdYKt78rKCvdrH8fihk96N9or51NZewNTyWfHXPVfePDR1ktpgysrbRL1co1L5gD3iSydMtoMYFVWcAYTsv9m` | [tx](https://explorer.solana.com/tx/ZArdYKt78rKCvdrH8fihk96N9or51NZewNTyWfHXPVfePDR1ktpgysrbRL1co1L5gD3iSydMtoMYFVWcAYTsv9m?cluster=devnet) | 23:18:49 |
+| — | investor-a 처분제한 켜기 — `POST /v1/kyc/restriction` | 성공 | `5ZJCxFcjksGhB2idt2BL4saoXQuwQgK6q8UZRBeRUEMXvcfcFxGYosxp6qDXz6ZVCPuVcSM1V9uPQCeWZYQee5hw` | [tx](https://explorer.solana.com/tx/5ZJCxFcjksGhB2idt2BL4saoXQuwQgK6q8UZRBeRUEMXvcfcFxGYosxp6qDXz6ZVCPuVcSM1V9uPQCeWZYQee5hw?cluster=devnet) | 23:18:50 |
+| **`transfer-restricted`** | investor-a → investor-b 10주 | **실패 — Hook** `SENDER_RESTRICTED`(6003) | `3bUmj7nGBH4Kb95xRpf39JqfYBBnyHbtt5wTkuqFqNSTgBNqgLzyUSTzRbj9mGZnFAuNzm7PFpWGVmpSHVzdHP3c` | [tx](https://explorer.solana.com/tx/3bUmj7nGBH4Kb95xRpf39JqfYBBnyHbtt5wTkuqFqNSTgBNqgLzyUSTzRbj9mGZnFAuNzm7PFpWGVmpSHVzdHP3c?cluster=devnet) | 23:18:53 |
+| — | investor-a 처분제한 끄기 | 성공 | `3CJvHpG1Czzivos5tRpAr1EfY6g9hqLzLtMg2Er77hgYEzJLdtimmTo1tNeCjaVEG6NPQBry4QajA4923h9gPrho` | [tx](https://explorer.solana.com/tx/3CJvHpG1Czzivos5tRpAr1EfY6g9hqLzLtMg2Er77hgYEzJLdtimmTo1tNeCjaVEG6NPQBry4QajA4923h9gPrho?cluster=devnet) | 23:18:54 |
+| `kyc-revoke-freeze` | investor-b KYC 철회 + 동결(`freeze: true`, changes `whitelist-remove,freeze`) | 성공 | `5TD6NGJGAv3sFMFezMsoHQPcuvtm8VLqSX3MbLyuWsNkf7YtQsxPgMofRf8xGkVmK4d84NGfB62xPdgUU17ggAE8` | [tx](https://explorer.solana.com/tx/5TD6NGJGAv3sFMFezMsoHQPcuvtm8VLqSX3MbLyuWsNkf7YtQsxPgMofRf8xGkVmK4d84NGfB62xPdgUU17ggAE8?cluster=devnet) | 23:18:58 |
+| **`transfer-revoked-frozen`** | 동결 철회된 investor-b → investor-a 10주 | **실패 — Token-2022** `ACCOUNT_FROZEN`(17), `frozen.sender: true` | `5yqEUBzdmtvqGwBc3e8RQd86e339ynKLeHm4JKKfdtrVb5YMRnhi87SLMRoeYeQjvTzxSurUeRe67AQUpe5GV9wN` | [tx](https://explorer.solana.com/tx/5yqEUBzdmtvqGwBc3e8RQd86e339ynKLeHm4JKKfdtrVb5YMRnhi87SLMRoeYeQjvTzxSurUeRe67AQUpe5GV9wN?cluster=devnet) | 23:19:00 |
+| — | investor-b 재승인(changes `thaw,whitelist-add`) | 성공 | `39dK8Ugh53NfrbCvYkQB5U9VKazDTrwwk1ecL2r145cWvzaZKa253Mni59JnmKqAX52Ak7Sy2SBuavCVAtPfLVto` | [tx](https://explorer.solana.com/tx/39dK8Ugh53NfrbCvYkQB5U9VKazDTrwwk1ecL2r145cWvzaZKa253Mni59JnmKqAX52Ak7Sy2SBuavCVAtPfLVto?cluster=devnet) | 23:19:03 |
+| **`distribution`** (대표) | 분배 열기 — 가상 정산 대금 456,000,000 vKRW 발행 → treasury → 금고, 공급량 40,000 기록, 보유자 3명 스냅샷 → 봉인(로그 `BUSTAR_DIST_OPEN` · `_SNAPSHOT` ×3 · `_SEALED`) | 성공 | `MHje1Af67XDxfTrrYoCPxWQeTc61aDvMVniSsYrov137K5ryDHCdMJe5dp1Ajm7t8RvFG5Ud6nVSQoF9FBwWrGU` | [tx](https://explorer.solana.com/tx/MHje1Af67XDxfTrrYoCPxWQeTc61aDvMVniSsYrov137K5ryDHCdMJe5dp1Ajm7t8RvFG5Ud6nVSQoF9FBwWrGU?cluster=devnet) | 23:19:08 |
+| 〃 | 지급 issuer: 보유 39,850주(99.625%) → **454,290,000 vKRW**(`BUSTAR_DIST_PAY`) | 성공 | `WS3WdKEf5HKfdP99tMamY3CGiQzV9fv1cVka16DvSuTj6TAvNpt31ZMHfRiMG1DGweLMjhnFLm1AaLPMSqf71sa` | [tx](https://explorer.solana.com/tx/WS3WdKEf5HKfdP99tMamY3CGiQzV9fv1cVka16DvSuTj6TAvNpt31ZMHfRiMG1DGweLMjhnFLm1AaLPMSqf71sa?cluster=devnet) | 23:19:10 |
+| 〃 | 지급 investor-a: 보유 100주(0.250%) → **1,140,000 vKRW**(`BUSTAR_DIST_PAY`) | 성공 | `3jUitA5X61eQtHx2DgFP7PGDn8kbi5JXTR5VhL5qJhuerNHLk96Tt6qTyEKKJCw2SSkzgzCBDZXHZ8L93Db6KtRF` | [tx](https://explorer.solana.com/tx/3jUitA5X61eQtHx2DgFP7PGDn8kbi5JXTR5VhL5qJhuerNHLk96Tt6qTyEKKJCw2SSkzgzCBDZXHZ8L93Db6KtRF?cluster=devnet) | 23:19:12 |
+| 〃 | 지급 investor-b: 보유 50주(0.125%) → **570,000 vKRW**(`BUSTAR_DIST_PAY`) | 성공 | `2pu3pXwk9sRrRAYPmECLRnJpFNzroUrof4CMMNWNA6wQ7wQEVEYfkUSPEHG1S9FsnUvFYH9Y6H9jsUdF9gFwxewd` | [tx](https://explorer.solana.com/tx/2pu3pXwk9sRrRAYPmECLRnJpFNzroUrof4CMMNWNA6wQ7wQEVEYfkUSPEHG1S9FsnUvFYH9Y6H9jsUdF9gFwxewd?cluster=devnet) | 23:19:14 |
+| 〃 | 분배 닫기 — 지급 합 456,000,000 = 정산액, 단수 0, 금고 닫음(`BUSTAR_DIST_CLOSED`) | 성공 | `a9vnttrWeLR4RmFBJBL7dMFvBkGtdAphZ6A3FoLGGxDheijTnFFw5od9webFPB3EvveRoxhNqSyQzHLJ6WXZFdf` | [tx](https://explorer.solana.com/tx/a9vnttrWeLR4RmFBJBL7dMFvBkGtdAphZ6A3FoLGGxDheijTnFFw5od9webFPB3EvveRoxhNqSyQzHLJ6WXZFdf?cluster=devnet) | 23:19:15 |
+| — | investor-a 철회 + 동결(청산 동결 — 소각이 동결 계정도 처리하는지) | 성공 | `4Xb4yRuZf2itRSqoo5L8DwhUPeYMSrFpMAxLVMJAqTBH4UmwtqUNd2ZvQfDbQPvJKMMmd8ve63kG4ydRgyKRFjWY` | [tx](https://explorer.solana.com/tx/4Xb4yRuZf2itRSqoo5L8DwhUPeYMSrFpMAxLVMJAqTBH4UmwtqUNd2ZvQfDbQPvJKMMmd8ve63kG4ydRgyKRFjWY?cluster=devnet) | 23:19:19 |
+| **`burn`** | PermanentDelegate(authority) 전량 소각, 보유자 서명 없음: issuer 39,850 · investor-a 100(동결 해제 → 소각 → 다시 동결, 한 트랜잭션) · investor-b 50 | 성공 — **공급량 40,000 → 0** | `29hQPwfCiHEdAFFYjbigboYYiSXFkKyqYxLh4YA25xiQp73Dct8XEMmL2YVypmsgdbWHe5oxEgT18ibmcG8y6Hpx` | [tx](https://explorer.solana.com/tx/29hQPwfCiHEdAFFYjbigboYYiSXFkKyqYxLh4YA25xiQp73Dct8XEMmL2YVypmsgdbWHe5oxEgT18ibmcG8y6Hpx?cluster=devnet) | 23:19:22 |
+
+- 분배 기록 계정(체인): `4PzwpReVVXUvWteCDk7WWfWJ9bhY7yQxa1teB5MpYbAm` — [탐색기](https://explorer.solana.com/address/4PzwpReVVXUvWteCDk7WWfWJ9bhY7yQxa1teB5MpYbAm?cluster=devnet). 상태 `closed`, 보유자 3명 · 잔고 합 40,000 = 공급량, 배정 합 456,000,000 = 정산액, 단수 0. `GET /v1/distributions/4PzwpReVVXUvWteCDk7WWfWJ9bhY7yQxa1teB5MpYbAm` 로 다시 읽힌다.
+- 지급액 = floor(정산액 × 보유 ÷ 공급량): 456,000,000 × 39,850/40,000 = 454,290,000 · × 100/40,000 = 1,140,000 · × 50/40,000 = 570,000(1주당 11,400 vKRW). 정산액 4.56억은 **시험 값**(WAVE-27 판매율 85% 시나리오의 투자자 몫 = 원금 4억 + 이익 0.56억) — 실제 데모의 정산액은 백엔드(T17)가 정한다.
+- **확인(게이트웨이 밖, RPC 직접)**: 위 서명 13개(배포 · vKRW 생성 · 분배 5 · 소각 · 거부 4 등)를 `getSignatureStatuses` 로 — 모두 `finalized`, 성공/실패가 기록과 같음. mint `8BL2sw4G…` 의 공급량 = **0**(`getParsedAccountInfo` finalized). 분배 기록 계정 소유자 = 분배 프로그램(502 B). 지급 전후 vKRW 잔고 변화(RPC) = 지급액 그대로, treasury 변화 = 단수(0).
+- 로컬 validator 에서는 단수가 생기는 값(456,000,001 → 단수 1 이 treasury 로 환급)으로도 확인했다(49단계).
+
+### 2.4 분배 프로그램 규칙 — 거부도 체인에 (2026-12-05, `scripts/dist-negative.ts`)
+
+게이트웨이 없이 프로그램을 직접 불러 **프로그램이 스스로 막는지** 확인 — 21개 모두 기대대로(로컬 · devnet 둘 다). 시험 종목은 확장 없는 Token-2022 mint(공급 100 = issuer 70 · investor-a 30, 동결 권한 authority) — 분배 프로그램은 공급량 · 잔고 · 동결 권한자만 읽는다. 기록: `chain/records/devnet-dist-negative-2026-12-05T2321.json`.
+
+| 무엇 | 기대 · 결과 | 오류(분배 프로그램) | 서명 |
+|---|---|---|---|
+| 시험 종목 mint(확장 없음, 동결 권한 = authority) | 성공 | — | `5zq196kLYpfn52fy6TVGbPWF2kRk8YzDJzSHKFpH5eQQyth8uizCxahYSo6mXobGLmRW7cmjx7vWrxtFktTL7nAF` |
+| issuer 70 · investor-a 30 발행 + vKRW 5,000 → treasury | 성공 | — | `5tgA6QjNAF2oqECGAJXE5fgXnwuRseZkvghDqum2BkobZavtFCcqZzfj6vhvq15iKDhUUoXsipXHVVodmJgsNDnc` |
+| investor-x 가 분배를 열려 함(종목 동결 권한자 아님) | **실패(의도)** | 6000 `UNAUTHORIZED` | `4awWhVJcjftLSiKxbKnFaUuPEsjSFcNwEK3vJknHkyMbVSpEtvY7H47MxRoutuFvjAqh1BXB1mTxxpJ2xMNH6esP` |
+| 스냅샷에 issuer 계정을 두 번 | **실패(의도)** | 6007 `DUPLICATE_HOLDER` | `seq3wNP19tiAFgHcyondCu4rz2Jm5mgJBuyBMjEg2yreDM79W5L9iDzo3zk753w6LVafKXBBmnCscsCnkpzQKSK` |
+| 열기 + issuer 만 스냅샷(70/100 — 봉인 안 됨) | 성공 | — | `4MtDKhaiR2otahHcYJBaJPhseviCrH5avNPiMtxbkorjpYUKWgUn2cM7z83c5KmseuW8LeCa7PsTeYzTfcFpvr2z` |
+| 봉인 전 지급 | **실패(의도)** | 6005 `NOT_SEALED` | `MY6VyiMdma3zgSXGQpcoUYVCA7sTpQUA2AXbfKCkPvsssAMrMEeMhuLQEfGEP3MUtn4ncUezSTJshfa25kKdeMm` |
+| 지급 0건 상태에서 닫기 = 취소(1,000 전액 환급) | 성공 | — | `22JGSJNnpDYyZfsaRmPBSiWCtorqJTtXviD5uRnQa4YcGVBH874iKLetHMeNQHEo8FNyaE6AvrvLro74sDMDXxng` |
+| 열기 + 스냅샷(issuer · investor-a = 100/100 → 봉인, 700 · 300 · 단수 1) | 성공 | — | `39AcfH8Lq1bLNT6ww72RQXLmwJCMAXbyaLsfENabBg5LwNAbdL96ApkwH9sHxiR4Yq3SsUTqZeUMAV4gfyQtsfQP` |
+| 봉인 뒤 스냅샷 다시 | **실패(의도)** | 6004 `NOT_OPEN` | `5DyU2yEjfGvqLGSRPYtCKjj4Jto8Aor4wfEHsntxrfRgQF6BQaZSzVhqSaNE1tBnHKM1qkQTEeRcx93B6bfyKnxk` |
+| issuer 몫을 investor-a 계정으로 | **실패(의도)** | 6012 `WRONG_RECIPIENT` | `3Qr6EzCe4aeZxuPGumonF4VkHzD9ftSkssBHSQrYzFVbRiKexWVsZ1JMSrWoWA7bweXM2bXaW4GonSwruG2ozyEE` |
+| issuer 에게 700 | 성공 | — | `2LgxskmLKDEnRcgiKnHDAyw3YQFHHVUbAdqS84RXjkrKcCEuPeU9h9VWnZLvUQy9HTcJ3Qav5jrUoC2GYokTeiuo` |
+| issuer 에게 다시 | **실패(의도)** | 6011 `ALREADY_PAID` | `2MFzzWETmWCgKtj55w2PEqqkm24dhgRytSnp31BUNqjBh48TFLwrMDg5LQMrex14k69ES7XEqCqK9SfNHe56LwQu` |
+| 다 주기 전 닫기 | **실패(의도)** | 6013 `CANNOT_CLOSE` | `4AVFq57BLw7L7kuiPRgRxnEJuJtxq6wJfHzbpVtsf1uyrhsJzj9tjAr2vMAPNK5QNoZyCb7RvCKXpdShWrQZv2sf` |
+| investor-a 에게 300 | 성공 | — | `456nxye8YZrAPviRwXXXaH2kFYtqP4CFDwawcvJZQcrgCd1cNg113bJG9vF51qesxkzrNKkZPV5T6ahdiY6S7TGX` |
+| 닫기(단수 1 환급) | 성공 | — | `kgUmrQwqpnoKwr5VoS3dPYCyCisnaa5K8y66AJwQGvkxqDp1TURzDMG8mCWArh3bFgAprervHpmZKWuEPBvc3pQ` |
+| 열기(스냅샷 없음, 공급 100 기록) | 성공 | — | `33y7XpJzMbBPeniGB1s9QQx1nSwEaqtFvGMMa2gccvML4FDdqNV7wVWaMhK5mhpPXxXTphiUgaaPJuMwDaSRG4St` |
+| issuer 에게 1주 더 발행(공급 101) | 성공 | — | `4HoziFdgmHwcyH1iZhFx2YtAmguwGqQfgKmUTRSyrHY1TnquxkKNNDkxdscJG1Rd7HqhGQzaTDy8D4WB2T9YYE7K` |
+| 스냅샷 issuer 71 + investor-a 30 = 101 > 100 | **실패(의도)** | 6008 `SNAPSHOT_EXCEEDS_SUPPLY` | `3DKiNp43WbkAqDqzYEYbJ5MGpzsQSwZX1pJdTFKSJgA6XNXGy6XMk7qet1Q9Jrn7quY1JmFi82mPa1ybcptHXjZM` |
+| 취소(환급) | 성공 | — | `ZLxc3NzSyp5eDxPjbm1zznXPgtq7dEg3ednGHi4cRqfaZjdCuVhnLv1AGHgusQcz1EbULi1dDAfo46KrqbbjVp5` |
+
+- 상태 확인(계정 읽기): 취소한 분배는 `cancelled` · 환급 1,000, 정상 분배는 `closed` · 지급 700 · 300 · 단수 1 환급.
+- 탐색기: `https://explorer.solana.com/tx/<서명>?cluster=devnet`
+
+## 3. 게이트웨이 계약 (T27 — 2026-12-04 완성, devnet 으로 확인 · 2026-12-05 T12 주소 더함)
 
 ### 3.1 공통
 
 | 무엇 | 값 |
 |---|---|
 | 주소 | 백엔드(컨테이너)에서 `http://bustar-chain:8090`(cws-shared 망), 호스트에서 `http://127.0.0.1:18410`. **밖에 열지 않는다**(터널 · 0.0.0.0 바인드 없음). |
-| 인증 | `/v1/health` 를 뺀 모든 주소에 `Authorization: Bearer <BUSTAR_CHAIN_TOKEN>`. 값은 `deploy/dev/.env`(600)의 `BUSTAR_CHAIN_TOKEN`(64자 hex, 2026-12-04 무작위 생성). 없거나 틀리면 `401 UNAUTHORIZED`. 게이트웨이는 토큰이 32자보다 짧으면 뜨지 않는다. 토큰을 로그 · 응답에 싣지 않는다. |
+| 인증 | `/v1/health` 를 뺀 모든 주소에 `Authorization: Bearer <BUSTAR_CHAIN_TOKEN>`. 값은 `deploy/dev/.env`(600)의 `BUSTAR_CHAIN_TOKEN`(64자 hex, 2026-12-04 무작위 생성) — 백엔드는 여기서 읽는다. 게이트웨이는 **2026-12-05 부터 `deploy/dev/chain.env`(600) 에서 같은 값을 읽는다**(최소 권한 분리 — 두 파일의 값이 같아야 한다. 토큰을 바꾸면 둘 다 바꾸고 두 컨테이너를 다시 만든다). 없거나 틀리면 `401 UNAUTHORIZED`. 게이트웨이는 토큰이 32자보다 짧으면 뜨지 않는다. 토큰을 로그 · 응답에 싣지 않는다. |
 | 꼴 | JSON 만(`content-type: application/json`), 경로 앞머리 `/v1`, 본문 64KB 이하. |
 | 멱등 | **모든 쓰기(POST)는 `Idempotency-Key` 머리 필수**(백엔드의 요청 번호, 영숫자 `.` `_` `:` `-` 1~200자). 규칙은 §3.6. |
 | 수량 | 토큰 수량은 **최소 단위 정수**. 요청에는 JSON 숫자(안전 정수) 또는 숫자 문자열, 응답은 늘 **문자열**(`"40000"`). WAVE-27 은 decimals 0 이라 1 = 1주. |
@@ -178,7 +248,7 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 | 시간 | devnet 실측: 전송 · KYC 2~4초, 종목 발행(트랜잭션 4개) 약 6.5초. RPC 가 느리면 blockhash 만료(약 60~90초)까지 기다린다. **백엔드 HTTP 제한 시간은 120초 이상**으로. `commitment: "finalized"` 를 요청하면 최대 45초 더. |
 | 확정 | `getSignatureStatuses` 폴링으로 확인한다(웹소켓을 쓰지 않는다 — 공용 devnet RPC 가 웹소켓을 429 로 막는다). 기본은 `confirmed` 에서 돌려준다. 본문에 `"commitment": "finalized"` 를 넣으면 finalized 까지 기다린다(45초 안에 안 되면 `confirmed` 로 돌려줌). 나중에 `GET /v1/tx/{서명}` 으로 finalized 를 확인할 수 있다. |
 | 업무 규칙 | 게이트웨이는 **모른다**(누가 승인했는가 · 투자한도 원화 계산 · 정산액). 백엔드가 정한 값을 체인에 쓰고, 체인이 말한 결과를 그대로 돌려준다. 거부될 전송도 막지 않고 보낸다. |
-| 체인 | devnet 만. 게이트웨이 `BUSTAR_CLUSTER` 는 `devnet` · `localnet` 만 받는다. RPC 는 `SOLANA_RPC_URL`(기본 `https://api.devnet.solana.com`). 응답 · 로그에는 RPC 호스트만 싣는다(유료 RPC 키 보호). |
+| 체인 | devnet 만. 게이트웨이 `BUSTAR_CLUSTER` 는 `devnet` · `localnet` 만 받는다. RPC 는 `SOLANA_RPC_URL`(`deploy/dev/chain.env`, 비우면 `https://api.devnet.solana.com`). 응답 · 로그에는 RPC 호스트만 싣는다(유료 RPC 키 보호). |
 
 ### 3.2 쓰기 응답의 공통 꼴
 
@@ -188,16 +258,16 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 |---|---|
 | `ok` | `true` = 모든 트랜잭션 성공. `false` = 체인(또는 사전 시뮬레이션)이 거부 — `error` 를 본다. |
 | `source` | `"live"` = 방금 실행 / `"replay"` = §3.8 의 미리 실행한 기록(이때 `scene` · `recordedAt` · `verified` · `notice` 가 붙는다). 쓰기 주소는 늘 `live` 만 돌려준다. |
-| `operation` | `security.create` · `kyc.approve` · `kyc.revoke` · `kyc.limit` · `kyc.restriction` · `token-account.open` · `transfer` |
+| `operation` | `security.create` · `kyc.approve` · `kyc.revoke` · `kyc.limit` · `kyc.restriction` · `token-account.open` · `transfer` · `distribution` · `burn`(2026-12-05 더함) |
 | `signature` | 대표 트랜잭션의 서명(실패가 있으면 그 실패 트랜잭션). 체인에 쓸 일이 없었으면(`alreadyApproved` 등) 또는 사전 시뮬레이션에서 막혔으면 `null`. |
 | `explorerUrl` | `https://explorer.solana.com/tx/<서명>?cluster=devnet` |
 | `commitment` | `"confirmed"` · `"finalized"` · `null`(트랜잭션 없음) |
 | `slot` | 대표 트랜잭션의 slot |
 | `error` | `null` 또는 §3.3 의 오류 객체 |
 | `logs` | 대표 트랜잭션의 체인 로그 전문(문자열 배열). 거부 사유 줄(`BUSTAR_HOOK_REJECT …` · `Program log: Error: Account is frozen`)이 여기 있다. |
-| `transactions` | 이 요청이 보낸 트랜잭션 전부(발행은 4개): `step` · `ok` · `signature` · `explorerUrl` · `commitment` · `slot` · `blockTime` · `feeLamports` · `preflight` · `error` · `logCount` |
+| `transactions` | 이 요청이 보낸 트랜잭션 전부(발행은 4개, 분배는 보유자 수 + 2개): `step` · `ok` · `signature` · `explorerUrl` · `commitment` · `slot` · `blockTime` · `feeLamports` · `preflight` · `error` · `logCount` |
 | `idempotency` | `{ key, repeated, firstRequestedAt, stored }` — `repeated: true` 면 같은 키의 이전 결과(체인에 다시 쓰지 않았다). `stored: false` 면 이 결과는 굳혀지지 않았다(§3.6). |
-| (작업별) | `security` · `kyc` · `tokenAccount` · `transfer` + `before` · `after` — §3.5 |
+| (작업별) | `security` · `kyc` · `tokenAccount` · `transfer` + `before` · `after` · `distribution` · `burn` — §3.5 |
 
 ### 3.3 오류 — 두 겹으로 나눈다
 
@@ -220,6 +290,7 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 |---|---|---|
 | `token-2022` | **Token-2022 가 먼저 거부** — Hook 까지 가지 않았다. 대표: `ACCOUNT_FROZEN`(KYC 승인 전 = 기본 동결 계정) | "계정이 동결 상태(KYC 전)" — Transfer Hook 거부라고 말하지 않는다 |
 | `hook` | **BUSTAR Transfer Hook 이 거부** — 화이트리스트 · 한도 · 처분제한 | "Transfer Hook 이 규칙으로 거부" — 데모 중심 장면 |
+| `distribution` | **BUSTAR 분배 프로그램이 거부**(2026-12-05 더함) — 스냅샷 · 지급 규칙 | "분배 프로그램이 거부" — 정상 흐름에서는 나오지 않는다 |
 | `associated-token` · `system` | 계정 생성 단계 실패 | 일반 실패 |
 | `runtime` | 명령 밖 실패(수수료 부족 · blockhash 등) 또는 모르는 프로그램 | 일반 실패 |
 | `gateway` · `rpc` | 체인에 가지 않음 — 아래 겹 2 | |
@@ -238,7 +309,17 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 | `SENDER_RESTRICTED` | hook | 6003 (0x1773) | 보내는 지갑 보유분에 처분제한 | `52FpDabx…` |
 | `NOT_TRANSFERRING` | hook | 6004 | Execute 를 Token-2022 밖에서 부름(우회 시도) | `2JkBGhQs…` |
 | `UNAUTHORIZED` | hook | 6005 | 권한자 아닌 서명으로 화이트리스트 관리 | `tXyN2Th7…` |
-| `TOKEN_2022_ERROR_<n>` · `HOOK_ERROR_<n>` · `TRANSACTION_FAILED` | | | 위에 없는 번호 — `reason` · `logs` 를 그대로 보인다 | — |
+| `UNAUTHORIZED` | distribution | 6000 | 종목 동결 권한자(운영 권한자)가 아닌 서명으로 분배 열기 | `4awWhVJc…` |
+| `NOT_OPEN` | distribution | 6004 | 봉인된 뒤 스냅샷 | `5DyU2yEj…` |
+| `NOT_SEALED` | distribution | 6005 | 스냅샷 잔고 합이 공급량에 못 미친 채 지급 | `MY6VyiMd…` |
+| `DUPLICATE_HOLDER` | distribution | 6007 | 같은 보유자 계정을 두 번 기록 | `seq3wNP1…` |
+| `SNAPSHOT_EXCEEDS_SUPPLY` | distribution | 6008 | 기록 잔고 합 > 연 때의 공급량 | `3DKiNp43…` |
+| `SUPPLY_CHANGED` | distribution | 6009 | 봉인 순간 공급량이 연 때와 다름 | 미확인(방어 검사) |
+| `ALREADY_PAID` | distribution | 6011 | 같은 보유자에게 두 번 지급 | `2MFzzWET…` |
+| `WRONG_RECIPIENT` | distribution | 6012 | 스냅샷 지갑이 아닌 계정으로 지급 | `3Qr6EzCe…` |
+| `CANNOT_CLOSE` | distribution | 6013 | 모두 지급하기 전 닫기(지급 0건이면 취소로 닫힌다) | `4AVFq57B…` |
+| 그 밖의 분배 오류 | distribution | 6001~6014 | `ZERO_AMOUNT` · `ZERO_SUPPLY` · `TOO_MANY_HOLDERS` · `INVALID_HOLDER_ACCOUNT` · `INVALID_INDEX` · `MATH_OVERFLOW` | 미확인(코드 매핑만) |
+| `TOKEN_2022_ERROR_<n>` · `HOOK_ERROR_<n>` · `DISTRIBUTION_ERROR_<n>` · `TRANSACTION_FAILED` | | | 위에 없는 번호 — `reason` · `logs` 를 그대로 보인다. Anchor 제약 위반(IDL 밖)은 로그의 `Error Code` 를 대문자로(예 `CONSTRAINT_HAS_ONE`) — 2026-12-05 더함 | — |
 
 (2026-12-04 변경: T03 초안의 `Unauthorized` · `NotTransferring` 을 다른 코드와 같은 대문자 꼴 `UNAUTHORIZED` · `NOT_TRANSFERRING` 으로 바꿨다. 백엔드 구현 전이라 영향 없음.)
 
@@ -259,10 +340,18 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 | 409 | `IDEMPOTENCY_CONFLICT` | 같은 키로 **다른 본문**이 이미 왔다 | 새 키로 |
 | 409 | `NOT_WHITELISTED` | 한도 · 처분제한을 화이트리스트에 없는 지갑에 | 먼저 승인 |
 | 409 | `STATE_CHANGED` | 다시 보내려던 사이 체인 상태가 바뀌어 할 일이 없어짐(드묾) | 상태를 읽고 새 키로 |
+| 409 | `SNAPSHOT_INCOMPLETE` | 분배: 찾은 보유자 잔고 합 ≠ 공급량(`details.supply` · `found` · `holders`) — 체인에 쓰지 않음 | 원인 확인 뒤 새 키로 |
+| 409 | `NOTHING_TO_DISTRIBUTE` | 분배: 공급량 0(소각 뒤) | 아니오 |
+| 409 | `INSUFFICIENT_PAYOUT_FUNDS` | 분배 `funding: "treasury"`: treasury vKRW 잔고 < 정산액 | `funding: "mint"` 또는 새 키로 |
+| 409 | `SNAPSHOT_NOT_SEALED` | 분배: 연 뒤 보유가 바뀌어 봉인 안 됨 — 금고의 정산액은 그대로(드묾, §3.5 복구) | bustar-solanadev |
+| 409 | `NO_TOKEN_ACCOUNT` | 부분 소각: 토큰 계정이 없는 지갑 | 고쳐서 |
+| 404 | `DISTRIBUTION_NOT_FOUND` | `GET /v1/distributions/{address}` — 분배 기록이 없음 | 아니오 |
+| 422 | `TOO_MANY_HOLDERS` | 분배: 보유자 64명 초과 | 아니오(프로그램 상한) |
+| 503 | `PAYOUT_TOKEN_NOT_CONFIGURED` · `TREASURY_KEY_MISSING` | 게이트웨이 설정 문제(vKRW mint · treasury 키) | bustar-solanadev |
 | 413 | `BODY_TOO_LARGE` | 본문 64KB 초과 | 아니오 |
 | 422 | `UNKNOWN_WALLET` · `SIGNER_NOT_HELD` | 모르는 지갑 이름 · 게이트웨이가 키를 갖지 않은 송신자 | 아니오 |
 | 422 | `NOT_A_BUSTAR_SECURITY` | Token-2022 가 아니거나 Hook 이 BUSTAR Hook 이 아닌 mint(`details.reason`) | 아니오 |
-| 501 | `NOT_IMPLEMENTED` | 분배 · 소각(`details.task: "T12"`) | T12 뒤 |
+| 501 | `NOT_IMPLEMENTED` | (2026-12-05 부터 쓰는 주소 없음 — 분배 · 소각 구현) | — |
 | 503 | `RPC_UNAVAILABLE` (`layer: "rpc"`) | RPC 불통 · 429 가 재시도(최대 4회, 1·2·4·8초) 뒤에도 계속 | **같은 키로** 다시(§3.6) |
 | 503 | `NOT_LANDED` (`layer: "rpc"`) | blockhash 유효 시간 안에 확정되지 않음 — **체인에 없다**(`details.signature` 는 체인에 없는 서명) | **같은 키로** 다시 — 새로 보낸다 |
 | 503 | `TX_DETAIL_UNAVAILABLE` (`layer: "rpc"`) | 확정은 됐는데 내용을 아직 못 읽음 | **같은 키로** 다시 — 이어서 읽는다 |
@@ -280,15 +369,16 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 | `GET /v1/securities/{mint}/supply` | 공급량 | 읽기 | **구현 · devnet 확인** |
 | `GET /v1/securities/{mint}/holders` | 보유자 · 수량 · 동결 · 화이트리스트 · 한도 · 처분제한 | 읽기 | **구현 · devnet 확인** |
 | `POST /v1/kyc/approve` | KYC 승인 = 동결 해제 + 화이트리스트(종목마다, 한 트랜잭션) | ATA 생성(없으면) → ThawAccount(동결이면) → `add_to_whitelist`(없으면) 또는 `set_limit`(한도가 다르면) | **구현 · devnet 확인** |
-| `POST /v1/kyc/revoke` | KYC 철회 = 화이트리스트 제거(+ 선택 동결) | `remove_from_whitelist` (+ FreezeAccount) | **구현 · devnet 확인**(동결 없이) |
-| `POST /v1/kyc/limit` | 수신 한도(토큰 수량, 0 = 없음) | `set_limit` | 구현 · 로컬 확인(체인 명령은 T03 devnet 확인) |
-| `POST /v1/kyc/restriction` | 처분제한 켜기 · 끄기 | `set_restriction` | 구현 · 로컬 확인(체인 명령은 T03 devnet 확인) |
+| `POST /v1/kyc/revoke` | KYC 철회 = 화이트리스트 제거(+ 선택 동결) | `remove_from_whitelist` (+ FreezeAccount) | **구현 · devnet 확인**(동결 없이 12-04, **동결 포함 12-05**) |
+| `POST /v1/kyc/limit` | 수신 한도(토큰 수량, 0 = 없음) | `set_limit` | **구현 · devnet 확인(12-05)** |
+| `POST /v1/kyc/restriction` | 처분제한 켜기 · 끄기 | `set_restriction` | **구현 · devnet 확인(12-05)** |
 | `POST /v1/token-accounts` | 토큰 계정 열기(+ 선택: 동결만 해제) — 시연 준비용 | ATA 생성 (+ ThawAccount) | **구현 · devnet 확인** |
 | `POST /v1/transfers` | 토큰 전송(거부도 서명 · 로그 · 사유) | (받는 ATA 생성) + TransferChecked + Hook 추가 계정 | **구현 · devnet 확인**(성공 · Hook 거부 2종 · Token-2022 거부) |
 | `GET /v1/tx/{signature}` | 서명의 지금 상태 · 로그 · 분류된 오류 | 읽기 | **구현 · devnet 확인** |
 | `GET /v1/replays` · `GET /v1/replays/{scene}` | 미리 실행한 기록(대체 경로) | 읽기(파일) | **구현 · devnet 기록 11장면** |
-| `POST /v1/distributions` | 분배 | — | **자리만 — 501**(T12) |
-| `POST /v1/burns` | PermanentDelegate 소각 | — | **자리만 — 501**(T12) |
+| `POST /v1/distributions` | 정산 분배 — 정산액(vKRW)을 보유 비율대로 | 분배 프로그램: 열기(+ 가상 정산 대금 발행) · 스냅샷 · 보유자별 지급 · 닫기 | **구현 · devnet 확인(12-05)** |
+| `GET /v1/distributions/{address}` | 분배 기록(체인 `Distribution` 계정) + 보유자별 지급 서명 | 읽기 | **구현 · devnet 확인(12-05)** |
+| `POST /v1/burns` | PermanentDelegate 소각(기본: 전량 → 공급량 0) | BurnChecked(동결 계정은 해제 → 소각 → 다시 동결) | **구현 · devnet 확인(12-05)** |
 
 ### 3.5 주소별 요청 · 응답
 
@@ -312,6 +402,8 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 ```
 
 `cachedAt` 이 있으면 10초 캐시 값이다. RPC 가 불통이면 `503 RPC_UNAVAILABLE`.
+
+2026-12-05 더함(기존 필드는 그대로): `distributionProgram` 의 값이 채워진다 — `{ programId: "FHB8U6LF…", deployed: true, upgradeAuthority, explorerUrl, note: null }`. 새 필드 `payoutToken`: `{ mint: "7qAUNPbv…", exists, symbol: "vKRW", name, decimals: 0, supply, virtual: true, explorerUrl, treasury: { label, wallet, tokenAccount, balance } }`(설정이 없으면 `null`).
 
 #### `POST /v1/securities` — 종목 발행
 
@@ -424,6 +516,54 @@ T03 mint `7HBnqN…` 의 보유 상태(2026-12-04 08:28 KST): issuer 39,850 · i
 
 KYC 전 지갑으로 보낸 경우(`4S4pkquc…`): `error.layer: "token-2022"`, `code: "ACCOUNT_FROZEN"`, `reason: "Account is frozen"`, `customCode: 17`, `hookLog: null`, `frozen: { "sender": false, "recipient": true }`.
 
+#### `POST /v1/distributions` — 정산 분배 (2026-12-05)
+
+```json
+{ "mint": "8BL2sw4GuFGpGy9kUDPtwjPG5sU2hzPefkad6m31MnoF", "totalAmount": "456000000", "funding": "mint", "payBatchSize": 1 }
+```
+
+- 필수: `mint`(종목) · `totalAmount`(정산액, **vKRW 최소 단위 = 1원(가상)**, 정수 — 숫자 문자열 권장). 선택: `funding`(`"mint"` 기본 = 가상 정산 대금을 정산액만큼 treasury 에 발행해 넣고 쓴다 / `"treasury"` = treasury 의 기존 vKRW 잔고에서) · `payBatchSize`(1~6, 기본 1 = **보유자마다 지급 트랜잭션 하나** → 보유자별 서명).
+- **게이트웨이는 정산액을 계산하지 않는다** — 백엔드(정산 원장, T17)가 정한 투자자 몫을 넣는다. 비율 계산 · 지급은 분배 프로그램이 한다: 지급액 = floor(totalAmount × 보유 ÷ 공급량), 나머지(단수)는 treasury 로 환급.
+- 대상 = 그 순간 잔고 > 0 인 **모든** 보유자(발행인 포함). 발행인의 미판매분을 빼려면 먼저 `POST /v1/burns { burns: [{ wallet: "issuer", amount }] }` 로 소각해 공급량을 투자자 보유분만 남긴다(업무 판단은 백엔드).
+- 트랜잭션(`transactions[].step`): `distribution-open`(vKRW 발행 → treasury → 금고, 공급량 기록, 보유자 스냅샷 → 봉인 — 한 트랜잭션) → [`distribution-snapshot-N`(보유자 11명 이상일 때)] → `distribution-pay-<n>`(보유자 n 번째부터 payBatchSize 명) → `distribution-close`(단수 환급 · 금고 닫기). 대표 `signature` = `distribution-open`. 보유자 3명 devnet 약 11초.
+- 보내기 전 확인(체인에 쓰지 않는 409): 공급량 0 → `NOTHING_TO_DISTRIBUTE`, 찾은 보유자 잔고 합 ≠ 공급량 → `SNAPSHOT_INCOMPLETE`, treasury 잔고 부족 → `INSUFFICIENT_PAYOUT_FUNDS`. 체인도 같은 것을 다시 강제한다(§2.4).
+- 응답 `distribution`:
+
+```json
+{ "complete": true, "address": "4PzwpReVVXUvWteCDk7WWfWJ9bhY7yQxa1teB5MpYbAm", "explorerUrl": "…/address/4Pzwp…?cluster=devnet",
+  "programId": "FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH", "securityMint": "8BL2sw4G…", "payoutMint": "7qAUNPbv…", "payoutSymbol": "vKRW",
+  "funding": "mint", "status": "closed", "id": "…", "authority": "3FPa6eid…", "vault": "…", "refundTo": "2dnJRShK…",
+  "totalAmount": "456000000", "snapshotSupply": "40000", "allocatedAmount": "456000000", "paidAmount": "456000000", "dust": "0", "refunded": "0",
+  "holderCount": 3, "paidCount": 3,
+  "holders": [ { "index": 0, "label": "issuer", "wallet": "Ff7UNND2…", "tokenAccount": "…", "balance": "39850", "share": "0.996250",
+                 "amount": "454290000", "paid": true, "payoutTokenAccount": "…", "signature": "WS3WdKEf…", "explorerUrl": "…/tx/WS3WdKEf…?cluster=devnet" }, "…" ],
+  "check": { "balancesEqualSupply": true, "allocatedPlusDustEqualsTotal": true, "paidEqualsAllocated": true },
+  "slots": { "created": 529770…, "sealed": 529770…, "closed": 529770… } }
+```
+
+  - `status`: `open`(스냅샷 중) · `sealed`(지급 중) · `closed`(모두 지급 · 단수 환급) · `cancelled`(지급 0건에서 닫음 · 전액 환급). `complete` = `closed` 까지 갔는가.
+  - `holders[].signature` = 그 보유자에게 지급한 트랜잭션(화면의 "보유자별 분배 서명"), `amount` = 받은 vKRW, `share` 는 표시용(계산은 체인이 정수로).
+  - **백엔드 저장**: `distribution.address` · `holders[].{wallet, amount, signature}` · `totalAmount` · `dust`.
+- 같은 키로 다시 → 같은 결과(체인 쓰기 0). 중간에 끊기면(503) **같은 키로** 다시 → 남은 단계부터(이미 지급한 보유자는 건너뜀 — 체인이 `ALREADY_PAID` 로도 막는다).
+- 복구(드묾, `SNAPSHOT_NOT_SEALED`): 지급 0건이면 분배 프로그램의 닫기가 **취소**로 동작해 전액을 treasury 로 돌려준다 — 지금은 게이트웨이 주소가 없고 bustar-solanadev 가 스크립트로 한다.
+
+#### `GET /v1/distributions/{address}` (2026-12-05)
+
+`{ ok, distribution: { address, explorerUrl, programId, securityMint, payoutMint, funding, idempotencyKey, openSignature, closeSignature, …위와 같은 필드(status · totalAmount · holders[] · check · slots) }, commitment: "confirmed" }`. 값은 체인의 분배 기록 계정에서 읽고, 보유자별 지급 서명은 게이트웨이가 남긴 기록에서 붙인다(게이트웨이 밖에서 만든 분배면 `signature: null`). 없으면 `404 DISTRIBUTION_NOT_FOUND`.
+
+#### `POST /v1/burns` — 소각 (2026-12-05)
+
+```json
+{ "mint": "8BL2sw4GuFGpGy9kUDPtwjPG5sU2hzPefkad6m31MnoF" }
+{ "mint": "…", "burns": [ { "wallet": "issuer", "amount": 1000 } ] }
+```
+
+- `burns` 가 없으면 **잔고 > 0 인 모든 보유자의 전량**(`scope: "all"`, 목표 공급량 0). 있으면 그 지갑 · 수량만(`scope: "partial"`, 1~64개).
+- PermanentDelegate(authority)가 **보유자 서명 없이** BurnChecked. 소각은 전송이 아니라 Hook 을 거치지 않는다. 동결된 계정(철회 + 동결)은 같은 트랜잭션에서 동결 해제 → 소각 → 다시 동결(`refrozen: true`). 트랜잭션 하나에 보유자 8명씩(`burn-1`, `burn-2` …), 대표 `signature` = `burn-1`.
+- 응답 `burn`: `{ mint, explorerUrl, scope, holders: [{ label, wallet, tokenAccount, amount, refrozen, signature, explorerUrl }], totalBurned, supplyBefore, supplyAfter, complete, alreadyEmpty }`. `complete` = (all) 공급량이 `"0"` 이 됐는가. 이미 공급량 0 이면 체인에 쓰지 않고 `signature: null`, `alreadyEmpty: true`.
+- **게이트웨이는 분배가 끝났는지 모른다** — 소각 순서(분배 뒤)는 백엔드가 지킨다. 소각 뒤 `/supply` 가 `"0"`.
+- mint 권한은 남는다(데모 재발행을 위해) — 공급량 0 이 체인에서 영구히 잠기지는 않는다(§4).
+
 #### `GET /v1/securities/{mint}` · `/supply` · `/holders`
 
 - `/{mint}`: `{ ok, mint, explorerUrl, supply, decimals, mintAuthority, freezeAuthority, hookProgramId, extensions[], extensionState[], metadata, commitment }`.
@@ -458,15 +598,16 @@ S7 발행 → S9 전송 장면 한 회차(2026-12-04 devnet 에서 이 순서로
 4. `POST /v1/transfers` issuer → investor-a(인가, 성공)
 5. `POST /v1/transfers` issuer → investor-x(**비인가 — `layer: hook`, `RECIPIENT_NOT_WHITELISTED`**)
 6. (선택) KYC 전 지갑으로 전송 → `layer: token-2022`, `ACCOUNT_FROZEN` — "두 겹" 설명용
-7. (T12) 분배 → 소각 → `/supply` 가 `"0"`
+7. (T12, 2026-12-05 devnet 확인) 정산 뒤 `POST /v1/distributions { mint, totalAmount }` → 응답 `distribution.holders[].signature` 저장 → `POST /v1/burns { mint }` → `GET /v1/securities/{mint}/supply` 가 `"0"`. 청산 동결을 보이려면 소각 전에 `POST /v1/kyc/revoke { freeze: true }`(소각이 동결 계정도 처리한다)
 
 ### 3.8 대체 기록(replay)
 
 - `GET /v1/replays` → `{ ok, generatedAt, note, scenes: [{ scene, title, recordedAt, txOk, signature, errorCode, verified }] }`
 - `GET /v1/replays/{scene}` → 그 장면의 **라이브 응답과 같은 꼴** + `source: "replay"` · `scene` · `title` · `recordedAt`(체인 blockTime, KST) · `verified{at, confirmationStatus: "finalized", matches: true}` · `notice: "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다."`. `idempotency` 는 없다.
-- 장면(2026-12-04, 11개): `security-create` · `kyc-approve` · `transfer-authorized` · `token-account-thaw-only` · **`transfer-unauthorized`** · **`transfer-frozen`** · `kyc-revoke` · `transfer-sender-not-whitelisted`(이상 게이트웨이 · mint `GjWbin…`) · `transfer-over-limit` · `transfer-restricted` · `burn-partial`(이상 T03 · mint `7HBnqN…`). `distribution` · `burn`(공급량 0)은 T12 뒤에 더한다.
+- 장면(2026-12-05, **15개**): `security-create` · `kyc-approve` · `transfer-authorized` · `token-account-thaw-only` · **`transfer-unauthorized`** · **`transfer-frozen`** · `kyc-revoke` · `transfer-sender-not-whitelisted`(이상 게이트웨이 · mint `GjWbin…`, 12-04) · `transfer-over-limit` · `transfer-restricted` · `kyc-revoke-freeze` · `transfer-revoked-frozen` · **`distribution`** · **`burn`**(공급량 0)(이상 게이트웨이 · mint `8BL2sw4G…`, 12-05) · `burn-partial`(T03 · mint `7HBnqN…`).
+- 2026-12-05 바뀜: `transfer-over-limit` · `transfer-restricted` 가 T03 스크립트 꼴(`t03` 필드, `transfer` · `before` · `after` 없음) → **게이트웨이 라이브와 같은 꼴**로(서명도 새 것). 나머지 8장면은 그대로.
 - **게이트웨이는 라이브 실패를 스스로 replay 로 바꾸지 않는다.** 대체할지는 백엔드가 정하고(데모 모드 · 라이브 503 등), 대체했으면 화면에 "사전 실행" 표시를 낸다(architecture §4). replay 를 live 로 보이게 하지 않는다.
-- 다시 만들기: `node scripts/build-replays.ts <T03 기록> <게이트웨이 기록>` — 모든 서명을 RPC 로 finalized · 성공/실패 일치 확인한 뒤에만 쓴다. 바뀐 파일은 이미지를 다시 빌드해야 반영된다.
+- 다시 만들기: `node scripts/build-replays.ts <T03 기록> <게이트웨이 기록> [게이트웨이 기록 …]`(앞의 게이트웨이 기록이 먼저 차지) — 모든 서명을 RPC 로 finalized · 성공/실패 일치 확인한 뒤에만 쓴다. 바뀐 파일은 이미지를 다시 빌드해야 반영된다.
 
 ### 3.9 데모 리셋 때 체인은 — **새 mint 를 쓴다** (2026-12-04 정함, 되돌리기 쉬운 쪽)
 
@@ -486,13 +627,17 @@ S7 발행 → S9 전송 장면 한 회차(2026-12-04 devnet 에서 이 순서로
 - 업무 규칙은 백엔드: 누구를 승인 · 철회하는지, 원화 투자한도 → `maxBalance`(토큰 수량) 환산, 전송 수량.
 - 리셋: §3.9 — 종목의 체인 참조를 비우고, 다음 발행은 새 키.
 - 대체: `GET /v1/replays/{scene}` 은 데모 모드에서 백엔드가 고를 때만. `source: "replay"` 를 그대로 화면까지.
+- (2026-12-05) 분배: 정산액(`totalAmount`, vKRW = 원 단위 정수, 투자자 몫)을 백엔드가 계산해 넘긴다. 저장: `distribution.address` · `holders[].{wallet, amount, signature, explorerUrl}` · `dust`. 화면에는 "가상 원화(vKRW) — 실제 원화 아님" 표시. 소각은 분배 뒤에만 부른다(게이트웨이는 순서를 모른다). 새 `operation`(`distribution` · `burn`) · `error.layer: "distribution"` 을 받아도 깨지지 않게.
+- (2026-12-05) **bustar-api 컨테이너에 지금 `BUSTAR_CHAIN_TOKEN` 이 없다**(토큰을 `.env` 에 넣기 전에 만든 컨테이너) — 다음 재생성 때 들어간다. 그 전에는 게이트웨이가 401.
 
 ### 3.11 운영 메모
 
-- 띄우기: `cd /workspace/bustar/deploy/dev && docker compose up -d --no-deps --build bustar-chain`(bustar-api 를 건드리지 않는다). 이미지 `bustar-chain:dev`(`chain/gateway/Dockerfile`, 컨텍스트 `chain/`, 허용 목록 `gateway/Dockerfile.dockerignore`).
+- 띄우기: `cd /workspace/bustar/deploy/dev && docker compose up -d --no-deps --build bustar-chain`(bustar-api 를 건드리지 않는다).
+- env(2026-12-05 분리 — 최소 권한): bustar-chain 은 **`deploy/dev/chain.env`(600 · git 제외)만** 읽는다 — `BUSTAR_CHAIN_TOKEN`(`.env` 와 같은 값) · `SOLANA_RPC_URL`(비우면 공용 devnet). DB 접속 주소 · JWT · AI 키는 이 컨테이너에 없다(컨테이너 안 env 이름으로 확인). `.env` 는 그대로(백엔드가 씀).
+- 가상 원화 mint 는 `chain/gateway/payout-token.json`(이미지에 들어감, 공개 정보). 다시 만들려면 `node scripts/setup-payout-token.ts`(이미 있으면 아무것도 보내지 않음). 이미지 `bustar-chain:dev`(`chain/gateway/Dockerfile`, 컨텍스트 `chain/`, 허용 목록 `gateway/Dockerfile.dockerignore`).
 - 컨테이너: `read_only` · `cap_drop: ALL` · `no-new-privileges` · `/tmp` tmpfs, 키 `/keys` 읽기 전용(프로그램 키쌍 디렉터리는 걸지 않음), 데이터 볼륨 `/data`, `restart: unless-stopped`, healthcheck `/v1/health`, `stop_grace_period: 60s`(진행 중인 쓰기를 마치고 내린다).
 - 로그: 요청마다 한 줄(JSON — 경로 · 상태 · 시간 · 멱등 키 · 작업 · 서명 · 오류 코드). 본문 · 토큰 · 키는 싣지 않는다. 헬스체크 성공은 남기지 않는다. `docker logs bustar-chain`.
-- 대체 RPC: `deploy/dev/.env` 에 `SOLANA_RPC_URL=…` 을 더하고 위 명령으로 다시 만든다(유료 RPC 키가 필요하면 사용자에게 요청). 응답 · 로그에는 호스트만 나온다.
+- 대체 RPC: `deploy/dev/chain.env` 의 `SOLANA_RPC_URL=` 에 넣고 위 명령으로 다시 만든다(2026-12-05 부터 `.env` 가 아님)(유료 RPC 키가 필요하면 사용자에게 요청). 응답 · 로그에는 호스트만 나온다.
 - 공용 devnet RPC 429: 웹소켓을 쓰지 않음(확정 = 폴링), 쓰기 직렬화 + 1.5초 간격, 상태 10초 캐시, `getTokenLargestAccounts` 를 쓰지 않음. HTTP 429 는 web3.js 가 1·2·4·8초로 다시 시도하고, 그래도 막히면 `503 RPC_UNAVAILABLE`.
 - 로컬 확인: `chain/scripts/gateway-local-e2e.sh`(로컬 validator + 게이트웨이 + e2e 27단계 + 재시작 이어 하기). devnet 확인: `scripts/gateway-e2e.ts`(TOOLCHAIN.md §4.3).
 
@@ -509,8 +654,8 @@ S7 발행 → S9 전송 장면 한 회차(2026-12-04 devnet 에서 이 순서로
 | 통과: 이전 + 계좌부 반영 큐 | **이전만 체인에서.** "계좌부 반영 큐"는 체인 밖 — Hook 은 `BUSTAR_HOOK_PASS` 로그만 남긴다. 반영은 백엔드가 게이트웨이 응답(서명 · `after` 잔고)으로 한다 | `2JZxPAie…` · `5GeGtEVV…` |
 | 실패: 트랜잭션 취소 | **구현** — Hook 오류로 TransferChecked 전체가 취소(잔고 변화 없음 — 게이트웨이 응답 `after` 로도 확인, 수수료만) | `3qKFW6BV…` · `32saiDqm…` |
 | Default Frozen(KYC 전 받기 불가) | **구현** — 새 토큰 계정은 동결, KYC 승인(동결 해제 + 화이트리스트)이 한 트랜잭션 | `4S4pkquc…`(게이트웨이 거부) · `4cCsSXYD…`(승인 뒤 성공) · `5WTcvsSP…` |
-| Permanent Delegate 소각 | **구현 확인(1주)** — 보유자 서명 없이 authority 가 소각. 공급량 0 까지 소각 · 게이트웨이 주소는 T12 | `22izEq6Y…` |
-| 분배 | **미구현(T12)** — 게이트웨이 주소는 501 | — |
+| Permanent Delegate 소각(청산) | **구현** — 보유자 서명 없이 authority 가 전량 소각 → 공급량 0(`POST /v1/burns`). 동결 계정도 해제 → 소각 → 다시 동결로 처리. **단 mint 권한을 거두지 않아** 공급량 0 이 체인에서 영구히 잠기지는 않는다(데모 재발행용 — 덱의 "소각 = 종료"를 체인이 강제하지는 않음) | `29hQPwfC…`(공급량 40,000 → 0) · `22izEq6Y…`(1주) |
+| 정산 후 분배(Anchor 분배 프로그램) | **구현** — `bustar_distribution`: 정산액을 금고에 잠그고, 보유자 스냅샷 잔고 합 = 공급량일 때만 봉인, 지급액 = floor(정산액 × 보유 ÷ 공급량) 을 **프로그램이 계산**, 보유자마다 한 번만 · 스냅샷 지갑에게만 지급, 단수는 원천으로 환급, 배분 내역(`Distribution` 계정)을 체인에 남긴다. **덱과 다른 점**: ① 지급 자산은 **devnet 가상 원화 토큰 vKRW**(실제 원화 · 원화 스테이블코인 아님, D-10 기본값) ② **정산액은 체인이 계산하지 않는다** — 정산 원장(매출 − 비용, 원금 우선 + 이익 40%)은 백엔드, 체인은 받은 금액을 비율대로 나눌 뿐 ③ 스냅샷 동안 전송을 체인에서 잠그지 않는다(게이트웨이가 쓰기를 한 줄로 세우고, 보유자 10명 이하면 열기 · 스냅샷이 한 트랜잭션) ④ 보유자 64명 상한 ⑤ 발행인 보유분도 비율대로 받는다(뺄지는 백엔드가 소각 · 이전으로 정함) | `MHje1Af6…`(열기 · 봉인) · `WS3WdKEf…` · `3jUitA5X…` · `2pu3pXwk…`(보유자별 지급) · `a9vnttrW…`(닫기), 규칙 거부 §2.4 |
 | Metadata = 공시 링크 | **구현** — TokenMetadata uri · `disclosure` 필드. 링크 대상 화면은 아직 없음(자리표시) | `5FctdP8h…` · `4sTVDVrs…` |
 | 화이트리스트 관리는 권한자만 | **구현** — Config 권한자(has_one), Config 는 프로그램 업그레이드 권한자만 생성 | `tXyN2Th7…`(거부) |
 
@@ -521,3 +666,4 @@ S7 발행 → S9 전송 장면 한 회차(2026-12-04 devnet 에서 이 순서로
 - 모든 권한(mint · freeze · Hook Config · PermanentDelegate · 메타데이터 · 업그레이드)이 **authority 한 키**에 있다. Maker/Checker 결재는 체인에 없다(백엔드).
 - mint 권한을 거두지 않았다 — 발행량 40,000 이 체인에서 잠기지 않는다(데모 재발행을 위해).
 - 게이트웨이가 모든 지갑 키를 가진다(투자자가 자기 지갑으로 서명하는 구조가 아니다 — 데모용 수탁 구조). 투자자 지갑 연결은 범위 밖.
+- 분배 권한자 = 종목 mint 의 동결 권한자(= authority). 분배를 여는 것은 그 한 키뿐이고(§2.4 `UNAUTHORIZED`), 신탁 · 증권사의 다자 결재는 체인에 없다.

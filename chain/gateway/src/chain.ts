@@ -1,12 +1,14 @@
 // 체인 읽기 · 실패 분류. 분류는 체인 로그 · 오류를 그대로 옮기고, 덧붙이는 것은 layer · code · 기본 문구뿐이다.
 import { ASSOCIATED_TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from '@solana/spl-token';
 import { type Connection, type ParsedAccountData, PublicKey, SystemProgram } from '@solana/web3.js';
+import { DIST_PROGRAM_ID, distIdl } from '../../scripts/lib/distribution.ts';
 import { HOOK_PROGRAM_ID, type HookClient, hookIdl } from '../../scripts/lib/hook.ts';
 import { ata, describeMint } from '../../scripts/lib/security.ts';
 import type { ChainError } from './store.ts';
 
 const T22 = TOKEN_2022_PROGRAM_ID.toBase58();
 const HOOK = HOOK_PROGRAM_ID.toBase58();
+const DIST = DIST_PROGRAM_ID.toBase58();
 const ATA_PROG = ASSOCIATED_TOKEN_PROGRAM_ID.toBase58();
 const SYSTEM = SystemProgram.programId.toBase58();
 
@@ -27,6 +29,12 @@ export const MESSAGES: Record<string, string> = {
   SENDER_RESTRICTED: '보내는 지갑의 보유분에 처분제한이 걸려 있습니다. Transfer Hook 이 거부했습니다.',
   NOT_TRANSFERRING: 'Token-2022 전송 밖에서 Hook 검사를 부르려 했습니다.',
   UNAUTHORIZED: '화이트리스트 권한자가 아닌 서명입니다.',
+  SNAPSHOT_EXCEEDS_SUPPLY: '스냅샷 잔고 합이 공급량을 넘습니다. 분배 프로그램이 거부했습니다.',
+  SUPPLY_CHANGED: '분배를 연 뒤 종목 공급량이 바뀌었습니다. 분배 프로그램이 거부했습니다.',
+  DUPLICATE_HOLDER: '같은 보유자 계정을 두 번 기록하려 했습니다. 분배 프로그램이 거부했습니다.',
+  ALREADY_PAID: '이미 지급한 보유자입니다. 분배 프로그램이 거부했습니다.',
+  NOT_SEALED: '보유자 스냅샷이 끝나지 않아 지급할 수 없습니다. 분배 프로그램이 거부했습니다.',
+  CANNOT_CLOSE: '모든 보유자에게 지급하기 전에는 분배를 닫을 수 없습니다.',
   NOT_LANDED: '트랜잭션이 유효 시간 안에 확정되지 않았습니다(체인에 없음). 다시 시도해도 됩니다.',
 };
 
@@ -34,6 +42,14 @@ const snake = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUp
 const HOOK_ERRORS: Record<number, string> = Object.fromEntries(
   (hookIdl.errors ?? []).map((e: { code: number; name: string }) => [e.code, snake(e.name)]),
 );
+const DIST_ERRORS: Record<number, string> = Object.fromEntries(
+  (distIdl.errors ?? []).map((e: { code: number; name: string }) => [e.code, snake(e.name)]),
+);
+/** Anchor 프레임워크 오류(제약 위반 등)는 IDL 에 없다 — 로그의 "Error Code: X" 를 쓴다. */
+const anchorCode = (line: string | null) => {
+  const m = line ? /Error Code: (\w+)/.exec(line) : null;
+  return m ? snake(m[1]) : undefined;
+};
 
 const stripLog = (l: string) => l.replace(/^Program log: /, '');
 
@@ -64,9 +80,18 @@ export function classifyFailure(logs: string[], err: unknown): ChainError {
   if (program === HOOK) {
     const code = (hookLine && /code=([A-Z_]+)/.exec(hookLine)?.[1])
       ?? (customCode !== null ? HOOK_ERRORS[customCode] : undefined)
+      ?? anchorCode(anchorLine)
       ?? `HOOK_ERROR_${customCode ?? 'UNKNOWN'}`;
     const reason = anchorLine ? stripLog(anchorLine) : (hookLine ? stripLog(hookLine) : failLine ?? '');
     return { layer: 'hook', code, reason, message: MESSAGES[code] ?? 'Transfer Hook 이 거부했습니다.', ...base };
+  }
+  if (program === DIST) {
+    const code = (customCode !== null ? DIST_ERRORS[customCode] : undefined)
+      ?? anchorCode(anchorLine)
+      ?? `DISTRIBUTION_ERROR_${customCode ?? 'UNKNOWN'}`;
+    const reason = anchorLine ? stripLog(anchorLine) : failLine ?? '';
+    const message = code === 'UNAUTHORIZED' ? '종목 운영 권한자가 아닌 서명입니다. 분배 프로그램이 거부했습니다.' : MESSAGES[code];
+    return { layer: 'distribution', code, reason, message: message ?? '분배 프로그램이 거부했습니다.', ...base };
   }
   if (program === T22) {
     const code = (customCode !== null ? TOKEN_ERRORS[customCode] : undefined) ?? `TOKEN_2022_ERROR_${customCode ?? 'UNKNOWN'}`;

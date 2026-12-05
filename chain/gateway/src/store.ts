@@ -21,7 +21,7 @@ export type TxResult = {
 
 export type ChainError = {
   /** 누가 거부했나: token-2022(동결 · 잔고 등) / hook(BUSTAR Transfer Hook) / runtime / gateway / rpc */
-  layer: 'token-2022' | 'hook' | 'associated-token' | 'system' | 'runtime' | 'gateway' | 'rpc';
+  layer: 'token-2022' | 'hook' | 'distribution' | 'associated-token' | 'system' | 'runtime' | 'gateway' | 'rpc';
   code: string;
   /** 체인 로그 그대로(영문) */
   reason: string;
@@ -69,6 +69,19 @@ export type SecurityRec = {
   origin: 'gateway' | 't03-script';
   idempotencyKey: string | null;
   signatures: string[];
+};
+
+/** 게이트웨이가 연 분배 — 체인 기록(Distribution 계정)에 없는 보유자별 지급 서명을 함께 둔다. */
+export type DistributionStoreRec = {
+  address: string;
+  securityMint: string;
+  idempotencyKey: string;
+  createdAt: string;
+  funding: string;
+  /** 보유자 index → 그 보유자에게 지급한 트랜잭션 서명 */
+  paySignatures: Record<string, string>;
+  openSignature: string | null;
+  closeSignature: string | null;
 };
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -128,6 +141,19 @@ export class Store {
     const have = this.walletsOf(mint);
     const add = wallets.filter((w) => !have.includes(w));
     if (add.length > 0) writeAtomic(join(this.dir, `wallets-${mint}.json`), [...have, ...add]);
+  }
+
+  getDistribution(address: string): DistributionStoreRec | null {
+    const p = join(this.dir, 'distributions.json');
+    if (!existsSync(p)) return null;
+    return (JSON.parse(readFileSync(p, 'utf8')) as DistributionStoreRec[]).find((d) => d.address === address) ?? null;
+  }
+
+  addDistribution(rec: DistributionStoreRec) {
+    const p = join(this.dir, 'distributions.json');
+    const all = (existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as DistributionStoreRec[]) : []).filter((d) => d.address !== rec.address);
+    all.push(rec);
+    writeAtomic(p, all);
   }
 
   addSecurity(rec: SecurityRec) {

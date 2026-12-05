@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { cx } from "../../utils/cx";
+import { LinkBase } from "../Link/Link";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
@@ -111,7 +112,7 @@ export interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>
   external?: boolean;
 }
 
-/** 이동은 링크로 — 단추 모양의 <a>(예매처로 가기 · 다른 화면으로) */
+/** 이동은 링크로 — 단추 모양의 <a>(예매처로 가기 · 다른 화면으로). 안쪽 이동은 주입된 라우터 링크 */
 export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
   {
     variant = "secondary",
@@ -127,10 +128,10 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(functio
   ref,
 ) {
   return (
-    <a
+    <LinkBase
       ref={ref}
+      external={external}
       className={cx(buttonClass({ variant, size, block }), className)}
-      {...(external ? { target: "_blank", rel: "noreferrer noopener" } : {})}
       {...rest}
     >
       {iconStart && (
@@ -145,6 +146,6 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(functio
           {iconEnd}
         </span>
       )}
-    </a>
+    </LinkBase>
   );
 });

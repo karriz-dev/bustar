@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
 import { DdayBadge, type RecruitPhase, type Scene, SceneBadge } from "../Badge/Badge";
 import { EventCover } from "../EventCover/EventCover";
+import { LinkBase } from "../Link/Link";
 import { ProgressBar } from "../ProgressBar/ProgressBar";
 
 export interface EventCardFact {
@@ -22,7 +23,7 @@ export interface EventCardProps {
   progress?: { label: string; value: number; valueLabel?: string };
   /** 단추 줄(청약하기 · 예매하기) */
   actions?: ReactNode;
-  /** 제목을 종목 페이지 링크로 */
+  /** 제목을 종목 페이지 링크로(UIProvider 로 주입한 라우터 링크) */
   href?: string;
   className?: string;
 }
@@ -52,9 +53,9 @@ export function EventCard({
       <div className="flex flex-col gap-3 p-4">
         <h3 className="m-0 text-h3 font-bold text-fg">
           {href ? (
-            <a href={href} className="hover:underline">
+            <LinkBase href={href} className="hover:underline">
               {title}
-            </a>
+            </LinkBase>
           ) : (
             title
           )}

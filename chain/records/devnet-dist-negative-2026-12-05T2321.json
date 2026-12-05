@@ -1,0 +1,739 @@
+{
+  "task": "T12-distribution-negative",
+  "cluster": "devnet",
+  "recordedAt": "2026-12-05T23:21:14+09:00",
+  "securityMint": "G47YCotKRKowPiA3cNkKDHuinjHFUTgFugsKWhLsJwe8",
+  "payoutMint": "7qAUNPbvzPCCTasYsJbDqQeLmzrwQMug3iybYAMskJh6",
+  "steps": [
+    {
+      "id": "setup-mint",
+      "what": "시험 종목 mint(확장 없음, 동결 권한 = authority)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "setup-mint",
+        "ok": true,
+        "signature": "5zq196kLYpfn52fy6TVGbPWF2kRk8YzDJzSHKFpH5eQQyth8uizCxahYSo6mXobGLmRW7cmjx7vWrxtFktTL7nAF",
+        "explorerUrl": "https://explorer.solana.com/tx/5zq196kLYpfn52fy6TVGbPWF2kRk8YzDJzSHKFpH5eQQyth8uizCxahYSo6mXobGLmRW7cmjx7vWrxtFktTL7nAF?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771414,
+        "error": null,
+        "logs": [
+          "Program 11111111111111111111111111111111 invoke [1]",
+          "Program 11111111111111111111111111111111 success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+          "Program log: Instruction: InitializeMint2",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1259 of 202850 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+        ],
+        "at": "2026-12-05T23:20:18+09:00"
+      }
+    },
+    {
+      "id": "setup-holders",
+      "what": "issuer 70 · investor-a 30 발행 + vKRW 5,000 → treasury",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "setup-holders",
+        "ok": true,
+        "signature": "5tgA6QjNAF2oqECGAJXE5fgXnwuRseZkvghDqum2BkobZavtFCcqZzfj6vhvq15iKDhUUoXsipXHVVodmJgsNDnc",
+        "explorerUrl": "https://explorer.solana.com/tx/5tgA6QjNAF2oqECGAJXE5fgXnwuRseZkvghDqum2BkobZavtFCcqZzfj6vhvq15iKDhUUoXsipXHVVodmJgsNDnc?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771426,
+        "error": null,
+        "logs": [
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+          "Program log: CreateIdempotent",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: GetAccountDataSize",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 845 of 1390161 compute units",
+          "Program return: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb qgAAAAAAAAA=",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program log: Initialize the associated token account",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeImmutableOwner",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 734 of 1384494 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1566 of 1381425 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20445 of 1400000 compute units",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+          "Program log: CreateIdempotent",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: GetAccountDataSize",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 845 of 1369716 compute units",
+          "Program return: TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb qgAAAAAAAAA=",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program log: Initialize the associated token account",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeImmutableOwner",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 734 of 1364049 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1566 of 1360980 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 20445 of 1379555 compute units",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+          "Program log: Instruction: MintToChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1295 of 1359110 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+          "Program log: Instruction: MintToChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1295 of 1357815 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+          "Program log: CreateIdempotent",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 5955 of 1356520 compute units",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+          "Program log: Instruction: MintToChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2132 of 1350565 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+          "Program log: CreateIdempotent",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 4455 of 1348433 compute units",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL invoke [1]",
+          "Program log: CreateIdempotent",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL consumed 4455 of 1343978 compute units",
+          "Program ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL success"
+        ],
+        "at": "2026-12-05T23:20:21+09:00"
+      }
+    },
+    {
+      "id": "open-unauthorized",
+      "what": "investor-x 가 분배를 열려 함(종목 동결 권한자 아님)",
+      "expect": "Unauthorized",
+      "matched": true,
+      "tx": {
+        "label": "open-unauthorized",
+        "ok": false,
+        "signature": "4awWhVJcjftLSiKxbKnFaUuPEsjSFcNwEK3vJknHkyMbVSpEtvY7H47MxRoutuFvjAqh1BXB1mTxxpJ2xMNH6esP",
+        "explorerUrl": "https://explorer.solana.com/tx/4awWhVJcjftLSiKxbKnFaUuPEsjSFcNwEK3vJknHkyMbVSpEtvY7H47MxRoutuFvjAqh1BXB1mTxxpJ2xMNH6esP?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771439,
+        "error": {
+          "code": "Unauthorized",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:57. Error Code: Unauthorized. Error Number: 6000. Error Message: BUSTAR: signer is not the security's operating authority.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6000
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: OpenDistribution",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 3064 of 185203 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:57. Error Code: Unauthorized. Error Number: 6000. Error Message: BUSTAR: signer is not the security's operating authority.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 21943 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x1770"
+        ],
+        "at": "2026-12-05T23:20:25+09:00"
+      }
+    },
+    {
+      "id": "snapshot-duplicate",
+      "what": "스냅샷에 issuer 계정을 두 번",
+      "expect": "DuplicateHolder",
+      "matched": true,
+      "tx": {
+        "label": "snapshot-duplicate",
+        "ok": false,
+        "signature": "seq3wNP19tiAFgHcyondCu4rz2Jm5mgJBuyBMjEg2yreDM79W5L9iDzo3zk753w6LVafKXBBmnCscsCnkpzQKSK",
+        "explorerUrl": "https://explorer.solana.com/tx/seq3wNP19tiAFgHcyondCu4rz2Jm5mgJBuyBMjEg2yreDM79W5L9iDzo3zk753w6LVafKXBBmnCscsCnkpzQKSK?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771453,
+        "error": {
+          "code": "DuplicateHolder",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:131. Error Code: DuplicateHolder. Error Number: 6007. Error Message: BUSTAR: holder account already recorded.",
+          "raw": {
+            "InstructionError": [
+              1,
+              {
+                "Custom": 6007
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: OpenDistribution",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 3064 of 376203 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 369537 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_OPEN distribution=8BoLJpkjwneGSem4BPLGLoxVmBzPuu9W3kyb2d4v8aH7 security=G47YCotKRKowPiA3cNkKDHuinjHFUTgFugsKWhLsJwe8 total=100 supply=100 max_holders=2",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 48991 of 400000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Snapshot",
+          "Program log: BUSTAR_DIST_SNAPSHOT wallet=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 balance=70",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:131. Error Code: DuplicateHolder. Error Number: 6007. Error Message: BUSTAR: holder account already recorded.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 12326 of 351009 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x1777"
+        ],
+        "at": "2026-12-05T23:20:28+09:00"
+      }
+    },
+    {
+      "id": "open-partial",
+      "what": "열기 + issuer 만 스냅샷(70/100 — 봉인 안 됨)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "open-partial",
+        "ok": true,
+        "signature": "4MtDKhaiR2otahHcYJBaJPhseviCrH5avNPiMtxbkorjpYUKWgUn2cM7z83c5KmseuW8LeCa7PsTeYzTfcFpvr2z",
+        "explorerUrl": "https://explorer.solana.com/tx/4MtDKhaiR2otahHcYJBaJPhseviCrH5avNPiMtxbkorjpYUKWgUn2cM7z83c5KmseuW8LeCa7PsTeYzTfcFpvr2z?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771466,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: OpenDistribution",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 3064 of 379203 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 372537 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_OPEN distribution=9i6jFAz6nDuHciND26xEPDgWMHu1c9SiBELAtqQ7u4VB security=G47YCotKRKowPiA3cNkKDHuinjHFUTgFugsKWhLsJwe8 total=1000 supply=100 max_holders=2",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 46000 of 400000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Snapshot",
+          "Program log: BUSTAR_DIST_SNAPSHOT wallet=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 balance=70",
+          "Program log: BUSTAR_DIST_SNAPSHOT_PARTIAL recorded=70 supply=100",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 12088 of 354000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:20:31+09:00"
+      }
+    },
+    {
+      "id": "pay-before-seal",
+      "what": "봉인 전 지급",
+      "expect": "NotSealed",
+      "matched": true,
+      "tx": {
+        "label": "pay-before-seal",
+        "ok": false,
+        "signature": "MY6VyiMdma3zgSXGQpcoUYVCA7sTpQUA2AXbfKCkPvsssAMrMEeMhuLQEfGEP3MUtn4ncUezSTJshfa25kKdeMm",
+        "explorerUrl": "https://explorer.solana.com/tx/MY6VyiMdma3zgSXGQpcoUYVCA7sTpQUA2AXbfKCkPvsssAMrMEeMhuLQEfGEP3MUtn4ncUezSTJshfa25kKdeMm?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771479,
+        "error": {
+          "code": "NotSealed",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:194. Error Code: NotSealed. Error Number: 6005. Error Message: BUSTAR: distribution snapshot is not sealed.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6005
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Pay",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:194. Error Code: NotSealed. Error Number: 6005. Error Message: BUSTAR: distribution snapshot is not sealed.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 8970 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x1775"
+        ],
+        "at": "2026-12-05T23:20:34+09:00"
+      }
+    },
+    {
+      "id": "cancel-refund",
+      "what": "지급 0건 상태에서 닫기 = 취소(1,000 전액 환급)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "cancel-refund",
+        "ok": true,
+        "signature": "22JGSJNnpDYyZfsaRmPBSiWCtorqJTtXviD5uRnQa4YcGVBH874iKLetHMeNQHEo8FNyaE6AvrvLro74sDMDXxng",
+        "explorerUrl": "https://explorer.solana.com/tx/22JGSJNnpDYyZfsaRmPBSiWCtorqJTtXviD5uRnQa4YcGVBH874iKLetHMeNQHEo8FNyaE6AvrvLro74sDMDXxng?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771492,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: CloseDistribution",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 191303 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: CloseAccount",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1371 of 186746 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_CLOSED status=cancelled paid=0 dust=0 refunded=1000",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 17504 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:20:37+09:00"
+      }
+    },
+    {
+      "id": "cancel-state",
+      "what": "취소 기록: status cancelled · refunded 1000",
+      "expect": "state",
+      "matched": true,
+      "tx": {
+        "label": "read",
+        "ok": true,
+        "signature": null,
+        "explorerUrl": null,
+        "commitment": null,
+        "slot": null,
+        "error": null,
+        "logs": [],
+        "at": "2026-12-05T23:20:37+09:00"
+      }
+    },
+    {
+      "id": "open-sealed",
+      "what": "열기 + 스냅샷(issuer · investor-a = 100/100 → 봉인, 700 · 300 · 단수 1)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "open-sealed",
+        "ok": true,
+        "signature": "39AcfH8Lq1bLNT6ww72RQXLmwJCMAXbyaLsfENabBg5LwNAbdL96ApkwH9sHxiR4Yq3SsUTqZeUMAV4gfyQtsfQP",
+        "explorerUrl": "https://explorer.solana.com/tx/39AcfH8Lq1bLNT6ww72RQXLmwJCMAXbyaLsfENabBg5LwNAbdL96ApkwH9sHxiR4Yq3SsUTqZeUMAV4gfyQtsfQP?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771505,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: OpenDistribution",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 3064 of 385203 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 378537 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_OPEN distribution=2eAqvZbVkYZ2fSiK7GzsjE1U6FwVQDdkMRaS4dSzmkby security=G47YCotKRKowPiA3cNkKDHuinjHFUTgFugsKWhLsJwe8 total=1001 supply=100 max_holders=2",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 40000 of 400000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Snapshot",
+          "Program log: BUSTAR_DIST_SNAPSHOT wallet=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 balance=70",
+          "Program log: BUSTAR_DIST_SNAPSHOT wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN balance=30",
+          "Program log: BUSTAR_DIST_SEALED holders=2 supply=100 total=1001 allocated=1000 dust=1",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 21098 of 360000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:20:40+09:00"
+      }
+    },
+    {
+      "id": "snapshot-after-seal",
+      "what": "봉인 뒤 스냅샷 다시",
+      "expect": "NotOpen",
+      "matched": true,
+      "tx": {
+        "label": "snapshot-after-seal",
+        "ok": false,
+        "signature": "5DyU2yEjfGvqLGSRPYtCKjj4Jto8Aor4wfEHsntxrfRgQF6BQaZSzVhqSaNE1tBnHKM1qkQTEeRcx93B6bfyKnxk",
+        "explorerUrl": "https://explorer.solana.com/tx/5DyU2yEjfGvqLGSRPYtCKjj4Jto8Aor4wfEHsntxrfRgQF6BQaZSzVhqSaNE1tBnHKM1qkQTEeRcx93B6bfyKnxk?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771518,
+        "error": {
+          "code": "NotOpen",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:116. Error Code: NotOpen. Error Number: 6004. Error Message: BUSTAR: distribution is not open for snapshot.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6004
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Snapshot",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:116. Error Code: NotOpen. Error Number: 6004. Error Message: BUSTAR: distribution is not open for snapshot.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 4958 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x1774"
+        ],
+        "at": "2026-12-05T23:20:43+09:00"
+      }
+    },
+    {
+      "id": "pay-wrong-recipient",
+      "what": "issuer 몫을 investor-a 계정으로",
+      "expect": "WrongRecipient",
+      "matched": true,
+      "tx": {
+        "label": "pay-wrong-recipient",
+        "ok": false,
+        "signature": "3Qr6EzCe4aeZxuPGumonF4VkHzD9ftSkssBHSQrYzFVbRiKexWVsZ1JMSrWoWA7bweXM2bXaW4GonSwruG2ozyEE",
+        "explorerUrl": "https://explorer.solana.com/tx/3Qr6EzCe4aeZxuPGumonF4VkHzD9ftSkssBHSQrYzFVbRiKexWVsZ1JMSrWoWA7bweXM2bXaW4GonSwruG2ozyEE?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771532,
+        "error": {
+          "code": "WrongRecipient",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:199. Error Code: WrongRecipient. Error Number: 6012. Error Message: BUSTAR: recipient token account is not owned by the snapshot wallet.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6012
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Pay",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:199. Error Code: WrongRecipient. Error Number: 6012. Error Message: BUSTAR: recipient token account is not owned by the snapshot wallet.",
+          "Program log: Left:",
+          "Program log: 6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN",
+          "Program log: Right:",
+          "Program log: Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 9620 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x177c"
+        ],
+        "at": "2026-12-05T23:20:46+09:00"
+      }
+    },
+    {
+      "id": "pay-0",
+      "what": "issuer 에게 700",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "pay-0",
+        "ok": true,
+        "signature": "2LgxskmLKDEnRcgiKnHDAyw3YQFHHVUbAdqS84RXjkrKcCEuPeU9h9VWnZLvUQy9HTcJ3Qav5jrUoC2GYokTeiuo",
+        "explorerUrl": "https://explorer.solana.com/tx/2LgxskmLKDEnRcgiKnHDAyw3YQFHHVUbAdqS84RXjkrKcCEuPeU9h9VWnZLvUQy9HTcJ3Qav5jrUoC2GYokTeiuo?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771543,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Pay",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 191209 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_PAY index=0 wallet=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 balance=70 amount=700 paid=1/2",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 21294 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:20:49+09:00"
+      }
+    },
+    {
+      "id": "pay-0-again",
+      "what": "issuer 에게 다시",
+      "expect": "AlreadyPaid",
+      "matched": true,
+      "tx": {
+        "label": "pay-0-again",
+        "ok": false,
+        "signature": "2MFzzWETmWCgKtj55w2PEqqkm24dhgRytSnp31BUNqjBh48TFLwrMDg5LQMrex14k69ES7XEqCqK9SfNHe56LwQu",
+        "explorerUrl": "https://explorer.solana.com/tx/2MFzzWETmWCgKtj55w2PEqqkm24dhgRytSnp31BUNqjBh48TFLwrMDg5LQMrex14k69ES7XEqCqK9SfNHe56LwQu?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771556,
+        "error": {
+          "code": "AlreadyPaid",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:198. Error Code: AlreadyPaid. Error Number: 6011. Error Message: BUSTAR: holder already paid.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6011
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Pay",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:198. Error Code: AlreadyPaid. Error Number: 6011. Error Message: BUSTAR: holder already paid.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 9103 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x177b"
+        ],
+        "at": "2026-12-05T23:20:53+09:00"
+      }
+    },
+    {
+      "id": "close-early",
+      "what": "다 주기 전 닫기",
+      "expect": "CannotClose",
+      "matched": true,
+      "tx": {
+        "label": "close-early",
+        "ok": false,
+        "signature": "4AVFq57BLw7L7kuiPRgRxnEJuJtxq6wJfHzbpVtsf1uyrhsJzj9tjAr2vMAPNK5QNoZyCb7RvCKXpdShWrQZv2sf",
+        "explorerUrl": "https://explorer.solana.com/tx/4AVFq57BLw7L7kuiPRgRxnEJuJtxq6wJfHzbpVtsf1uyrhsJzj9tjAr2vMAPNK5QNoZyCb7RvCKXpdShWrQZv2sf?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771568,
+        "error": {
+          "code": "CannotClose",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:255. Error Code: CannotClose. Error Number: 6013. Error Message: BUSTAR: distribution cannot be closed until every holder is paid.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6013
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: CloseDistribution",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:255. Error Code: CannotClose. Error Number: 6013. Error Message: BUSTAR: distribution cannot be closed until every holder is paid.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 9152 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x177d"
+        ],
+        "at": "2026-12-05T23:20:56+09:00"
+      }
+    },
+    {
+      "id": "pay-1",
+      "what": "investor-a 에게 300",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "pay-1",
+        "ok": true,
+        "signature": "456nxye8YZrAPviRwXXXaH2kFYtqP4CFDwawcvJZQcrgCd1cNg113bJG9vF51qesxkzrNKkZPV5T6ahdiY6S7TGX",
+        "explorerUrl": "https://explorer.solana.com/tx/456nxye8YZrAPviRwXXXaH2kFYtqP4CFDwawcvJZQcrgCd1cNg113bJG9vF51qesxkzrNKkZPV5T6ahdiY6S7TGX?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771581,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Pay",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 191209 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_PAY index=1 wallet=6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN balance=30 amount=300 paid=2/2",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 21295 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:20:59+09:00"
+      }
+    },
+    {
+      "id": "close",
+      "what": "닫기(단수 1 환급)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "close",
+        "ok": true,
+        "signature": "kgUmrQwqpnoKwr5VoS3dPYCyCisnaa5K8y66AJwQGvkxqDp1TURzDMG8mCWArh3bFgAprervHpmZKWuEPBvc3pQ",
+        "explorerUrl": "https://explorer.solana.com/tx/kgUmrQwqpnoKwr5VoS3dPYCyCisnaa5K8y66AJwQGvkxqDp1TURzDMG8mCWArh3bFgAprervHpmZKWuEPBvc3pQ?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771594,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: CloseDistribution",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 191179 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: CloseAccount",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1371 of 186622 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_CLOSED status=closed paid=1000 dust=1 refunded=1",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 17840 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:21:02+09:00"
+      }
+    },
+    {
+      "id": "closed-state",
+      "what": "기록: 700 · 300, 지급 1,000, 단수 1 환급",
+      "expect": "state",
+      "matched": true,
+      "tx": {
+        "label": "read",
+        "ok": true,
+        "signature": null,
+        "explorerUrl": null,
+        "commitment": null,
+        "slot": null,
+        "error": null,
+        "logs": [],
+        "at": "2026-12-05T23:21:02+09:00"
+      }
+    },
+    {
+      "id": "open-empty",
+      "what": "열기(스냅샷 없음, 공급 100 기록)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "open-empty",
+        "ok": true,
+        "signature": "33y7XpJzMbBPeniGB1s9QQx1nSwEaqtFvGMMa2gccvML4FDdqNV7wVWaMhK5mhpPXxXTphiUgaaPJuMwDaSRG4St",
+        "explorerUrl": "https://explorer.solana.com/tx/33y7XpJzMbBPeniGB1s9QQx1nSwEaqtFvGMMa2gccvML4FDdqNV7wVWaMhK5mhpPXxXTphiUgaaPJuMwDaSRG4St?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771608,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: OpenDistribution",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program 11111111111111111111111111111111 invoke [2]",
+          "Program 11111111111111111111111111111111 success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: InitializeAccount3",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 3064 of 182203 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 175537 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_OPEN distribution=8LkH2xBzRUBJmd1gAvap24sCLd7AW66AWzR8TpShfaZn security=G47YCotKRKowPiA3cNkKDHuinjHFUTgFugsKWhLsJwe8 total=100 supply=100 max_holders=2",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 42991 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:21:05+09:00"
+      }
+    },
+    {
+      "id": "mint-more",
+      "what": "issuer 에게 1주 더 발행(공급 101)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "mint-more",
+        "ok": true,
+        "signature": "4HoziFdgmHwcyH1iZhFx2YtAmguwGqQfgKmUTRSyrHY1TnquxkKNNDkxdscJG1Rd7HqhGQzaTDy8D4WB2T9YYE7K",
+        "explorerUrl": "https://explorer.solana.com/tx/4HoziFdgmHwcyH1iZhFx2YtAmguwGqQfgKmUTRSyrHY1TnquxkKNNDkxdscJG1Rd7HqhGQzaTDy8D4WB2T9YYE7K?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771620,
+        "error": null,
+        "logs": [
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [1]",
+          "Program log: Instruction: MintToChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1295 of 200000 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success"
+        ],
+        "at": "2026-12-05T23:21:08+09:00"
+      }
+    },
+    {
+      "id": "snapshot-exceeds",
+      "what": "스냅샷 issuer 71 + investor-a 30 = 101 > 100",
+      "expect": "SnapshotExceedsSupply",
+      "matched": true,
+      "tx": {
+        "label": "snapshot-exceeds",
+        "ok": false,
+        "signature": "3DKiNp43WbkAqDqzYEYbJ5MGpzsQSwZX1pJdTFKSJgA6XNXGy6XMk7qet1Q9Jrn7quY1JmFi82mPa1ybcptHXjZM",
+        "explorerUrl": "https://explorer.solana.com/tx/3DKiNp43WbkAqDqzYEYbJ5MGpzsQSwZX1pJdTFKSJgA6XNXGy6XMk7qet1Q9Jrn7quY1JmFi82mPa1ybcptHXjZM?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771633,
+        "error": {
+          "code": "SnapshotExceedsSupply",
+          "reason": "AnchorError thrown in programs/bustar_distribution/src/lib.rs:143. Error Code: SnapshotExceedsSupply. Error Number: 6008. Error Message: BUSTAR: recorded balances exceed the security supply.",
+          "raw": {
+            "InstructionError": [
+              0,
+              {
+                "Custom": 6008
+              }
+            ]
+          }
+        },
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: Snapshot",
+          "Program log: BUSTAR_DIST_SNAPSHOT wallet=Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9 balance=71",
+          "Program log: AnchorError thrown in programs/bustar_distribution/src/lib.rs:143. Error Code: SnapshotExceedsSupply. Error Number: 6008. Error Message: BUSTAR: recorded balances exceed the security supply.",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 12548 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH failed: custom program error: 0x1778"
+        ],
+        "at": "2026-12-05T23:21:11+09:00"
+      }
+    },
+    {
+      "id": "cancel-2",
+      "what": "취소(환급)",
+      "expect": "ok",
+      "matched": true,
+      "tx": {
+        "label": "cancel-2",
+        "ok": true,
+        "signature": "ZLxc3NzSyp5eDxPjbm1zznXPgtq7dEg3ednGHi4cRqfaZjdCuVhnLv1AGHgusQcz1EbULi1dDAfo46KrqbbjVp5",
+        "explorerUrl": "https://explorer.solana.com/tx/ZLxc3NzSyp5eDxPjbm1zznXPgtq7dEg3ednGHi4cRqfaZjdCuVhnLv1AGHgusQcz1EbULi1dDAfo46KrqbbjVp5?cluster=devnet",
+        "commitment": "confirmed",
+        "slot": 529771647,
+        "error": null,
+        "logs": [
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH invoke [1]",
+          "Program log: Instruction: CloseDistribution",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: TransferChecked",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 2857 of 191470 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb invoke [2]",
+          "Program log: Instruction: CloseAccount",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb consumed 1371 of 186913 compute units",
+          "Program TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb success",
+          "Program log: BUSTAR_DIST_CLOSED status=cancelled paid=0 dust=0 refunded=100",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH consumed 17114 of 200000 compute units",
+          "Program FHB8U6LFR2f4miNNZjTEveiWXpsQyY9vh4dZs9TUc1fH success"
+        ],
+        "at": "2026-12-05T23:21:14+09:00"
+      }
+    }
+  ]
+}

@@ -82,3 +82,23 @@ func (s *Store) RevokeSession(ctx context.Context, sessionID string) error {
 	return db.Model(&Session{}).Where("id = ? AND revoked_at IS NULL", sessionID).
 		Update("revoked_at", time.Now().UTC()).Error
 }
+
+// FindUserByWallet 은 지갑 이름(wallet_label — chain-api.md §1.1)으로 계정을 찾는다(없으면 ErrNotFound).
+func (s *Store) FindUserByWallet(ctx context.Context, label string) (*User, error) {
+	if label == "" {
+		return nil, ErrNotFound
+	}
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var u User
+	if err := db.Where("wallet_label = ?", label).Order("id").Take(&u).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, ErrNotFound
+		}
+		return nil, err
+	}
+	return &u, nil
+}

@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { cx } from "../../utils/cx";
 import { shortenAddress } from "../../utils/format";
 import { Badge, type BadgeTone, FlagBadge } from "../Badge/Badge";
+import { ChainRejection, type ChainRejectionProps } from "../ChainRejection/ChainRejection";
 
 /* ---------- 복사 단추 ---------- */
 
@@ -145,6 +146,12 @@ export const txStatus: Record<TxStatus, { label: string; tone: BadgeTone; Icon: 
   substituted: { label: "대체 기록", tone: "warning", Icon: History },
 };
 
+/** 게이트웨이 source — live: 방금 실행 · replay: 미리 실행해 남긴 기록(사전 실행) */
+export type TxSource = "live" | "replay";
+
+/** replay 안내 줄 기본 글(게이트웨이 notice 와 같은 뜻) */
+export const REPLAY_NOTICE = "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다.";
+
 export interface TxSignatureProps {
   /** 무엇을 했는지(예: 인가 지갑 전송, 비인가 지갑 전송, 분배, 소각) */
   label: ReactNode;
@@ -154,14 +161,25 @@ export interface TxSignatureProps {
   network?: string;
   /** 실패 사유 · 대체 사유. 실패는 꼭 적는다 */
   reason?: ReactNode;
-  /** 예: 2026.12.15 14:03 */
+  /** 예: 2026.12.15 14:03 — replay 면 체인에 남은 기록 시각(recordedAt) */
   time?: string;
+  /**
+   * 체인 거부(게이트웨이 error) — 실패 칸 안에 두 겹 표시(ChainRejection)를 그린다.
+   * reason 을 같이 주면 그 글이 설명을 바꾼다
+   */
+  rejection?: Omit<ChainRejectionProps, "className" | "detail">;
+  /** 게이트웨이 source. replay 면 상태는 그대로 두고 "사전 실행" 배지 + 안내 줄 + "기록" 시각 */
+  source?: TxSource;
+  /** replay 안내 줄을 바꿀 때(기본 REPLAY_NOTICE). 지울 수는 없다 */
+  replayNotice?: ReactNode;
   className?: string;
 }
 
 /**
  * 체인 서명 칸. 성공 · 실패 · 처리 중 · 대체 기록(사전 실행)을 색 + 아이콘 + 글자로.
  * 실패도 서명과 탐색기 링크를 보인다 — Transfer Hook 거부가 데모의 중심이다.
+ * 체인 거부는 rejection 으로 두 겹(Token-2022 · Transfer Hook)을 나눠 보이고,
+ * source="replay" 는 결과를 바꾸지 않고 "사전 실행" 배지 · 안내 줄을 더한다(design.md 10).
  */
 export function TxSignature({
   label,
@@ -171,30 +189,32 @@ export function TxSignature({
   network = "devnet",
   reason,
   time,
+  rejection,
+  source = "live",
+  replayNotice,
   className,
 }: TxSignatureProps) {
   const s = txStatus[status];
+  const replay = source === "replay";
+  const preExecuted = replay || status === "substituted";
   const defaultReason =
-    status === "substituted"
+    status === "substituted" && !replay
       ? "라이브 실행 대신 미리 실행해 둔 트랜잭션을 보여 줍니다."
       : undefined;
   const why = reason ?? defaultReason;
+  const showRejection = rejection !== undefined && status === "failed";
   return (
     <div
       className={cx(
         "flex flex-col gap-2 rounded-md border bg-surface-2 p-3.5",
-        status === "failed"
-          ? "border-danger"
-          : status === "substituted"
-            ? "border-warning"
-            : "border-line",
+        status === "failed" ? "border-danger" : preExecuted ? "border-warning" : "border-line",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <span className="text-sm font-semibold text-fg">{label}</span>
         <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-          {status === "substituted" && <FlagBadge kind="pre-executed" />}
+          {preExecuted && <FlagBadge kind="pre-executed" />}
           <Badge
             tone={s.tone}
             size="md"
@@ -219,7 +239,20 @@ export function TxSignature({
           <p className="m-0 text-xs text-fg-muted">체인 응답을 기다리는 중입니다.</p>
         )
       )}
-      {why && (
+      {replay && (
+        <p className="m-0 flex items-start gap-1.5 text-xs text-warning">
+          <History aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <span>{replayNotice ?? REPLAY_NOTICE}</span>
+        </p>
+      )}
+      {showRejection && rejection && (
+        <ChainRejection
+          {...rejection}
+          {...(reason !== undefined ? { detail: reason } : {})}
+          className="border-t border-line pt-2"
+        />
+      )}
+      {why && !showRejection && (
         <p
           className={cx(
             "m-0 flex items-start gap-1.5 text-xs",
@@ -236,7 +269,11 @@ export function TxSignature({
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <NetworkTag network={network} />
-        {time && <span className="text-2xs tabular-nums text-fg-muted">{time}</span>}
+        {time && (
+          <span className="text-2xs tabular-nums text-fg-muted">
+            {replay ? `기록 ${time}` : time}
+          </span>
+        )}
       </div>
     </div>
   );

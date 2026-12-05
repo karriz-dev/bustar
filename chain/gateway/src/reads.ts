@@ -2,10 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { type Connection, LAMPORTS_PER_SOL, PublicKey } from '@solana/web3.js';
 import { CLUSTER, explorerAddress, explorerTx } from '../../scripts/lib/env.ts';
+import { DIST_PROGRAM_ID, type DistributionClient, distProgramDataPda } from '../../scripts/lib/distribution.ts';
 import { HOOK_PROGRAM_ID, type HookClient, configPda, programDataPda } from '../../scripts/lib/hook.ts';
+import { configuredPayoutMint } from '../../scripts/lib/payout.ts';
 import { ata } from '../../scripts/lib/security.ts';
 import { classifyFailure, readMint, readTokenAccounts, readWhitelist } from './chain.ts';
 import { VERSION, type Wallets, rpcLabel } from './config.ts';
+import { distributionView } from './settle.ts';
 import { GatewayError } from './runner.ts';
 import type { SecurityRec, Store } from './store.ts';
 
@@ -25,7 +28,10 @@ export async function status(conn: Connection, hook: HookClient, wallets: Wallet
   const t0 = Date.now();
   genesisCache ??= await conn.getGenesisHash();
   const labels = [...wallets.byLabel.keys()];
-  const keys = [...labels.map((l) => wallets.byLabel.get(l)!.publicKey), HOOK_PROGRAM_ID, configPda(), programDataPda()];
+  const payoutCfg = configuredPayoutMint(CLUSTER);
+  const treasuryKp = wallets.byLabel.get('treasury');
+  const keys = [...labels.map((l) => wallets.byLabel.get(l)!.publicKey), HOOK_PROGRAM_ID, configPda(), programDataPda(),
+    DIST_PROGRAM_ID, distProgramDataPda()];
   const [slot, infos] = await Promise.all([conn.getSlot('confirmed'), conn.getMultipleAccountsInfo(keys, 'confirmed')]);
   const latencyMs = Date.now() - t0;
   const prog = infos[labels.length];
@@ -34,8 +40,25 @@ export async function status(conn: Connection, hook: HookClient, wallets: Wallet
   let configAuthority: string | null = null;
   if (cfg) configAuthority = (hook.program.coder.accounts.decode('config', cfg.data) as { authority: PublicKey }).authority.toBase58();
   // ProgramData: [4 바이트 enum][8 바이트 slot][1 바이트 Option][32 바이트 업그레이드 권한]
-  let upgradeAuthority: string | null = null;
-  if (pd && pd.data.length >= 45 && pd.data[12] === 1) upgradeAuthority = new PublicKey(pd.data.subarray(13, 45)).toBase58();
+  const upgradeAuthorityOf = (acc: typeof pd) =>
+    acc && acc.data.length >= 45 && acc.data[12] === 1 ? new PublicKey(acc.data.subarray(13, 45)).toBase58() : null;
+  const upgradeAuthority = upgradeAuthorityOf(pd);
+  const distProg = infos[labels.length + 3];
+  const distPd = infos[labels.length + 4];
+  let payoutToken: Record<string, unknown> | null = null;
+  if (payoutCfg) {
+    const [m, t] = await Promise.all([
+      conn.getParsedAccountInfo(payoutCfg.mint, 'confirmed'),
+      treasuryKp ? readTokenAccounts(conn, [ata(payoutCfg.mint, treasuryKp.publicKey)]) : Promise.resolve(null),
+    ]);
+    const parsed = m.value?.data && 'parsed' in m.value.data ? m.value.data.parsed.info as { supply: string; decimals: number; extensions?: { extension: string; state: { name?: string; symbol?: string } }[] } : null;
+    const meta = parsed?.extensions?.find((e) => e.extension === 'tokenMetadata')?.state;
+    payoutToken = {
+      mint: payoutCfg.mint.toBase58(), exists: !!parsed, symbol: meta?.symbol ?? null, name: meta?.name ?? null,
+      decimals: parsed?.decimals ?? null, supply: parsed?.supply ?? null, virtual: true, explorerUrl: explorerAddress(payoutCfg.mint),
+      treasury: treasuryKp && t ? { label: 'treasury', wallet: treasuryKp.publicKey.toBase58(), tokenAccount: t.views[0].tokenAccount, balance: t.views[0].balance } : null,
+    };
+  }
 
   const body = {
     ok: true,
@@ -50,7 +73,14 @@ export async function status(conn: Connection, hook: HookClient, wallets: Wallet
       configAuthority,
       explorerUrl: explorerAddress(HOOK_PROGRAM_ID),
     },
-    distributionProgram: { programId: null, deployed: false, note: 'T12' },
+    distributionProgram: {
+      programId: DIST_PROGRAM_ID.toBase58(),
+      deployed: !!distProg?.executable,
+      upgradeAuthority: upgradeAuthorityOf(distPd),
+      explorerUrl: explorerAddress(DIST_PROGRAM_ID),
+      note: null,
+    },
+    payoutToken,
     wallets: labels.map((label, i) => ({
       label,
       publicKey: wallets.byLabel.get(label)!.publicKey.toBase58(),
@@ -220,5 +250,32 @@ export function replay(scene: string) {
     recordedAt: s.recordedAt,
     verified: s.verified,
     notice: '미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다.',
+  };
+}
+
+/** GET /v1/distributions/{address} — 체인의 분배 기록(Distribution 계정) + 게이트웨이가 남긴 보유자별 지급 서명. */
+export async function distribution(conn: Connection, dist: DistributionClient, wallets: Wallets, store: Store, v: string) {
+  let address: PublicKey;
+  try { address = new PublicKey(v); } catch {
+    throw new GatewayError(400, 'INVALID_REQUEST', '분배 주소가 올바르지 않음', { field: 'distribution' });
+  }
+  const rec = await dist.fetch(address);
+  if (!rec) throw new GatewayError(404, 'DISTRIBUTION_NOT_FOUND', `분배 기록이 없음: ${v}`, { distribution: v });
+  const mine = store.getDistribution(rec.address);
+  return {
+    ok: true,
+    distribution: {
+      address: rec.address,
+      explorerUrl: explorerAddress(address),
+      programId: DIST_PROGRAM_ID.toBase58(),
+      securityMint: rec.securityMint,
+      payoutMint: rec.payoutMint,
+      funding: mine?.funding ?? null,
+      idempotencyKey: mine?.idempotencyKey ?? null,
+      openSignature: mine?.openSignature ?? null,
+      closeSignature: mine?.closeSignature ?? null,
+      ...distributionView({ wallets }, rec, mine?.paySignatures ?? {}),
+    },
+    commitment: 'confirmed',
   };
 }

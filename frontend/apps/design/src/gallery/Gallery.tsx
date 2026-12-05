@@ -32,6 +32,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "c-table", label: "Table" },
       { id: "c-dialog", label: "Dialog · Sheet" },
       { id: "c-feedback", label: "빈 상태 · 불러오는 중" },
+      { id: "c-toast", label: "토스트 자리" },
     ],
   },
   {
@@ -40,6 +41,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     sub: [
       { id: "c-badge", label: "Badge" },
       { id: "c-stat", label: "StatTile" },
+      { id: "c-risk", label: "RiskSummary (D-24)" },
       { id: "c-progress", label: "ProgressBar" },
       { id: "c-slider", label: "Slider" },
       { id: "c-alert", label: "Alert · 고지" },
@@ -53,6 +55,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "c-checklist", label: "Checklist · Diff" },
       { id: "c-adreview", label: "광고 분류" },
       { id: "c-tx", label: "TxSignature" },
+      { id: "c-reject", label: "ChainRejection" },
       { id: "c-ops", label: "결재 · 대사" },
     ],
   },
@@ -60,6 +63,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     id: "c-frame",
     label: "틀",
     sub: [
+      { id: "c-link", label: "UIProvider · 링크" },
       { id: "c-header", label: "AppHeader" },
       { id: "c-bottomnav", label: "BottomNav" },
       { id: "c-sidebar", label: "Sidebar" },
@@ -104,7 +108,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-03
+            @bustar/ui 0.1.0 · design.md 2026-12-05
           </span>
           <button
             type="button"

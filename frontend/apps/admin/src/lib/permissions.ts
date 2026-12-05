@@ -39,3 +39,8 @@ export function statusRank(code: StatusCode | string | undefined): number {
 export function canResetDemo(role: Role | undefined): boolean {
   return role === "operator";
 }
+
+/** STAR Agent 를 부를 수 있는 쓰기(근거 문장 만들기 · 신고서 초안) — docs/api.md §6.1: 발행사 · 운영자만 */
+export function canCallAgent(role: Role | undefined): boolean {
+  return role === "issuer" || role === "operator";
+}

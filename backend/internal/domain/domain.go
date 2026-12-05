@@ -204,3 +204,20 @@ func CheckMakerChecker(makerID, checkerID string) error {
 	}
 	return nil
 }
+
+// InvestmentInfoDisclosed 는 공개 종목 페이지(로그인 없음)에 위험 숫자 · 수익률(손익분기 · 손실 시작 · 후순위 ·
+// 판매율별 수익률)을 싣는 상태인가(D-24, 2026-12-05 사용자): 승인(⑤) 뒤에만. 승인 전에는 "증권신고서와 함께 공시".
+func InvestmentInfoDisclosed(s Status) bool {
+	i := slices.Index(Statuses, s)
+	return i >= 0 && i >= slices.Index(Statuses, StatusApproved)
+}
+
+// ChainActive 는 종목 mint 가 있어 체인 작업(KYC 승인 · 철회 · 토큰 계정 · 전송)을 할 수 있는 상태인가.
+// 발행(mint)은 전이 표의 issue(승인 → 발행)로만 — 승인 전 mint 는 409(T11).
+func ChainActive(s Status) bool {
+	switch s {
+	case StatusIssued, StatusSubscription, StatusOperating, StatusSettled, StatusDistributed:
+		return true
+	}
+	return false
+}
