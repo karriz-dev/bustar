@@ -8,11 +8,14 @@ import {
   ProgressBar,
   RiskSummary,
   SceneBadge,
+  SellThroughChart,
   Slider,
   StatTile,
+  ZoneBadge,
 } from "@bustar/ui";
 import { AlertOctagon, AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { useState } from "react";
+import { salesSeries } from "../data/wave27";
 import { Demo, Label, Row, Section } from "./Demo";
 
 const markers = [
@@ -41,7 +44,10 @@ export function ComponentsDisplay() {
 <SceneBadge scene="festival" place="광안리" />
 <DdayBadge phase="open" daysLeft={12} />
 <FlagBadge kind="virtual" />  <FlagBadge kind="mock" />  <FlagBadge kind="ai-draft" />
-<FlagBadge kind="cached" />   <FlagBadge kind="pre-executed" />`}
+<FlagBadge kind="cached" />   <FlagBadge kind="fallback" />  <FlagBadge kind="pre-executed" />
+
+// STAR Agent agent.source → live: ai-draft · cache: ai-draft + cached · fallback: fallback 하나
+<FlagBadge kind="fallback" label="규칙 문장" />`}
       >
         <div className="flex flex-col gap-4">
           <div>
@@ -83,7 +89,22 @@ export function ComponentsDisplay() {
               <FlagBadge kind="mock" label="DART 제출 · 모의 연동" />
               <FlagBadge kind="ai-draft" />
               <FlagBadge kind="cached" />
+              <FlagBadge kind="fallback" />
               <FlagBadge kind="pre-executed" />
+            </Row>
+            <Label>STAR Agent 출처(agent.source) — live · cache · fallback</Label>
+            <Row>
+              <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                <FlagBadge kind="ai-draft" /> live
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                <FlagBadge kind="ai-draft" />
+                <FlagBadge kind="cached" /> cache
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+                <FlagBadge kind="fallback" label="대체 응답 · 규칙 문장" /> fallback — 규칙 기반
+                대체 응답 — AI 응답 시간 초과
+              </span>
             </Row>
           </div>
         </div>
@@ -166,7 +187,10 @@ export function ComponentsDisplay() {
     { value: 37.5, label: "원금 손실 시작", tone: "danger", valueLabel: "37.5% 미만" },
     { value: 65.3, label: "손익분기", tone: "warning" },
   ]} />
-<ProgressBar label="모집률" value={62} size="sm" tone="neutral" />`}
+<ProgressBar label="모집률" value={62} size="sm" tone="neutral" />
+
+// 승인 전(D-24) — 기준선 · 범례 대신 한 줄
+<ProgressBar label="티켓 판매율" value={81.4} markers={markers} markersWithheld />`}
       >
         <div className="flex max-w-xl flex-col gap-6">
           <ProgressBar
@@ -178,6 +202,70 @@ export function ComponentsDisplay() {
           />
           <ProgressBar label="티켓 판매율" value={31} valueLabel="31%" markers={markers} />
           <ProgressBar label="모집률" value={62} valueLabel="62%" size="sm" tone="neutral" />
+          <div>
+            <Label>승인 전(D-24) — markersWithheld</Label>
+            <ProgressBar
+              label="티켓 판매율"
+              value={81.4}
+              valueLabel="81.4%"
+              meta={<FlagBadge kind="mock" label="예매처 · 모의 연동" />}
+              markers={markers}
+              markersWithheld
+            />
+          </div>
+        </div>
+      </Demo>
+
+      <Demo
+        id="c-chart"
+        title="SellThroughChart (S8 판매율 공시)"
+        note="점 = 백엔드 가상 판매 배치 값(api.md §5.6 sales.history — 화면은 점을 만들지 않음) · 기준선은 선 + 이름 · 값 · 선 아래를 칠하지 않는다"
+        surface="surface"
+        code={`// 백엔드 판매율(Rate.pct)을 그대로 — 화면은 다시 계산 · 보간하지 않는다
+<SellThroughChart
+  points={sales.history.map((h) => ({ label: h.label, shortLabel: h.label.match(/((.+))$/)?.[1],
+                                     value: h.sellThrough.pct }))}
+  markers={[
+    { value: 37.5, label: "원금 손실 시작", tone: "danger", valueLabel: "37.5% 미만" },
+    { value: 65.3, label: "손익분기", tone: "warning" },
+  ]}
+  meta={<><FlagBadge kind="virtual" label="가상 예매 데이터" />
+          <FlagBadge kind="mock" label="예매처 · 모의 연동" /></>}
+  status={<ZoneBadge zone={sales.zone} />}   // profit · absorbed · loss → 이름 · 색 · 아이콘
+  footnote={\`\${formatCount(sales.ticketsSold, "장")} / \${formatCount(sales.ticketCapacity, "장")} · 배치 \${sales.batchesDone}/\${sales.batchesTotal}\`} />
+
+// 투자자 앱 · 승인 전(D-24) — 선 없이
+<SellThroughChart size="sm" points={…} markersWithheld />`}
+      >
+        <div className="flex flex-col gap-8">
+          <SellThroughChart
+            points={salesSeries}
+            markers={markers}
+            meta={
+              <>
+                <FlagBadge kind="virtual" label="가상 예매 데이터" />
+                <FlagBadge kind="mock" label="예매처 · 모의 연동" />
+              </>
+            }
+            status={<ZoneBadge zone="profit" />}
+            footnote="13,600장 / 16,000장 · 배치 4/4 — api.md §5.6 WAVE-27 일정"
+          />
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <Label>size="sm" · 승인 전(markersWithheld)</Label>
+              <SellThroughChart
+                size="sm"
+                points={salesSeries}
+                markers={markers}
+                markersWithheld
+                meta={<FlagBadge kind="mock" label="예매처 · 모의 연동" />}
+              />
+            </div>
+            <div>
+              <Label>점 없음(가상 판매 배치 전)</Label>
+              <SellThroughChart size="sm" points={[]} markers={markers} />
+            </div>
+          </div>
         </div>
       </Demo>
 

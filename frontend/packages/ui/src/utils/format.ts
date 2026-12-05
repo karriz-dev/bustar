@@ -81,3 +81,16 @@ export function shortenAddress(value: string, head = 4, tail = 4): string {
   if (value.length <= head + tail + 1) return value;
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
+
+/**
+ * 가상 원화(분배 토큰) — 456,000,000 vKRW. 체인 값(정수 문자열 "456000000")도 그대로 받는다(큰 수도 자리 잃지 않게).
+ * "원"을 쓰지 않는다 — 같은 묶음에 VirtualCurrencyNotice 를 둔다(design.md 4.5 · 9)
+ */
+export function formatVkrw(value: number | string, options: { unit?: boolean } = {}): string {
+  const { unit = true } = options;
+  const raw = typeof value === "number" ? Math.trunc(value).toString() : value.trim();
+  const negative = raw.startsWith("-") || raw.startsWith(MINUS);
+  const digits = negative ? raw.slice(1) : raw;
+  const body = /^\d+$/.test(digits) ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : digits;
+  return `${negative ? MINUS : ""}${body}${unit ? " vKRW" : ""}`;
+}

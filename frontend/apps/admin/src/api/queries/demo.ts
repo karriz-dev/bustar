@@ -1,18 +1,22 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useConsole } from "../../stores/console";
 import { api } from "../client";
-import type { DemoResetResponse, EventList } from "../types";
+import type { DemoPreset, DemoResetResponse, EventList } from "../types";
 import { eventKeys } from "./events";
 
 /**
- * POST /admin/demo/reset — 운영자만, 데모 모드에서만(docs/api.md §7).
+ * POST /admin/demo/reset — 운영자만, 데모 모드에서만(docs/api.md §7). preset: default(S1 부터) · scored(녹화용 72점) · approved(S7 부터).
  * 성공하면: 고른 종목을 풀고 → 목록을 먼저 다시 읽고 → 리셋으로 지워진 종목의 조회는 버리고(지워진 id 로 다시 불러
  * 404 를 내지 않게) → 나머지를 모두 다시 읽는다.
  */
 export function useDemoReset() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<DemoResetResponse>("/admin/demo/reset"),
+    mutationFn: (preset: DemoPreset) =>
+      api.post<DemoResetResponse>(
+        "/admin/demo/reset",
+        preset === "default" ? undefined : { preset },
+      ),
     onSuccess: async () => {
       useConsole.getState().selectEvent(null);
       await queryClient.invalidateQueries({ queryKey: eventKeys.list() });

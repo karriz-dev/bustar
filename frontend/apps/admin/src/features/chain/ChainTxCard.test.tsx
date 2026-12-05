@@ -5,7 +5,7 @@ import {
   frozenRejected,
   hookRejected,
   hookRejectedReplay,
-} from "../../api/mock/chain";
+} from "../../test/fixtures/chain";
 import { ChainTxCard } from "./ChainTxCard";
 
 function card(title: string) {

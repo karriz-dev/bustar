@@ -1,5 +1,5 @@
 /**
- * 계약 타입 — 정본은 docs/api.md(bustar-backend, 2026-12-03 판: 공통 · 인증 · M1).
+ * 계약 타입 — 정본은 docs/api.md(bustar-backend). 2026-12-06 판: 공통 · 인증 · M1 · §5.1 metrics · §5.2 승인 · §5.4 체인 · §6 · §7.
  * 계약에 적힌 칸만 둔다. 응답에 있어도 계약에 없는 칸은 읽지 않는다(바뀔 수 있다).
  * 점수 · 판정 · 수익률 · 기준선 · 구간은 모두 서버 값이다. 화면은 다시 계산하지 않고 적기만 한다.
  */
@@ -383,9 +383,14 @@ export interface SimulationResponse {
 
 /* ---------- 데모 리셋 (§7) ---------- */
 
+/** §7 preset — default: WAVE-27 등록 · scored: 녹화용 72점 상태 · approved: WAVE-27 승인(78 판) */
+export type DemoPreset = "default" | "scored" | "approved";
+
 export interface DemoResetResponse {
   ok: boolean;
+  preset?: string;
   events: string[];
+  statuses?: EventStatus[];
   chainReset: boolean;
   note: string;
 }
@@ -477,8 +482,22 @@ export interface FilingFacts {
   conflictDisclosed?: boolean;
 }
 
+/** §6.5(2026-12-06) 정정 diff 가 비교하는 기재 사항 줄 */
+export interface FilingStatement {
+  key: string;
+  section: string;
+  label: string;
+  text: string;
+  value: Rate | null;
+  source: { field: string; label: string; from: "scoreRun" | "facts" | "issuer" | string };
+}
+
 export interface Filing {
   version: number;
+  /** draft = STAR Agent 초안 · issuer_original = 발행사 원안(LLM 없음, 규칙 문단) */
+  kind?: "draft" | "issuer_original" | string;
+  kindLabel?: string;
+  statements?: FilingStatement[];
   /** 이 판이 쓴 채점 기록 */
   scoreRunId?: string;
   createdAt: string;
@@ -513,15 +532,171 @@ export interface DraftFilingRequest {
   facts?: FilingFacts;
 }
 
-/* ---------- 체인 결과 (T13 대비) ---------- */
+/* ---------- T09 정정 diff (§6.6) ---------- */
 
-/**
- * [임시 꼴] 백엔드 ↔ 프런트 M3 계약(api.md)이 아직 없다. docs/chain-api.md §3.2 · §3.3 · §3.8 의 게이트웨이 응답 중
- * §3.10 "화면 · 응답으로 넘길 것"(error.layer · code · reason · explorerUrl · source)만 옮겼다. 계약이 오면 맞춘다.
- */
+export interface FilingDiffSide {
+  version: number;
+  kind: string;
+  kindLabel: string;
+  createdAt: string;
+  summary: Filing["summary"];
+}
+
+export type DiffOp = "changed" | "added" | "removed";
+
+export interface FilingDiffChange {
+  key: string;
+  section: string;
+  label: string;
+  op: DiffOp;
+  before: string | null;
+  after: string | null;
+  beforeValue: Rate | null;
+  afterValue: Rate | null;
+  source: FilingStatement["source"] | null;
+}
+
+export interface FilingDiffSection {
+  key: string;
+  no: number;
+  title: string;
+  statusBefore: { code: FilingSectionCode; label: string } | null;
+  statusAfter: { code: FilingSectionCode; label: string } | null;
+  changed: boolean;
+  lines: { op: "same" | "removed" | "added"; text: string }[];
+}
+
+export interface FilingDiffResponse {
+  event: EventRef;
+  from: FilingDiffSide;
+  to: FilingDiffSide;
+  basis: {
+    runId: string;
+    kind: string;
+    baseSellThrough: Rate;
+    prevYearSellThrough: Rate;
+    breakEven: Threshold;
+    lossStart: Threshold;
+  };
+  changes: FilingDiffChange[];
+  sections: FilingDiffSection[];
+  summary: { changed: number; added: number; removed: number; sectionsChanged: number };
+  disclosure: Disclosure;
+}
+
+/* ---------- 공개 종목 metrics (§5.1, D-24) ---------- */
+
+/** §5.1 민감도 표 한 줄(§4.12 sensitivity 와 같은 값 + isBase) */
+export interface MetricsSensitivityRow {
+  sellThrough: Rate;
+  totalRevenue: number;
+  operatingProfit: number;
+  investorReturn: Rate;
+  zone: SimZone;
+  isBase: boolean;
+}
+
+/** 승인 전: 값 칸이 아예 없다. notice 를 숫자 자리에 그대로 */
+export interface MetricsWithheld {
+  disclosed: false;
+  notice: string;
+  /** before_approval · not_available */
+  reason: string;
+}
+
+/** 승인 뒤: 저장된 구조 설계 확정 채점 기록의 값 그대로 */
+export interface MetricsDisclosed {
+  disclosed: true;
+  notice: string;
+  asOf: string;
+  baseSellThrough: Rate;
+  baseReturn: Rate;
+  breakEven: Threshold;
+  lossStart: Threshold;
+  subordinatedAmount: number;
+  investorProfitShare: Rate;
+  sensitivity: MetricsSensitivityRow[];
+}
+
+export type PublicMetrics = MetricsWithheld | MetricsDisclosed;
+
+/** §5.1 공개 종목(허용 목록) — 백오피스는 "투자자 앱에 무엇이 공시됐나"를 보일 때만 읽는다 */
+export interface PublicEvent {
+  id: string;
+  code: string;
+  name: string;
+  scene: EventScene;
+  venueName: string;
+  status: EventStatus;
+  offering: Offering;
+  metrics: PublicMetrics;
+  /** 판매율 공시(§5.1 sales, 2026-12-06) — 승인 뒤 · 원장이 있을 때만 */
+  sales?: PublicSales | null;
+  /** 정산 보고서 공시(§5.1 settlement) — 정산 뒤에만 */
+  settlement?: PublicSettlement | null;
+  disclosure: Disclosure;
+}
+
+export interface PublicSales {
+  virtual: boolean;
+  notice: string;
+  asOf: string | null;
+  sellThrough: Rate;
+  ticketsSold: number;
+  ticketCapacity: number;
+  breakEven: Threshold;
+  sponsor: { confirmed: number; target: number };
+  history: { batchNo: number; label: string; at: string; sellThrough: Rate }[];
+}
+
+export interface PublicSettlement {
+  revenue: { ticket: number; sponsor: number; fnbMd: number; total: number };
+  projectCost: number;
+  operatingProfit: number;
+  investor: {
+    principal: number;
+    profit: number;
+    payout: number;
+    return: Rate;
+    perUnitPayout: number;
+  };
+  zone: SimZone;
+  createdAt: string;
+  notice: string;
+}
+
+/* ---------- 광고 심사로 · 승인 (§5.2, T11) ---------- */
+
+export interface SubmitAdsResponse {
+  event: EventRef;
+  filing: { version: number; summary: Filing["summary"] };
+  disclosure: Disclosure;
+}
+
+export interface Approval {
+  filingVersion: number;
+  /** 사용자 id — 화면에 그대로 보이지 않는다(이름 칸이 없다) */
+  makerId: string;
+  checkerId: string;
+  approvedAt: string;
+}
+
+export interface ApproveResponse {
+  event: EventRef;
+  approval: Approval;
+  metrics: PublicMetrics;
+  /** §5.5 summary 와 같은 꼴(2026-12-06) */
+  ads?: PromoSummary;
+  disclosure: Disclosure;
+}
+
+/* ---------- 체인 · STAR Launch (§5.4, docs/chain-api.md §3.3) ---------- */
+
+/** 누가 거부했나 — token-2022(동결 = KYC 전) · hook(허가 목록 규칙) · distribution · 그 밖 실패 · 체인에 가지 않음 */
 export type ChainErrorLayer =
   | "token-2022"
   | "hook"
+  | "distribution"
   | "associated-token"
   | "system"
   | "runtime"
@@ -531,32 +706,344 @@ export type ChainErrorLayer =
 export interface ChainError {
   layer: ChainErrorLayer;
   code: string;
+  /** 기본 한국어 문구(화면 문구의 정본은 design.md 8.5 — code 로 바꿔 쓴다) */
+  message?: string;
   /** 체인 로그 그대로(영문) */
   reason?: string;
-  /** 기본 한국어 문구(화면 문구의 정본은 design.md — code 로 바꿔 쓴다) */
-  message?: string;
+  customCode?: number;
   hookLog?: string | null;
+  /** true 면 착지 전 시뮬레이션에서 거부(서명 없음) */
+  preflight?: boolean;
+  /** ACCOUNT_FROZEN 일 때 잠긴 쪽(chain-api §3.3) */
   frozen?: { sender: boolean; recipient: boolean };
 }
+
+export type ChainSource = "live" | "replay";
 
 export interface ChainParty {
   label: string;
   wallet?: string;
 }
 
-export interface ChainTxResult {
-  ok: boolean;
-  /** live = 방금 실행 · replay = 미리 실행해 devnet 에 남긴 기록(화면에 "사전 실행") */
-  source: "live" | "replay";
+/** §5.4 쓰기 응답의 chain — ok:false 여도 HTTP 200(체인 거부도 결과) */
+export interface ChainResult {
   operation: string;
+  ok: boolean;
+  /** live = 이번에 devnet 에 씀 · replay = 대체 기록(화면에 "사전 실행") */
+  source: ChainSource;
+  /** 체인에 쓸 일이 없었거나 사전 시뮬레이션에서 막혔으면 빈 값 */
   signature: string | null;
   explorerUrl: string | null;
   commitment: string | null;
+  slot?: number;
+  mint?: string;
   error: ChainError | null;
-  transfer?: { from: ChainParty; to: ChainParty; amount: string };
-  /** replay 일 때만 */
-  scene?: string;
-  title?: string;
-  recordedAt?: string;
+  repeated: boolean;
+  requestKey: string;
+  /** replay 일 때 안내 */
   notice?: string;
+  recordedAt?: string;
+  /** 게이트웨이 꼴 그대로(chain-api §3.5) — 화면은 transfer 의 from · to · amount, burn 의 공급량만 읽는다 */
+  detail?: {
+    transfer?: { from?: ChainParty; to?: ChainParty; amount?: string | number };
+    burn?: {
+      supplyBefore?: string;
+      supplyAfter?: string;
+      totalBurned?: string;
+      complete?: boolean;
+      holders?: { label?: string; amount?: string; signature?: string | null }[];
+    };
+  };
+}
+
+export interface ChainWriteResponse {
+  event: EventRef;
+  chain: ChainResult;
+  disclosure: Disclosure;
+}
+
+/** POST /events/{id}/issue 본문(선택) */
+export interface IssueRequest {
+  replayScene?: string;
+}
+
+/** POST /events/{id}/chain/kyc */
+export interface KycRequest {
+  wallet: string;
+  action: "approve" | "revoke";
+  limitWon?: number;
+  freeze?: boolean;
+}
+
+/** POST /events/{id}/chain/token-accounts */
+export interface TokenAccountRequest {
+  wallet: string;
+  thaw: boolean;
+}
+
+/** POST /events/{id}/chain/transfers */
+export interface TransferRequest {
+  from: string;
+  to: string;
+  amount: number;
+  replayScene?: string;
+}
+
+/** GET /events/{id}/chain 의 호출 기록 한 줄 */
+export interface ChainOp {
+  id: string;
+  operation: string;
+  ok: boolean;
+  /** live · replay · none(체인에 가지 못함) */
+  source: ChainSource | "none";
+  httpStatus: number;
+  mint: string;
+  wallet: string;
+  signature: string | null;
+  explorerUrl: string | null;
+  commitment: string | null;
+  slot?: number;
+  error: Pick<ChainError, "layer" | "code" | "message"> | null;
+  repeated: boolean;
+  requestKey: string;
+  attempts: number;
+  createdAt: string;
+}
+
+export interface ChainMint {
+  address: string;
+  explorerUrl: string;
+  signature: string | null;
+  source: ChainSource;
+  createdAt: string;
+}
+
+export interface ChainHistoryResponse {
+  cluster: string;
+  /** 발행 전 null */
+  mint: ChainMint | null;
+  items: ChainOp[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+/* ---------- 홍보 문구 3분류 (§5.5, T10) ---------- */
+
+export type PromoCategoryCode = "event_promo" | "investment_ad" | "rejected";
+export type PromoHandlingCode = "publish" | "compliance_review" | "reject";
+
+export interface PromoReview {
+  category: { code: PromoCategoryCode; label: string };
+  handling: { code: PromoHandlingCode; label: string };
+  /** 분류 까닭(LLM, 대체 응답이면 규칙 문장) */
+  reason: string;
+  /** 규칙이 찾은 표현 */
+  matched: string[];
+  /** 투자 광고에 붙일 위험 고지(규칙). 그 밖은 "" */
+  requiredNotice: string;
+  /** 반려일 때 고쳐 쓸 문구 예(없으면 "") */
+  suggestion: string;
+  ruleCategory: string;
+  /** 대체 응답이면 "" */
+  llmCategory: string;
+  reviewedAt: string;
+  /** 사용자 id — 화면에 그대로 보이지 않는다 */
+  reviewedBy: string;
+  agent: AgentInfo;
+}
+
+export interface Promo {
+  code: string;
+  format: string;
+  text: string;
+  isSeed: boolean;
+  createdAt: string;
+  /** 아직 심사하지 않았으면 null */
+  review: PromoReview | null;
+}
+
+export interface PromoSummary {
+  total: number;
+  eventPromo: number;
+  investmentAd: number;
+  rejected: number;
+  pending: number;
+}
+
+export interface PromoListResponse {
+  event: EventRef;
+  items: Promo[];
+  summary: PromoSummary;
+  disclosure: Disclosure;
+}
+
+export interface PromoReviewRequest {
+  codes?: string[];
+}
+
+export interface PromoCreateRequest {
+  text: string;
+  format?: string;
+}
+
+export interface PromoCreateResponse {
+  event: EventRef;
+  item: Promo;
+  summary: PromoSummary;
+  disclosure: Disclosure;
+}
+
+/* ---------- 매출 연동 · 판매율 (§5.6, S8) ---------- */
+
+export interface SalesHistoryRow {
+  batchNo: number;
+  label: string;
+  at: string;
+  ticketsSold: number;
+  sellThrough: Rate;
+  revenueTotal: number;
+}
+
+export interface Sales {
+  virtual: boolean;
+  notice: string;
+  /** 원장이 비어 있으면 null(실제 응답) */
+  asOf: string | null;
+  ticketCapacity: number;
+  ticketsSold: number;
+  sellThrough: Rate;
+  baseSellThrough: Rate;
+  breakEven: Threshold;
+  lossStart: Threshold;
+  zone: SimZone;
+  revenue: { ticket: number; sponsor: number; fnbMd: number; total: number };
+  sponsor: { confirmed: number; target: number };
+  batchesDone: number;
+  batchesTotal: number;
+  /** 다 끝났으면 null */
+  nextBatch: { batchNo: number; label: string; sellThrough: Rate } | null;
+  complete: boolean;
+  history: SalesHistoryRow[];
+}
+
+export interface LedgerEntry {
+  batchNo: number;
+  entryNo: number;
+  channel: { code: string; label: string };
+  label: string;
+  quantity: number;
+  amount: number;
+  createdAt: string;
+}
+
+export interface SalesResponse {
+  event: EventRef;
+  sales: Sales;
+  ledger: LedgerEntry[];
+  disclosure: Disclosure;
+}
+
+export interface SalesBatchResponse extends SalesResponse {
+  added: { batchNo: number; label: string; entries: LedgerEntry[] }[];
+}
+
+/* ---------- 정산 · 분배 · 소각 (§5.7, S9) ---------- */
+
+export interface Settlement {
+  id: string;
+  createdAt: string;
+  virtual: boolean;
+  notice: string;
+  ledger: {
+    entries: number;
+    batches: number;
+    ticketsSold: number;
+    ticketCapacity: number;
+    sellThrough: Rate;
+  };
+  revenue: { ticket: number; sponsor: number; fnbMd: number; total: number };
+  projectCost: number;
+  operatingProfit: number;
+  subordinated: { amount: number; absorbed: number };
+  investor: {
+    units: number;
+    principal: number;
+    profitShare: Rate;
+    profit: number;
+    payout: number;
+    return: Rate;
+    perUnitPayout: number;
+    dust: number;
+  };
+  zone: SimZone;
+  check: {
+    simulationSellThrough: Rate;
+    simulationInvestorPayout: number;
+    matchesSimulation: boolean;
+  };
+}
+
+export interface DistributionHolder {
+  label: string;
+  wallet: string;
+  units: number;
+  amount: number;
+  signature: string | null;
+  explorerUrl: string | null;
+}
+
+export interface Distribution {
+  address: string;
+  explorerUrl: string;
+  payoutToken: { symbol: string; virtual: boolean; note: string };
+  perUnitPayout: number;
+  totalAmount: number;
+  onChainUnits: number;
+  holders: DistributionHolder[];
+  offChain: { units: number; amount: number; note: string } | null;
+  dust: number;
+  source: ChainSource;
+  /** 모든 보유자에게 지급했나(2026-12-06) */
+  complete?: boolean;
+}
+
+export interface Supply {
+  mint: string;
+  supply: string;
+  explorerUrl: string;
+  source: ChainSource;
+}
+
+export interface SettleResponse {
+  event: EventRef;
+  settlement: Settlement;
+  disclosure: Disclosure;
+}
+
+export interface SettlementResponse {
+  event: EventRef;
+  settlement: Settlement;
+  distribution: Distribution | null;
+  preBurn: ChainResult | null;
+  burn: ChainResult | null;
+  supply: Supply | null;
+  disclosure: Disclosure;
+}
+
+export interface DistributeResponse {
+  event: EventRef;
+  /** 분배 열기 결과. 발행인 잔량 소각이 거부되면 그 소각 결과(operation burn, ok false) */
+  chain: ChainResult;
+  preBurn: ChainResult | null;
+  /** 잔량 소각이 거부되면 null(상태는 정산 그대로) */
+  distribution: Distribution | null;
+  disclosure: Disclosure;
+}
+
+export interface CloseResponse {
+  event: EventRef;
+  chain: ChainResult;
+  supply: Supply;
+  disclosure: Disclosure;
 }

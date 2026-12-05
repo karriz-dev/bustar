@@ -15,8 +15,17 @@ import {
   EmptyState,
   FlagBadge,
   Skeleton,
+  toChecklistStatus,
 } from "@bustar/ui";
-import { CheckCircle2, FilePlus2, FileText, Lock, RefreshCw, XCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FilePlus2,
+  FileText,
+  Lock,
+  RefreshCw,
+  XCircle,
+} from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "../../api/client";
 import {
@@ -41,6 +50,7 @@ import { AgentSourceBadges, agentMeta } from "../agent/AgentSource";
 import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
+import { FilingDiffCard } from "./FilingDiffCard";
 
 /*
  * 발행 콘솔 ③ 증권신고서 — T08(docs/api.md §6.5 초안). 목차 8개 상태 + 필수 기재 누락 점검.
@@ -55,6 +65,15 @@ const checklistOf: Record<FilingSectionCode, ChecklistStatus> = {
   evidence: "evidence",
   missing: "missing",
 };
+
+/** 목차 문단을 쓴 쪽(sections[].origin) — 발행사 원안 · AI 초안 · 규칙 문장. 문단 없음(none)은 표시 없음 */
+function originBadge(origin: string | undefined, kind: string | undefined) {
+  if (kind === "issuer_original" || origin === "issuer")
+    return <span className="text-2xs text-fg-muted">발행사 원안</span>;
+  if (origin === "llm") return <FlagBadge kind="ai-draft" />;
+  if (origin === "rules") return <FlagBadge kind="fallback" label="규칙 문장" />;
+  return undefined;
+}
 
 /** 고칠 자리(fix.field)별 화면 입력 — 계약 초안에 있는 것만 */
 const factFields: Record<string, { key: keyof FilingFacts; label: string; description: string }> = {
@@ -311,10 +330,16 @@ function OutlineCard({
       )}
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <MockBadge from={from} />
-        <AgentSourceBadges agent={res.agent} />
+        {f.kind === "issuer_original" ? (
+          <Badge tone="neutral" icon={<FileText />}>
+            {f.kindLabel || "발행사 원안"}
+          </Badge>
+        ) : (
+          <AgentSourceBadges agent={res.agent} />
+        )}
         <span className="text-xs text-fg-muted">{agentMeta(res.agent)}</span>
       </div>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2">
         <ChecklistSummary
           counts={{
             done: f.summary.done,
@@ -322,8 +347,9 @@ function OutlineCard({
             evidence: f.summary.evidence,
             missing: f.summary.missing,
           }}
+          total={f.summary.sections}
+          {...(f.summary.failedChecks !== undefined ? { failed: f.summary.failedChecks } : {})}
         />
-        <span className="text-xs text-fg-muted">목차 {f.summary.sections}개</span>
       </div>
       <Checklist label={`신고서 목차 ${f.summary.sections}개`}>
         {[...f.sections]
@@ -331,8 +357,10 @@ function OutlineCard({
           .map((s) => (
             <ChecklistItem
               key={s.key}
-              label={`${s.no}. ${s.title}`}
-              status={checklistOf[s.status.code]}
+              no={s.no}
+              label={s.title}
+              status={toChecklistStatus(checklistOf[s.status.code] ?? s.status.code)}
+              meta={originBadge(s.origin, f.kind)}
               selected={s.key === selected}
               onSelect={() => onSelect(s.key)}
             />
@@ -468,8 +496,34 @@ export function FilingBody({ event }: { event: Event }) {
               selected={current?.key ?? ""}
               onSelect={setSelected}
             />
+            {filing.data?.from === "api" && res.filing.version >= 2 && (
+              <FilingDiffCard event={event} latest={res.filing.version} />
+            )}
           </div>
           <div className="col-span-5 flex flex-col gap-5">
+            {!readOnly &&
+              res.filing.checks.length > 0 &&
+              res.filing.checks.every((c) => c.ok) &&
+              statusRank(event.status.code) === statusRank("filing_draft") && (
+                <Alert
+                  variant="success"
+                  title="필수 기재 점검을 모두 통과했습니다"
+                  action={
+                    <ButtonLink
+                      href="/issue/ad-review"
+                      size="sm"
+                      variant="primary"
+                      iconEnd={<ArrowRight />}
+                    >
+                      ④ 광고 심사로
+                    </ButtonLink>
+                  }
+                >
+                  <p className="m-0">
+                    다음은 홍보 문구 분류와 광고 심사(발행사 → 증권사 승인)입니다.
+                  </p>
+                </Alert>
+              )}
             <ChecksCard
               checks={(shown ?? res).filing.checks}
               from={filing.data?.from}

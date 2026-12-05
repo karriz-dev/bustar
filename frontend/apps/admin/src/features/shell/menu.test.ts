@@ -37,7 +37,14 @@ describe("메뉴 잠김 · 끝남(docs/api.md §1.7 전이 표)", () => {
     expect(menuStatus(item("filing"), ev("structured"))).toEqual({});
   });
 
-  it("승인 뒤에는 OPERATE 가 열린다", () => {
-    expect(menuStatus(item("sales"), ev("approved"))).toEqual({});
+  it("승인 뒤: ⑤ 끝남 · STAR Launch · 공시 열림, 매출 연동은 발행 뒤 · 정산은 운영 뒤", () => {
+    expect(menuStatus(item("approval"), ev("approved")).status).toBe("done");
+    expect(menuStatus(item("launch"), ev("approved"))).toEqual({});
+    expect(menuStatus(item("disclosure"), ev("approved"))).toEqual({});
+    expect(menuStatus(item("sales"), ev("approved")).status).toBe("locked");
+    expect(menuStatus(item("sales"), ev("issued"))).toEqual({});
+    expect(menuStatus(item("settlement"), ev("issued")).status).toBe("locked");
+    expect(menuStatus(item("settlement"), ev("operating"))).toEqual({});
+    expect(menuStatus(item("settlement"), ev("closed")).status).toBe("done");
   });
 });

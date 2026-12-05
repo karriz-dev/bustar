@@ -43,6 +43,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "c-stat", label: "StatTile" },
       { id: "c-risk", label: "RiskSummary (D-24)" },
       { id: "c-progress", label: "ProgressBar" },
+      { id: "c-chart", label: "SellThroughChart (S8)" },
       { id: "c-slider", label: "Slider" },
       { id: "c-alert", label: "Alert · 고지" },
     ],
@@ -57,6 +58,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "c-tx", label: "TxSignature" },
       { id: "c-reject", label: "ChainRejection" },
       { id: "c-ops", label: "결재 · 대사" },
+      { id: "c-settle", label: "정산 요약 (S9)" },
     ],
   },
   {
@@ -70,7 +72,15 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "c-event", label: "EventCard" },
     ],
   },
-  { id: "screens", label: "화면 조합 예" },
+  {
+    id: "screens",
+    label: "화면 조합 예",
+    sub: [
+      { id: "screen-investor", label: "투자자 앱 종목" },
+      { id: "screen-console", label: "콘솔 STAR Score" },
+      { id: "screen-settle", label: "콘솔 S8 · S9" },
+    ],
+  },
 ];
 
 const groups: Record<string, () => JSX.Element> = {
@@ -92,6 +102,16 @@ export function Gallery() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  // ?demo=<id> — 그 예시 하나만 남긴다(스크린샷 · 리뷰용). 다른 섹션 · 예시는 숨김
+  useEffect(() => {
+    const demo = new URLSearchParams(window.location.search).get("demo");
+    if (!demo) return;
+    const target = document.getElementById(demo);
+    if (!target) return;
+    for (const el of document.querySelectorAll<HTMLElement>("main section[id], main article[id]")) {
+      el.hidden = !(el === target || el.contains(target) || target.contains(el));
+    }
+  }, []);
   // 첫 렌더 뒤에 #주소로 이동(갤러리 섹션 바로 열기)
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
@@ -108,7 +128,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-05
+            @bustar/ui 0.1.0 · design.md 2026-12-06
           </span>
           <button
             type="button"

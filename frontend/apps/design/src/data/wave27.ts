@@ -99,3 +99,75 @@ export const demoChain = {
     "DEMoSigxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNo2",
   explorer: "https://explorer.solana.com/?cluster=devnet",
 };
+
+/**
+ * S8 판매율 — docs/api.md §5.6 가상 판매 배치 일정(WAVE-27): 기본 판매율 85% × 35% · 65% · 85% · 100%.
+ * 화면은 이 점을 만들지 않는다 — 백엔드 sales.history 를 그대로 그린다.
+ */
+export const salesSeries = [
+  { label: "1차 예매(D-45)", shortLabel: "D-45", value: 29.8 },
+  { label: "2차 예매(D-30)", shortLabel: "D-30", value: 55.3 },
+  { label: "3차 예매(D-7)", shortLabel: "D-7", value: 72.3 },
+  { label: "현장 판매 · F&B · MD(D-DAY)", shortLabel: "D-DAY", value: 85 },
+];
+
+/**
+ * S9 정산 — docs/api.md §5.7 예시 값(WAVE-27 85%, D-18 계산: +14.2% · 1주당 11,420원).
+ * 서명 · 주소는 예시(실제 트랜잭션 아님) — 실제 값은 백엔드 · 게이트웨이 응답.
+ */
+export const settlement = {
+  ledger: [
+    { label: "티켓 매출", amount: 612_000_000, note: "13,600장 / 16,000장 · 판매율 85%" },
+    { label: "협찬", amount: 200_000_000 },
+    { label: "F&B · MD", amount: 80_000_000 },
+    { label: "총매출", amount: 892_000_000, kind: "subtotal" as const },
+    {
+      label: "사업비",
+      amount: 750_000_000,
+      deduct: true,
+      note: "아티스트 · 제작 · 운영 · 보험(비용 확정, 가상)",
+    },
+    { label: "영업이익", amount: 142_000_000, kind: "total" as const, signed: true },
+  ],
+  allocation: [
+    { label: "투자자 원금 우선 회수", amount: 400_000_000, note: "40,000주" },
+    { label: "이익 중 투자자 몫 40%", amount: 56_800_000, signed: true },
+    {
+      label: "투자자 배분 합계",
+      amount: 456_800_000,
+      kind: "total" as const,
+      note: "투자자 수익률 +14.2% · 1주당 11,420원 · 후순위 흡수 0원",
+    },
+  ],
+  perUnit: 11_420,
+  distribution: {
+    address: "DEMoDistxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx1",
+    explorerUrl: "https://explorer.solana.com/?cluster=devnet",
+  },
+  payouts: [
+    {
+      holder: "투자자 A",
+      wallet: "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN",
+      units: 40,
+      amount: 456_800,
+      signature:
+        "DEMoSigxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxPa1",
+    },
+  ],
+  offChain: { units: 39_960, amount: 456_343_200 },
+  payoutTotal: 456_800,
+  dust: 0,
+  preBurn: {
+    signature:
+      "DEMoSigxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxPb1",
+  },
+  burn: {
+    signature:
+      "DEMoSigxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxBn1",
+    supplyBefore: "40",
+    supplyAfter: "0",
+    time: "2027.09.22 10:05",
+  },
+};
+
+export const txUrl = (_sig: string) => "https://explorer.solana.com/?cluster=devnet";

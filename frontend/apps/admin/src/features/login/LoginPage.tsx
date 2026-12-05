@@ -47,9 +47,14 @@ function LoginForm({ accounts, demo }: { accounts: User[]; demo: boolean }) {
   const navigate = useNavigate();
   const login = useLogin();
   const next = safeNext(params.get("next"));
-  // 데모 흐름(S1 · S2)은 발행사가 시작한다 — 있으면 발행사를 먼저 고른다
+  // ?as=<아이디> 로 온 계정(결재 흐름의 "계정 바꾸기") → 없으면 데모 흐름(S1 · S2)을 시작하는 발행사
+  const wanted = params.get("as");
   const [username, setUsername] = useState(
-    (accounts.find((a) => a.role === "issuer") ?? accounts[0])?.username ?? "",
+    (
+      accounts.find((a) => a.username === wanted) ??
+      accounts.find((a) => a.role === "issuer") ??
+      accounts[0]
+    )?.username ?? "",
   );
   const [password, setPassword] = useState(demo ? PUBLIC_DEMO_PASSWORD : "");
 
@@ -139,10 +144,19 @@ export function LoginPage() {
             <h1 className="m-0 text-h3 font-bold text-fg">백오피스 로그인</h1>
             {demo.data?.demo && <FlagBadge kind="virtual" label="데모 계정" />}
           </div>
-          {params.get("next") && (
-            <Alert variant="info" title="로그인이 필요합니다">
-              <p>세션이 없거나 끝났습니다. 로그인하면 보던 화면으로 돌아갑니다.</p>
+          {params.get("as") ? (
+            <Alert variant="info" title="계정을 바꿔 이어 합니다">
+              <p>
+                요청한 사람(Maker)과 승인할 사람(Checker)은 다른 계정이어야 합니다. 로그인하면 보던
+                화면으로 돌아갑니다.
+              </p>
             </Alert>
+          ) : (
+            params.get("next") && (
+              <Alert variant="info" title="로그인이 필요합니다">
+                <p>세션이 없거나 끝났습니다. 로그인하면 보던 화면으로 돌아갑니다.</p>
+              </Alert>
+            )
           )}
           {demo.isPending ? (
             <div aria-hidden className="flex flex-col gap-4">

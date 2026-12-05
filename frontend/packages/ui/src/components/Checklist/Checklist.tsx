@@ -1,4 +1,5 @@
 import {
+  AlertOctagon,
   AlertTriangle,
   CheckCircle2,
   ChevronRight,
@@ -23,20 +24,48 @@ export const checklistStatus: Record<
   missing: { label: "누락", tone: "danger", Icon: XCircle, iconClass: "text-danger" },
 };
 
+/**
+ * 서버 상태 코드(api.md §6.5 sections[].status.code) → 화면 상태.
+ * 서버 check(확인필요) = 화면 review. 모르는 코드는 review(사람 확인)로 둔다
+ */
+export function toChecklistStatus(code: string): ChecklistStatus {
+  if (code === "done" || code === "evidence" || code === "missing" || code === "review") {
+    return code;
+  }
+  return "review";
+}
+
 export interface ChecklistItemProps {
   label: ReactNode;
+  /** 목차 번호(api.md sections[].no) — 앞에 고정폭 칸으로 */
+  no?: number;
   status: ChecklistStatus;
   /** 둘째 줄(예: 근거 사례 · 누락 사유) */
   detail?: ReactNode;
   /** 있으면 줄 전체가 버튼이 된다(해당 항목 열기) */
   onSelect?: () => void;
   selected?: boolean;
+  /** 이름 아래 표시(예: 문단 출처 <FlagBadge kind="ai-draft" /> · <FlagBadge kind="fallback" label="규칙 문장" />) */
+  meta?: ReactNode;
 }
 
-export function ChecklistItem({ label, status, detail, onSelect, selected }: ChecklistItemProps) {
+export function ChecklistItem({
+  label,
+  no,
+  status,
+  detail,
+  onSelect,
+  selected,
+  meta,
+}: ChecklistItemProps) {
   const s = checklistStatus[status];
   const body = (
     <>
+      {no !== undefined && (
+        <span className="w-5 shrink-0 text-right text-xs font-bold tabular-nums text-fg-muted">
+          {no}
+        </span>
+      )}
       <span className="min-w-0 flex-1">
         <span
           className={cx(
@@ -47,6 +76,7 @@ export function ChecklistItem({ label, status, detail, onSelect, selected }: Che
           {label}
         </span>
         {detail && <span className="mt-0.5 block text-xs text-fg-muted">{detail}</span>}
+        {meta && <span className="mt-1 flex flex-wrap items-center gap-1.5">{meta}</span>}
       </span>
       <Badge tone={s.tone} icon={<s.Icon />}>
         {s.label}
@@ -90,11 +120,25 @@ export function Checklist({ label, children, className }: ChecklistProps) {
   );
 }
 
-/** 상태별 개수 요약(예: 작성완료 5 · 확인필요 1 · 근거첨부 1 · 누락 1) */
-export function ChecklistSummary({ counts }: { counts: Partial<Record<ChecklistStatus, number>> }) {
+export interface ChecklistSummaryProps {
+  counts: Partial<Record<ChecklistStatus, number>>;
+  /** 목차 수(api.md summary.sections) — 있으면 앞에 "목차 8개" */
+  total?: number;
+  /** 필수 점검 미통과 수(api.md summary.failedChecks) — 있으면 끝에 적는다. 0 이면 "필수 점검 모두 통과" */
+  failed?: number;
+  className?: string;
+}
+
+/** 상태별 개수 요약(예: 작성완료 5 · 확인필요 1 · 근거첨부 1 · 누락 1). 개수는 백엔드 값 */
+export function ChecklistSummary({ counts, total, failed, className }: ChecklistSummaryProps) {
   const order: ChecklistStatus[] = ["done", "review", "evidence", "missing"];
   return (
-    <p className="m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-body">
+    <p className={cx("m-0 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-body", className)}>
+      {total !== undefined && (
+        <span className="font-semibold text-fg">
+          목차 <span className="tabular-nums">{total}</span>개
+        </span>
+      )}
       {order
         .filter((k) => (counts[k] ?? 0) > 0)
         .map((k) => {
@@ -106,6 +150,18 @@ export function ChecklistSummary({ counts }: { counts: Partial<Record<ChecklistS
             </span>
           );
         })}
+      {failed !== undefined &&
+        (failed > 0 ? (
+          <span className="inline-flex items-center gap-1 font-semibold text-danger">
+            <AlertOctagon aria-hidden className="size-3.5" />
+            필수 점검 미통과 <strong className="tabular-nums">{failed}</strong>
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 font-semibold text-success">
+            <CheckCircle2 aria-hidden className="size-3.5" />
+            필수 점검 모두 통과
+          </span>
+        ))}
     </p>
   );
 }

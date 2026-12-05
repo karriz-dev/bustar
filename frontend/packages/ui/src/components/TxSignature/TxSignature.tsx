@@ -7,6 +7,7 @@ import {
   History,
   Loader2,
   type LucideIcon,
+  Repeat,
   XCircle,
 } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -172,8 +173,19 @@ export interface TxSignatureProps {
   source?: TxSource;
   /** replay 안내 줄을 바꿀 때(기본 REPLAY_NOTICE). 지울 수는 없다 */
   replayNotice?: ReactNode;
+  /** 게이트웨이 commitment(예: confirmed · finalized) — 네트워크 줄에 */
+  commitment?: string;
+  /** 게이트웨이 slot — 네트워크 줄에 "slot 529195984" */
+  slot?: number;
+  /** 게이트웨이 repeated — 같은 요청이라 체인에 다시 쓰지 않았음(멱등) 안내 줄 */
+  repeated?: boolean;
+  /** 칸 안 덧붙임(받는 지갑 잔고 전 → 후 · mint 주소 등 증거). 사유 아래 · 네트워크 줄 위 */
+  children?: ReactNode;
   className?: string;
 }
+
+/** repeated 안내 줄 글 */
+export const REPEATED_NOTICE = "같은 요청이라 체인에 다시 쓰지 않았습니다 — 처음 결과입니다.";
 
 /**
  * 체인 서명 칸. 성공 · 실패 · 처리 중 · 대체 기록(사전 실행)을 색 + 아이콘 + 글자로.
@@ -192,6 +204,10 @@ export function TxSignature({
   rejection,
   source = "live",
   replayNotice,
+  commitment,
+  slot,
+  repeated = false,
+  children,
   className,
 }: TxSignatureProps) {
   const s = txStatus[status];
@@ -267,8 +283,22 @@ export function TxSignature({
           <span>{why}</span>
         </p>
       )}
+      {repeated && (
+        <p className="m-0 flex items-start gap-1.5 text-xs text-fg-body">
+          <Repeat aria-hidden className="mt-0.5 size-3.5 shrink-0 text-fg-muted" />
+          <span>{REPEATED_NOTICE}</span>
+        </p>
+      )}
+      {children}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <NetworkTag network={network} />
+        {(commitment || slot !== undefined) && (
+          <span className="text-2xs text-fg-muted">
+            {commitment}
+            {commitment && slot !== undefined && " · "}
+            {slot !== undefined && <span className="tabular-nums">slot {slot}</span>}
+          </span>
+        )}
         {time && (
           <span className="text-2xs tabular-nums text-fg-muted">
             {replay ? `기록 ${time}` : time}

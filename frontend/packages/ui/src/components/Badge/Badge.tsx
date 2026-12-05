@@ -1,11 +1,15 @@
 import {
+  AlertOctagon,
+  AlertTriangle,
   Bot,
   CalendarClock,
   Database,
   FlaskConical,
   History,
+  ListChecks,
   type LucideIcon,
   PlugZap,
+  TrendingUp,
 } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 import { cx } from "../../utils/cx";
@@ -132,13 +136,18 @@ export function DdayBadge({ phase, daysLeft, className, ...rest }: DdayBadgeProp
 
 /* ---------- 규제 · 대체 경로 표시 ---------- */
 
-export type FlagKind = "virtual" | "mock" | "ai-draft" | "cached" | "pre-executed";
+/**
+ * 규제 · 대체 경로 표시 종류. STAR Agent 출처(agent.source)와 짝:
+ * live → ai-draft · cache → ai-draft + cached · fallback → fallback 하나(규칙 문장, AI 초안 아님)
+ */
+export type FlagKind = "virtual" | "mock" | "ai-draft" | "cached" | "fallback" | "pre-executed";
 
 const flags: Record<FlagKind, { label: string; Icon: LucideIcon }> = {
   virtual: { label: "가상 데이터", Icon: Database },
   mock: { label: "모의 연동", Icon: PlugZap },
   "ai-draft": { label: "AI 초안", Icon: Bot },
   cached: { label: "캐시 응답", Icon: FlaskConical },
+  fallback: { label: "대체 응답", Icon: ListChecks },
   "pre-executed": { label: "사전 실행", Icon: History },
 };
 
@@ -149,7 +158,7 @@ export interface FlagBadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 /**
- * 가상 데이터 · 모의 연동 · AI 초안 · 캐시 응답 · 사전 실행.
+ * 가상 데이터 · 모의 연동 · AI 초안 · 캐시 응답 · 대체 응답 · 사전 실행.
  * 지우거나 흐리게 하지 않는다 — 테두리 배지로 상태 배지와 모양을 달리한다.
  */
 export function FlagBadge({ kind, label, className, ...rest }: FlagBadgeProps) {
@@ -165,5 +174,39 @@ export function FlagBadge({ kind, label, className, ...rest }: FlagBadgeProps) {
       <Icon aria-hidden className="size-3" />
       {label ?? base}
     </span>
+  );
+}
+
+/* ---------- 판매율 구간 ---------- */
+
+/** 판매율 구간(api.md §4.12 · §5.6 · §5.7 zone) */
+export type SellThroughZone = "profit" | "absorbed" | "loss";
+
+/**
+ * 구간 이름 · 색 · 아이콘. 이익 구간도 초록을 쓰지 않는다(원칙 ③ — 위험색은 원금 손실 상태에만)
+ */
+export const sellThroughZone: Record<
+  SellThroughZone,
+  { label: string; tone: BadgeTone; Icon: LucideIcon }
+> = {
+  profit: { label: "이익 분배 구간", tone: "neutral", Icon: TrendingUp },
+  absorbed: { label: "후순위 흡수 구간 · 이익 없음", tone: "warning", Icon: AlertTriangle },
+  loss: { label: "원금 손실 구간", tone: "danger", Icon: AlertOctagon },
+};
+
+export interface ZoneBadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  /** 백엔드 zone 그대로(모르는 값이면 그리지 않는다) */
+  zone: SellThroughZone | (string & {});
+  size?: "sm" | "md";
+}
+
+/** 판매율 구간 배지 — 판단은 백엔드 zone, 화면은 이름만 붙인다 */
+export function ZoneBadge({ zone, size = "sm", ...rest }: ZoneBadgeProps) {
+  const z = sellThroughZone[zone as SellThroughZone];
+  if (!z) return null;
+  return (
+    <Badge tone={z.tone} size={size} icon={<z.Icon />} {...rest}>
+      {z.label}
+    </Badge>
   );
 }

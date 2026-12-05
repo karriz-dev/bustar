@@ -1,3 +1,5 @@
+import { FileText } from "lucide-react";
+import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
 
 export type MarkerTone = "danger" | "warning" | "neutral";
@@ -43,5 +45,19 @@ export function MarkerLegend({ markers, className }: { markers: Marker[]; classN
         </li>
       ))}
     </ul>
+  );
+}
+
+/** 승인 전(D-24) 기준선 자리의 기본 글 */
+export const MARKERS_WITHHELD_TEXT =
+  "손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다.";
+
+/** 승인 전 기준선 자리 — 선 · 범례 대신 서류 아이콘 + 한 줄(왜 없는지 글자로) */
+export function WithheldMarkersNote({ text, className }: { text?: ReactNode; className?: string }) {
+  return (
+    <p className={cx("m-0 flex items-start gap-1.5 text-xs text-fg-body", className)}>
+      <FileText aria-hidden className="mt-0.5 size-3.5 shrink-0 text-fg-muted" />
+      <span>{text ?? MARKERS_WITHHELD_TEXT}</span>
+    </p>
   );
 }

@@ -14,6 +14,7 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { errorMessage } from "../../api/client";
 import { useLogout } from "../../api/queries/auth";
 import { useDemoReset } from "../../api/queries/demo";
+import type { DemoPreset } from "../../api/types";
 import { canResetDemo } from "../../lib/permissions";
 import { hasLiveSession, useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
@@ -22,8 +23,6 @@ import { useCurrentEvent } from "./currentEvent";
 import { menu, menuItemFor, menuStatus } from "./menu";
 
 export const NOTICE_ITEMS = ["가상 데이터", "모의 연동", "원금 비보장"];
-
-const RESET_ID = "demo-reset";
 
 /** 로그인 전(또는 만료)이면 로그인으로 보내고, 돌아올 주소를 붙인다 */
 export function RequireSession({ children }: { children: ReactNode }) {
@@ -78,13 +77,40 @@ function ToastHost() {
   );
 }
 
-/** 운영자만: 데모 리셋(docs/api.md §7). 되돌리기 어려운 일이라 확인 창을 거친다 */
+/** 리셋 꼴(docs/api.md §7) — 화면에 보일 설명과 리셋 뒤 갈 화면 */
+const presets: { id: DemoPreset; label: string; description: string; to: string }[] = [
+  {
+    id: "default",
+    label: "처음부터(S1 행사 등록)",
+    description:
+      "WAVE-27 등록 · YEONGDO-27 채점 70점. 심사위원 · 처음 보는 사람은 이것으로 시작합니다.",
+    to: "/issue/register",
+  },
+  {
+    id: "scored",
+    label: "채점 72점 상태(녹화용)",
+    description: "WAVE-27 을 72점 채점 상태로 둡니다(S2 보강 비교부터).",
+    to: "/issue/score",
+  },
+  {
+    id: "approved",
+    label: "승인 상태(S7 STAR Launch 부터)",
+    description: "WAVE-27 을 72 → 78 구조 설계 · 승인 상태로 둡니다. 다음 발행은 새 mint 입니다.",
+    to: "/issue/launch",
+  },
+];
+
+/** 운영자만: 데모 리셋(docs/api.md §7). 되돌리기 어려운 일이라 확인 창을 거친다. 끝나면 고른 단계의 화면으로 */
 function DemoResetDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const reset = useDemoReset();
   const show = useToasts((s) => s.show);
+  const navigate = useNavigate();
+  const [preset, setPreset] = useState<DemoPreset>("default");
+  const chosen = presets.find((p) => p.id === preset) ?? presets[0];
   const close = () => {
     if (reset.isPending) return;
     reset.reset();
+    setPreset("default");
     onClose();
   };
   return (
@@ -92,21 +118,45 @@ function DemoResetDialog({ open, onClose }: { open: boolean; onClose: () => void
       open={open}
       onClose={close}
       tone="danger"
-      title="데모 상태를 처음으로 되돌릴까요?"
-      description="모든 종목과 채점 · 전이 기록을 지우고 시드(WAVE-27 등록 · YEONGDO-27 채점)로 되돌립니다. 계정과 로그인은 그대로이고, 체인(devnet) 상태는 되돌리지 않습니다."
+      title="데모 상태를 되돌릴까요?"
+      description="모든 종목과 채점 · 신고서 · 홍보 문구 심사 · 매출 원장 · 정산 기록을 지우고 시드로 되돌립니다. 계정과 로그인은 그대로이고, 체인(devnet)은 되돌리지 않습니다 — 다음 발행은 새 mint 를 만듭니다."
       confirmLabel="데모 리셋"
       loading={reset.isPending}
       onConfirm={() =>
-        reset.mutate(undefined, {
+        reset.mutate(preset, {
           onSuccess: (res) => {
             show(`데모를 리셋했습니다 — ${res.events.join(" · ")}. ${res.note}`, "success");
             onClose();
+            setPreset("default");
+            if (chosen) navigate(chosen.to);
           },
         })
       }
     >
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend className="mb-1 text-sm font-semibold text-fg">어디서부터</legend>
+        {presets.map((p) => (
+          <label
+            key={p.id}
+            className="flex min-h-11 cursor-pointer items-start gap-2 rounded-md border border-line p-2.5 has-[:checked]:border-accent"
+          >
+            <input
+              type="radio"
+              name="demo-preset"
+              value={p.id}
+              checked={preset === p.id}
+              onChange={() => setPreset(p.id)}
+              className="mt-1 accent-(--color-accent)"
+            />
+            <span className="flex flex-col">
+              <span className="text-sm font-semibold text-fg">{p.label}</span>
+              <span className="text-xs text-fg-muted">{p.description}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
       {reset.isError && (
-        <p role="alert" className="m-0 text-sm font-medium text-danger">
+        <p role="alert" className="m-0 mt-2 text-sm font-medium text-danger">
           리셋하지 못했습니다. {errorMessage(reset.error)}
         </p>
       )}
@@ -134,9 +184,6 @@ export function ConsoleShell() {
         ...(m.step !== undefined ? { step: m.step } : {}),
         ...(known ? menuStatus(m, event) : {}),
       })),
-      ...(g.label === "OPS" && canResetDemo(role)
-        ? [{ id: RESET_ID, label: "데모 리셋", icon: <RotateCcw /> }]
-        : []),
     ],
   }));
 
@@ -146,13 +193,23 @@ export function ConsoleShell() {
         groups={groups}
         value={current?.id ?? ""}
         label="백오피스 메뉴"
-        onNavigate={(id) => {
-          if (id === RESET_ID) setResetOpen(true);
-        }}
         header={
-          <div className="flex flex-col">
-            <Wordmark size="sm" />
-            <span className="text-2xs text-fg-muted">Issuer Console · Back Office</span>
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col">
+              <Wordmark size="sm" />
+              <span className="text-2xs text-fg-muted">Issuer Console · Back Office</span>
+            </div>
+            {canResetDemo(role) && (
+              <Button
+                variant="secondary"
+                size="sm"
+                block
+                iconStart={<RotateCcw />}
+                onClick={() => setResetOpen(true)}
+              >
+                데모 리셋
+              </Button>
+            )}
           </div>
         }
         footer={

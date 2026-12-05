@@ -1,5 +1,4 @@
 import { FlagBadge } from "@bustar/ui";
-import { ListChecks } from "lucide-react";
 import type { AgentInfo } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 
@@ -8,8 +7,7 @@ import { formatDateTime } from "../../lib/format";
  *   live     → AI 초안(사람 승인 전)
  *   cache    → AI 초안 + 캐시 응답
  *   fallback → 대체 응답 · 규칙 문장(AI 가 쓰지 않음 — AI 초안 배지를 달지 않는다)
- * [임시] @bustar/ui FlagBadge 에 "대체 응답" 종류가 없어 같은 모양(테두리 사각 + 아이콘)을 앱 안에 두었다
- *   — [bustar-designer] FlagBadge kind="fallback" 요청.
+ *   대체 응답이면 FlagBadge kind="fallback" 하나만(규칙 문장) — AI 초안 배지와 함께 달지 않는다.
  */
 
 const fallbackReasons: Record<string, string> = {
@@ -29,19 +27,10 @@ export function fallbackReasonText(reason: string): string {
   return fallbackReasons[reason] ?? (reason || "사유 없음");
 }
 
-/** 대체 응답 배지 — FlagBadge 와 같은 모양(임시) */
-export function FallbackBadge({ label = "대체 응답 · 규칙 문장" }: { label?: string }) {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-sm border border-line-strong px-1.5 py-0.5 text-2xs font-semibold text-fg-body">
-      <ListChecks aria-hidden className="size-3" />
-      {label}
-    </span>
-  );
-}
-
 /** 출처 배지 묶음 */
 export function AgentSourceBadges({ agent }: { agent: AgentInfo }) {
-  if (agent.source === "fallback") return <FallbackBadge />;
+  if (agent.source === "fallback")
+    return <FlagBadge kind="fallback" label="대체 응답 · 규칙 문장" />;
   return (
     <>
       <FlagBadge kind="ai-draft" />

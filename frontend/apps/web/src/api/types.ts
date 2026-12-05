@@ -65,6 +65,18 @@ export interface PublicMetrics {
   subordinatedAmount?: number | null;
 }
 
+/** §5.1 공개 판매율(가상 판매 배치 · 모의 연동). 판매율은 서버가 원장에서 계산한 값 */
+export interface PublicSales {
+  virtual: boolean;
+  notice: string;
+  asOf: string | null;
+  sellThrough: Rate;
+  ticketsSold: number;
+  ticketCapacity: number;
+  breakEven: Threshold;
+  sponsor: { confirmed: number; target: number };
+}
+
 /** §5.1 PublicEvent */
 export interface PublicEvent {
   id: string;
@@ -80,6 +92,8 @@ export interface PublicEvent {
   offering: { unitPrice: number; units: number; amount: number };
   /** D-24 [임시 꼴] — 없으면(옛 응답) 공시 전으로 본다. 숫자를 지어내지 않는다 */
   metrics?: PublicMetrics;
+  /** §5.1 판매율 공시(2026-12-06) — 승인 뒤 · 매출 원장이 있을 때만. 없으면 null */
+  sales?: PublicSales | null;
   /** §1.6 — 늘 싣는다 */
   disclosure: Disclosure;
   createdAt: string;

@@ -43,7 +43,8 @@ export function toRiskView(m: PublicMetrics | undefined): RiskView {
 
 /**
  * 화면이 그리는 꼴. 서버(또는 목업) 값을 옮겨 담기만 한다 — 수치를 만들지 않는다.
- * 계약에 아직 없는 칸(판매율 공시 · 수시공시 · 혜택 · 보유)은 목업에서만 채워지고, 실제 응답이면 null
+ * 판매율 공시는 실제 응답의 sales(§5.1, 승인 뒤 · 원장이 있을 때)를 옮긴다.
+ * 계약에 아직 없는 칸(수시공시 · 혜택 · 보유)은 목업에서만 채워지고, 실제 응답이면 null
  * → 화면은 "공시 전"으로 보인다.
  * STAR Score(점수 · 판정 · 지표)는 투자자 앱에 싣지 않는다(D-25) — 이 꼴에 그 칸을 두지 않는다.
  */
@@ -66,7 +67,12 @@ export interface EventView {
   disclosureLines: string[];
   principalProtected: boolean;
   risk: RiskView;
-  sales: { ticketSalesRate: number; sponsor: { confirmed: number; target: number } } | null;
+  /** notice: 서버 고지(가상 예매 데이터 · 모의 연동) — 숫자 옆에 그대로 */
+  sales: {
+    ticketSalesRate: number;
+    sponsor: { confirmed: number; target: number };
+    notice?: string;
+  } | null;
   notices: { date: string; title: string }[] | null;
   perks: string | null;
   holding: { shares: number; value: number } | null;
@@ -129,7 +135,14 @@ export function toEventView(e: PublicEvent, extras: MockExtras | null): EventVie
     disclosureLines: e.disclosure.lines,
     principalProtected: e.disclosure.principalProtected,
     risk: toRiskView(e.metrics),
-    sales: extras?.sales ?? null,
+    // 실제 응답의 판매율은 sales.sellThrough(§5.1) — 목업(extras)은 공개 주소가 없을 때만
+    sales: e.sales
+      ? {
+          ticketSalesRate: e.sales.sellThrough.pct,
+          sponsor: e.sales.sponsor,
+          notice: e.sales.notice,
+        }
+      : (extras?.sales ?? null),
     notices: extras?.notices ?? null,
     perks: extras?.perks ?? null,
     holding: extras?.holding ?? null,

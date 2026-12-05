@@ -50,7 +50,12 @@ export function Demo({
         <h3 className="m-0 text-h3 font-bold text-fg">{title}</h3>
         {note && <p className="m-0 text-xs text-fg-muted">{note}</p>}
       </div>
-      <div className={cx("grid gap-3", !wide && "xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]")}>
+      <div
+        className={cx(
+          "grid grid-cols-1 gap-3",
+          !wide && "xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]",
+        )}
+      >
         <div
           className={cx(
             "rounded-lg border border-line p-5",

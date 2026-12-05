@@ -161,7 +161,13 @@ function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
           <CardHeader
             title="실시간 판매율"
             level={2}
-            meta={<FlagBadge kind="mock" label="예매처 · 모의 연동" />}
+            meta={
+              e.sales?.notice ? (
+                <FlagBadge kind="virtual" label={e.sales.notice} />
+              ) : (
+                <FlagBadge kind="mock" label="예매처 · 모의 연동" />
+              )
+            }
           />
           {e.sales ? (
             <>

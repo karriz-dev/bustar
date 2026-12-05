@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
-import { type Marker, MarkerLegend, markerBg, pct } from "../_shared/markers";
+import { type Marker, MarkerLegend, markerBg, pct, WithheldMarkersNote } from "../_shared/markers";
 
 export interface ProgressBarProps {
   /** 예: "티켓 판매율", "모집률" */
@@ -18,6 +18,11 @@ export interface ProgressBarProps {
   size?: "sm" | "md";
   /** 카드 안에서 라벨 줄을 숨길 때(값은 낭독기에 남는다) */
   hideHeader?: boolean;
+  /**
+   * 승인 전(D-24): 기준선 · 범례를 그리지 않고 한 줄 안내.
+   * true 면 "손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다.", 글자를 주면 그 글자
+   */
+  markersWithheld?: boolean | ReactNode;
   className?: string;
 }
 
@@ -34,8 +39,12 @@ export function ProgressBar({
   tone = "accent",
   size = "md",
   hideHeader = false,
+  markersWithheld,
   className,
 }: ProgressBarProps) {
+  const withheld =
+    markersWithheld !== undefined && markersWithheld !== false && markersWithheld !== null;
+  const visibleMarkers = withheld ? [] : markers;
   const p = pct(value, 0, max);
   const shown = valueLabel ?? `${Math.round(p * 10) / 10}%`;
   return (
@@ -51,7 +60,7 @@ export function ProgressBar({
           {shown}
         </span>
       </div>
-      <div aria-hidden className={cx("relative", markers.length > 0 && "py-1.5")}>
+      <div aria-hidden className={cx("relative", visibleMarkers.length > 0 && "py-1.5")}>
         <div
           className={cx(
             "relative overflow-hidden rounded-full bg-surface-3",
@@ -63,7 +72,7 @@ export function ProgressBar({
             style={{ width: `${p}%` }}
           />
         </div>
-        {markers.map((m) => (
+        {visibleMarkers.map((m) => (
           <span
             key={`${m.label}-${m.value}`}
             className={cx(
@@ -74,7 +83,10 @@ export function ProgressBar({
           />
         ))}
       </div>
-      <MarkerLegend markers={markers} />
+      <MarkerLegend markers={visibleMarkers} />
+      {withheld && (
+        <WithheldMarkersNote {...(markersWithheld !== true ? { text: markersWithheld } : {})} />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # BUSTAR 디자인 정본 (design.md)
 
-갱신: 2026-12-05 — D-24(승인 전 위험 숫자 → "증권신고서와 함께 공시") · D-25(STAR Score 는 투자자 앱에 없음) 반영, 체인 거부 두 겹 표시 · 사전 실행(replay) 표시, 라우터 링크 주입(`UIProvider`), 백오피스 토스트 자리, 지표 점수 내림 표시. 이전: 2026-12-03 최초 작성(피치덱 v2 기준). 작성: bustar-designer
+갱신: 2026-12-06 — M2 · M3 묶음을 api.md 응답 꼴에 맞춰 속성 더함(Checklist · Diff · AdReviewItem · ApprovalItem · TxSignature), `FlagBadge fallback`(대체 응답), M4 최소 — `SellThroughChart`(판매율 시계열 · 기준선) · `SettlementSummary`(정산 → 분배 → 소각) · `VirtualCurrencyNotice`(가상 원화 vKRW), 화면 명세 12.5~12.7(S3~S5 · S8 · S9). 이전: 2026-12-05 — D-24(승인 전 위험 숫자 → "증권신고서와 함께 공시") · D-25(STAR Score 는 투자자 앱에 없음) 반영, 체인 거부 두 겹 표시 · 사전 실행(replay) 표시, 라우터 링크 주입(`UIProvider`), 백오피스 토스트 자리, 지표 점수 내림 표시. 이전: 2026-12-03 최초 작성(피치덱 v2 기준). 작성: bustar-designer
 
 > 색 · 글자 · 간격 · 컴포넌트 · 움직임 · 문구 · 접근성의 기준은 이 문서 하나다. 컴포넌트 라이브러리 `@bustar/ui`(`frontend/packages/ui`)와 갤러리(https://bustar-design.carl-lee.dev, `frontend/apps/design`)는 이 문서의 예시이고, 둘이 다르면 이 문서가 맞다.
 > 상품의 사실(용어 · 상태 · 수치)은 `docs/concept.md`, 폴더 · 주소는 `docs/architecture.md`, 일정 · 범위는 `pmo/` 를 따른다.
@@ -206,6 +206,10 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 위험 배지 | `danger` | `danger-soft 위(surface)` | 5.16 ✓ | 5.14 ✓ | 4.5:1 글자 |
 | diff 삭제 줄 | `danger` | `danger-soft 위(bg)` | 5.67 ✓ | 4.73 ✓ | 4.5:1 글자 |
 | 원금 손실 시작선 / 트랙 | `danger` | `surface-3` | 5.03 ✓ | 4.72 ✓ | 3.0:1 큰 글자 · 그림 |
+| 판매율 차트 선 · 점 (카드) | `accent` | `surface` | 4.99 ✓ | 5.86 ✓ | 3.0:1 큰 글자 · 그림 |
+| 차트 손익분기선 (카드) | `warning` | `surface` | 10.69 ✓ | 6.22 ✓ | 3.0:1 큰 글자 · 그림 |
+| 차트 원금 손실 시작선 (카드) | `danger` | `surface` | 6.15 ✓ | 6.03 ✓ | 3.0:1 큰 글자 · 그림 |
+| 차트 축 글자 (카드) | `fg-muted` | `surface` | 6.60 ✓ | 6.40 ✓ | 4.5:1 글자 |
 | 경고 알림 제목 | `fg` | `warning-soft 위(surface)` | 12.60 ✓ | 15.56 ✓ | 4.5:1 글자 |
 | 위험 알림 제목 | `fg` | `danger-soft 위(surface)` | 14.03 ✓ | 15.79 ✓ | 4.5:1 글자 |
 | FESTIVAL 점 · 무늬 | `scene-festival` | `surface` | 7.91 ✓ | 5.28 ✓ | 3.0:1 큰 글자 · 그림 |
@@ -263,6 +267,8 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 |---|---|---|
 | 금액 요약(카드 · 숫자 칸) | 억 · 만 단위, 한글 수 단위 뒤 "원"은 띄운다, 소수 첫째 자리까지(끝의 0 은 뺀다) | 4억 원 · 5,000만 원 · 11.7만 원 · 1.2억 원 |
 | 정확한 금액(청약 · 거래 · 정산 · 분배) | 천 단위 쉼표, 숫자 바로 뒤 "원"은 붙인다 | 400,000원 · 1,420,000,000원 |
+| 가상 원화(분배 토큰) | 천 단위 쉼표 + 한 칸 띄우고 "vKRW". 같은 묶음에 `VirtualCurrencyNotice`("가상 원화 · 실제 원화 아님")가 늘 있다. 체인 값(문자열)도 그대로 받는다(`formatVkrw`) | 456,000,000 vKRW · 1,140,000 vKRW |
+| 슬롯 · 커밋 | 슬롯은 쉼표 없이 고정폭 숫자, 커밋은 영문 그대로 | confirmed · slot 529195984 |
 | 표 안 금액 | 열 머리에 단위 "(억 원)", 칸은 숫자만, 소수 자리를 맞춘다 | 10.0 · 8.9 · 7.1 · 5.0 |
 | 수량 | 숫자 뒤 "주" 붙임, 만 단위면 띄움 | 40,000주 · 4만 주 · 보유 40주 |
 | 비율 | 소수 첫째 자리까지, 끝의 .0 은 뺀다. 표는 자리 맞춤으로 .0 을 남긴다 | 81.4% · 85% · 표: 85.0% |
@@ -355,11 +361,14 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 **DdayBadge** — 모집 단계. `phase` open("모집중 D-12", 채움 핑크) · upcoming("오픈 예정", 테두리) · closed("모집 마감", 테두리).
 
-**FlagBadge** — 대체 · 규제 표시: `kind` virtual "가상 데이터" · mock "모의 연동" · ai-draft "AI 초안" · cached "캐시 응답" · pre-executed "사전 실행". 테두리 사각 + 아이콘으로 상태 배지와 모양을 달리한다. **지우거나 흐리게(투명도 · 비활성 색) 하지 않는다.**
+**FlagBadge** — 대체 · 규제 표시: `kind` virtual "가상 데이터" · mock "모의 연동" · ai-draft "AI 초안" · cached "캐시 응답" · **fallback "대체 응답"**(ListChecks 아이콘) · pre-executed "사전 실행". 테두리 사각 + 아이콘으로 상태 배지와 모양을 달리한다. **지우거나 흐리게(투명도 · 비활성 색) 하지 않는다.**
+- STAR Agent 출처(api.md §6.1 `agent.source`)와 짝: `live` → ai-draft, `cache` → ai-draft + cached, `fallback` → **fallback 하나**(규칙 문장 — AI 가 쓰지 않았으니 ai-draft 를 달지 않는다). 대체 사유(`fallbackReason`)는 배지 옆 보조 글자로("규칙 기반 대체 응답 — AI 응답 시간 초과").
 
 **StatTile** — 숫자 요약 칸. 라벨(작게) · 값(22px · 고정폭) · 단위(한 단계 작게) · 설명. `tone="risk"` 는 위험 아이콘 + 1px 위험 테두리 + 진한 라벨 — **값은 같은 크기**. `size` md · lg. 하지 않는 것: 수익 칸만 lg, 위험 칸은 md.
 - `withheld`(공시 전 — D-24): 값 자리에 서류 아이콘 + "증권신고서와 함께 공시"(14px · 600 · `fg`). 라벨 · 설명 · `tone="risk"` 모양(테두리 · 아이콘)은 그대로 둔다 — **위험 기준이 있다는 사실은 숫자 전에도 보인다.** 칸 크기는 숫자 칸과 같은 자리에 같은 개수.
 - 하지 않는 것: 공시 전 칸을 "—" · 빈칸 · 흐린 글자 · 자물쇠만으로 두기(왜 없는지 글자로), 공시 전이라고 위험 칸을 빼서 칸 수를 줄이기.
+
+**ZoneBadge** — 판매율 구간(api.md §5.6 `zone`). `zone` profit "이익 분배 구간"(neutral · TrendingUp) · absorbed "후순위 흡수 구간 · 이익 없음"(warning · AlertTriangle) · loss "원금 손실 구간"(danger · AlertOctagon). 구간은 백엔드 값 — 화면이 판매율로 다시 판단하지 않는다(모르는 값이면 그리지 않는다). 이름 · 아이콘은 `sellThroughZone` 으로도 내보낸다(Slider `getValueText` 등). 하지 않는 것: profit 을 초록 · 큰 글자로(수익 강조 — 원칙 2), 구간을 색 면으로.
 
 **RiskSummary** — 종목 페이지의 "위험 먼저" 묶음(12.2 순서 3): 원금 비보장 고지(`Alert regulatory`) + 숫자 칸 셋(손익분기 판매율 · 원금 손실 시작(`risk`) · 발행인 후순위 자기투자). `state` 로 둘 중 하나:
 
@@ -372,7 +381,16 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 - 배치: 2단 — 손익분기 · 손실 시작이 한 줄, 후순위가 다음 줄 전체. 두 상태의 칸 수 · 순서가 같아 승인 뒤 화면이 뛰지 않는다.
 - 하지 않는 것: 고지 상자를 숫자 칸 뒤로 · 접기, 공시 전 상태에서 고지를 빼기(원금 비보장은 승인 전에도 사실이다), 수익률 칸을 이 묶음에 더하기.
 
-**ProgressBar** — 모집률 · 판매율. 라벨 · 값(글자) · 막대(그림, `aria-hidden`) · 기준선(손익분기 · 원금 손실 시작) · 범례(기준선 이름 + 값 글자) · 출처(`meta` 에 "예매처 · 모의 연동"). `tone` accent(지금 보는 숫자) · neutral(목록의 모집률). 하지 않는 것: 막대만 두고 숫자 빼기, 기준선을 색으로만.
+**ProgressBar** — 모집률 · 판매율. 라벨 · 값(글자) · 막대(그림, `aria-hidden`) · 기준선(손익분기 · 원금 손실 시작) · 범례(기준선 이름 + 값 글자) · 출처(`meta` 에 "예매처 · 모의 연동"). `tone` accent(지금 보는 숫자) · neutral(목록의 모집률). `markersWithheld`(승인 전 — D-24): 기준선 · 범례를 그리지 않고 서류 아이콘 + "손익분기 · 원금 손실 시작 기준선은 증권신고서와 함께 공시합니다." 한 줄(글자를 주면 그 글자). 하지 않는 것: 막대만 두고 숫자 빼기, 기준선을 색으로만.
+
+**SellThroughChart** — 판매율 시계열(S8 판매율 공시). 가상 판매 배치가 돌 때마다 백엔드가 준 판매율 점을 이어 그린다 — **화면은 점을 만들거나 보간 · 예측하지 않는다.**
+- 구조: 머리(제목 · 출처 배지 `meta` · 오른쪽 지금 값(22px · 고정폭) + 구간 배지 `status`) → 그림(y 0~100% 눈금 0 · 50 · 100, x 배치 · 시각 글자, 핑크 선 2px + 점, 마지막 점은 크게) → 기준선(가로선, 손익분기 `warning` · 원금 손실 시작 `danger`, md 는 선 오른쪽 끝 **위**에 이름 + 값 글자를 `surface` 바탕으로 — 판매율 선보다 아래 층이라 선을 가리지 않는다, sm 은 범례만) → 범례(`Marker` 와 같은 꼴) → 각주(`footnote` — 마지막 갱신 · 판매 매수).
+- 점(`points`)은 api.md §5.6 `history[]` 와 짝: `{ label: h.label("1차 예매(D-45)" — 낭독기 표), shortLabel("D-45" — x 축 글자), value: h.sellThrough.pct }`. x 축 글자는 점이 6개 이하면 모두, 넘으면 처음 · 가운데 · 끝. 지금 값(`current`)을 안 주면 마지막 점 값.
+- `markers` 는 `ProgressBar` 와 같은 꼴(`{ value, label, tone, valueLabel }`). 승인 전(D-24)에는 `markersWithheld` — 선 · 범례 없이 한 줄 안내. 콘솔(내부 판단용)은 늘 선을 준다.
+- 상태: 점 없음 = 그림 자리에 "아직 판매 기록이 없습니다. 가상 판매 배치를 돌리면 판매율이 쌓입니다."(`emptyText`), 불러오는 중 = 같은 크기 `Skeleton`, 배치 실행 중 = 머리 오른쪽에 `Spinner`(쓰는 쪽).
+- 변형: `size` md(콘솔 · 그림 높이 192px) · sm(투자자 앱 · 144px).
+- 접근성: 그림은 `aria-hidden`, 같은 값을 낭독기용 표(배치 · 판매율)로 준다. 기준선은 선 + 글자(이름 · 값), 지금 값은 글자. 구간 판단("손익분기 넘음")은 쓰는 쪽이 백엔드 값으로 준다.
+- 하지 않는 것: 선 아래를 핑크 면 · 그라데이션으로 칠하기, 손익 구간을 초록 · 빨강 면으로, 점을 지어내 곡선을 매끄럽게, 숫자 카운트업, 승인 전 화면에 기준선 · 수익률.
 
 **Slider** — 판매율 시뮬레이션. 브라우저 기본 range(화살표 · Page · Home · End), 큰 값(`<output>`), 기준선 + 범례, `getValueText` 로 낭독기에 "85%, 이익 분배 구간". 구간 판단은 쓰는 쪽이 준다(백엔드 값). 터치 영역 44px.
 
@@ -389,15 +407,29 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 **IndicatorBar · IndicatorGroup** — 10지표 한 줄: 이름 · 막대 · "6/15". 약한 지표(기본: 만점의 50% 미만)는 경고색 막대 + 경고 아이콘 + 낭독기 "보강 필요". 점수 변화(`change`)는 방향을 화살표 · 부호 · 낭독기 글자로: 오름 "↑+4"(`accent-text`), 내림 "↓−2"(`fg-body`, 음수는 U+2212) — 낭독기 "보강 비교로 4점 오름" · "2점 내림"(앞말은 `changeLabel`). 내림에 위험색을 쓰지 않는다(위험 상태가 아니다). 근거 한 줄(`note`)은 AI 근거면 `FlagBadge ai-draft` 와 함께. IndicatorGroup = 묶음 머리(자산안정성 20/35).
 
 **Checklist · ChecklistItem · ChecklistSummary** — 신고서 항목 상태: 작성완료(success · CheckCircle2) · 확인필요(warning · AlertTriangle) · 근거첨부(neutral · Paperclip) · 누락(danger · XCircle, 항목 이름 굵게). 줄을 누르면 해당 항목 열기(`onSelect`, 44px 줄). 요약 줄은 상태별 개수.
+- api.md §6.5 와 짝: `sections[].no` → `no`(앞에 고정폭 번호 칸), `sections[].status.code` → `toChecklistStatus(code)`(서버 `check` = 화면 `review` 확인필요), `sections[].origin` → `meta`(이름 아래 줄 — 상태 배지 줄과 다투지 않게. llm = `FlagBadge ai-draft`, rules = `FlagBadge fallback label="규칙 문장"`, none = 없음). `ChecklistSummary` 는 `total`(목차 8개) · `failed`(필수 점검 미통과 수 — `summary.failedChecks`, 0 이면 "필수 점검 모두 통과")를 함께 적는다.
 
-**DiffBlock · DiffLine** — 정정 diff. 모노, 줄마다 "+" · "−" 표시 + 낭독기 "추가: " · "삭제: " + `<ins>` · `<del>`, 삭제는 취소선. 근거(`note`)를 줄 끝에. 하지 않는 것: 색만으로 추가 · 삭제 구분.
+**DiffBlock · DiffSection · DiffLine · DiffMark** — 정정 diff(T09, R2.3). 모노, 줄마다 "+" · "−" 표시 + 낭독기 "추가: " · "삭제: " + `<ins>` · `<del>`, 삭제는 취소선. 근거(`note`)를 줄 끝에.
+- `DiffBlock`: `from` · `to`(판 번호 — 제목이 없으면 "정정 diff v2 → v3"), `fromLabel` · `toLabel`(api.md §6.6 `kindLabel` — "정정 diff v2 발행사 원안 → v3 STAR Agent 초안"), `counts`(api.md §6.6 `summary` 이름 그대로 `changed` · `added` · `removed` → 머리에 글자 "바뀜 1 · 추가 1 · 삭제 0" — 백엔드 값. 이전 이름 `add` · `remove` 도 받는다), 바뀐 줄이 없으면 `emptyText`("바뀐 줄이 없습니다.").
+- `DiffSection`: 목차 머리 줄(`no` 번호 · `title` 항목 이름 · `meta` 오른쪽 표시 — `statusBefore → statusAfter` 배지 등) — 바뀐 줄을 신고서 목차별로 묶는다(api.md §6.6 `sections[]`).
+- `DiffLine kind`: add · remove · context, 그리고 api.md §6.6 `lines[].op` 를 그대로 — added · removed · same(같은 뜻).
+- `DiffMark`: 줄 안에서 바뀐 낱말(95% → 85%)을 굵게 + 밑줄로. 색을 더하지 않는다.
+- 하지 않는 것: 색만으로 추가 · 삭제 구분, 근거 없는 수치 변경 줄(근거 `note` 를 꼭 붙인다).
 
-**AdReviewItem** — 홍보 문구 분류: 행사 홍보(success) · 투자 광고 · 준법 심사(warning) · 반려(danger). 접수번호(모노) · 원문 · 이유 · AI 초안 표시. 분류 이름은 decisions D-11 기본안(분류 = 투자 광고, 처리 = 준법 심사).
+**AdReviewItem** — 홍보 문구 분류(T10, R2.4): 행사 홍보(success) · 투자 광고 · 준법 심사(warning) · 반려(danger). 접수번호(모노) · 원문 · 형식 · 이유 · 출처 배지. 분류 이름은 decisions D-11 기본안(분류 = 투자 광고, 처리 = 준법 심사).
+- `quote`: 원문을 인용부호(“ ”) 안에 — 투자자에게 보이는 문구가 아니라 **심사 대상 원문**임을 보인다. 반려 문구(PRM-032 "연 20% 수익 기대")는 늘 `quote`.
+- `format`: 문구의 형식 · 매체(라인업 숏폼 · 배너 문구 · 청약 안내).
+- `riskNotice`: **투자 광고(`investment-ad`)에만** 문구 바로 아래 `Alert regulatory` "투자 위험 고지"로 붙는다(9장). 다른 분류에는 주어도 그리지 않는다.
+- `kind="pending"`: 즉석 문구를 분류하는 중 — 분류 배지 자리에 "분류하는 중"(도는 아이콘). `kind="unreviewed"`: 아직 심사 전(api.md §5.5 `review: null`) — neutral Clock "미심사"(승인 409 `ADS_NOT_REVIEWED` 의 원인 줄). `actions`: 줄 끝 행동(준법 심사로 보내기 · 다시 분류).
+- api.md §5.5 와 짝: `toAdClass(review?.category.code)`(event_promo → event-promo · investment_ad → investment-ad · rejected → rejected · 그 밖 · null → unreviewed), `riskNotice={review.requiredNotice}`, `matched={review.matched}`(규칙이 찾은 표현을 원문 안에서 굵게 + 밑줄 — 색을 더하지 않는다), `suggestion={review.suggestion}`(반려 문구 아래 "고쳐 쓴 예 “…”"), 출처 배지는 `review.agent.source` → 7.2 FlagBadge 짝.
+- 배치: 넓은 폭은 접수번호 · 문구 · 배지 한 줄, 좁은 폭(모바일 · 좁은 열)은 첫 줄에 접수번호 + 배지, 문구는 둘째 줄 전체 폭(문구를 한 글자 폭으로 세우지 않는다).
+- 하지 않는 것: 반려 문구를 인용부호 없이 큰 글씨로, 행사 홍보에 투자 위험 고지, 분류 결과를 AI 초안 표시 없이.
 
 ### 7.4 체인 · 운영
 
 **TxSignature** — 트랜잭션 결과 칸: 무엇(인가 지갑 전송 · 비인가 지갑 전송 · 분배 · 소각) · 상태 배지 · 서명(줄임 + 복사) · 탐색기 링크 · 사유 · 네트워크 · 시각. 상태 성공 · 실패 · 처리 중 · 대체 기록. 실패는 위험 테두리 + 사유 필수, 대체 기록은 경고 테두리 + 기본 사유("라이브 실행 대신 미리 실행해 둔 트랜잭션을 보여 줍니다"). 대체 기록에는 `FlagBadge` "사전 실행"이 자동으로 붙는다(지울 수 없음).
 - `rejection`(체인 거부 — 게이트웨이 `error`): 실패 칸 안에 `ChainRejection` 을 그린다(사유 글자 대신). `reason` 을 같이 주면 그 글이 설명을 바꾼다.
+- api.md §5.4 `chain` 과 짝(더한 것): `commitment` · `slot` → 네트워크 줄에 "confirmed · slot 529195984", `repeated: true` → 안내 줄(Repeat 아이콘 · 보조색) "같은 요청이라 체인에 다시 쓰지 않았습니다 — 처음 결과입니다.", `children` → 칸 안 덧붙임(받는 지갑 잔고 전 → 후 · mint 주소 등 증거, 사유 아래 · 네트워크 줄 위).
 - `source`(게이트웨이 `source`): `"replay"` 면 상태(성공 · 실패)는 그대로 두고 `FlagBadge` "사전 실행" + 안내 줄(History 아이콘 · 경고색) "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다." + 시각 앞에 "기록". 테두리는 실패면 위험, 아니면 경고. **replay 를 live 처럼 보이게 하지 않는다** — 배지 · 안내 줄은 지울 수 없다. `status="substituted"` 는 결과를 나누지 않는 대체(이전 꼴)로 남긴다 — 게이트웨이 응답에서는 `status` + `source="replay"` 를 쓴다.
 
 **ChainRejection** — 체인 거부를 **누가 거부했나(두 겹)**로 나눠 보이는 칸(게이트웨이 `error.layer` · `error.code`, docs/chain-api.md §3.3). 구조: 제목(위험 아이콘 + 굵은 위험색 글자 — 8.5 문구) · 설명(본문색) · 검사 순서 두 칸 "① Token-2022 · 계정 잠김 → ② Transfer Hook · 허가 목록"(칸마다 아이콘 + "통과" · "거부" · "가지 않음") · 코드(모노) · 체인 로그 한 줄(모노 · 보조색, 증거).
@@ -408,8 +440,22 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 **ChainAddress · CopyButton · ExplorerLink · NetworkTag** — 주소 줄임 + 복사(복사 결과를 낭독기에) · 탐색기(새 창 표시) · "Solana devnet" 표식.
 
 **ApprovalItem** — 결재 칸(Maker / Checker): 결재 번호 · 내용 · "Maker 기획사 → Checker 증권사" · 상태(Checker 대기 · 승인 · 반려) · Checker 에게만 단추. 요청자와 승인자가 같으면 단추를 보이지 않는다(백엔드 규칙, 화면은 결과만).
+- S5(api.md §5.2)와 짝(더한 것): `code` 선택(결재 번호가 없는 승인 게이트), `detail`(둘째 줄 — "증권신고서 v3 · 필수 점검 8/8 통과"), `time`(요청 · 승인 시각 — 상태 배지 옆 고정폭), `actionNote`(단추가 없을 때 그 이유 — "요청한 사람(Maker)은 승인할 수 없습니다. 증권사(Checker) 계정으로 승인합니다." · 409 `MAKER_CHECKER` 문구도 여기).
+- 하지 않는 것: 단추를 말없이 숨기기(왜 없는지 `actionNote`), Maker 와 Checker 를 같은 이름으로.
 
 **ReconcileSummary** — 일 1회 3자 대사: 전자등록 계좌부 · Solana 공급량 · 신탁 청약금 세 칸 + 결과 줄(일치 · 불일치 + 시각).
+
+**SettlementSummary** — S9 정산 요약 1장(R4.5 최소 · R3.4 · R3.5). 위에서 아래로 한 줄기: **① 정산 원장 합계 → ② 투자자 배분 → ③ 분배(보유자별 서명) → ④ 소각 → 공급량**. 값은 모두 백엔드(정산 원장 · 게이트웨이)가 준 것 — **합계 · 비율 · 지급액을 화면이 계산하지 않는다**(합계 줄도 받은 값).
+- 구조: 머리(제목 · `meta` 배지 · 기준 시각) → `VirtualCurrencyNotice`(지울 수 없음) → 단계 ①~④ 각각 번호 + 제목 + 내용:
+  - ① `ledger` 표: 항목 · 금액(정확한 금액 "원", 오른쪽 정렬), `kind` item · subtotal · total(굵게 + 위 선), `deduct`(빼는 줄 — 사업비. 받은 값 앞에 "−"(U+2212)만 붙이고 계산하지 않는다), `signed`(영업이익 등 "+" 부호). 출처 배지(가상 예매 데이터 · 모의 연동)는 `ledgerMeta`.
+  - ② `allocation` 표: 같은 꼴(투자자 원금 · 이익 중 투자자 몫 40% · 투자자 배분 합계). 단위는 원.
+  - ③ 맨 위 `preBurn`(분배 전 발행인 잔량 소각, api.md §5.7 `preBurn` → `SettlementTx` — `TxSignature` 한 칸, replay 면 "사전 실행") → 머리 줄 "1주당 11,420 vKRW"(`perUnit` — `distribution.perUnitPayout`) + 분배 기록 계정 주소(`distribution` → `ChainAddress`) → `payouts` 표: 보유자 · 보유(주) · 받은 vKRW · 서명(줄임 + 복사 + 탐색기) · 상태 배지(`TxStatus`, 대체 기록이면 "사전 실행"), 아래 합계 줄 "체인 지급 합계"(`payoutTotal`, vKRW) · 단수(`dust`, "단수 0 vKRW — treasury 로 환급") → 표 아래 한 줄 `offChain`(체인 밖 배정분 — "39,960주 · 456,343,200원 — 계좌부 · 신탁 지급(모의)" + `FlagBadge mock` "계좌부 · 신탁 모의 연동"). **체인 밖 배정분은 원 단위라 vKRW 표에 섞지 않는다.** 분배 전이면 `payoutsEmpty`(기본 "아직 분배 전입니다. 정산을 확정한 뒤 분배를 실행합니다.") + `distributeAction`.
+  - ④ `burn`: `TxSignature`(소각 · Permanent Delegate) + 공급량 전 → 후 두 칸(`supplyBefore`(없으면 뒤 칸만) · `supplyAfter`, 주, 뒤 칸에 `supplyExplorerUrl` "탐색기에서 확인" — api.md §5.7 `supply`) + 결과 줄(`complete` true → success "공급량 0 · 종목 종료", false → warning "공급량이 남았습니다"). 소각 전이면 `burnAction`.
+- 상태: 단계마다 비었으면 빈 상태 글 + 행동 단추(쓰는 쪽이 준다), 처리 중은 `TxSignature pending`.
+- 접근성: 단계는 순서 목록(`<ol>`), 표는 `caption`, 서명은 전체 값을 낭독기로, 결과는 아이콘 + 글자.
+- 하지 않는 것: vKRW 를 "원"으로 쓰기 · 고지 빼기, 수익률을 크게(정산은 금액 · 서명이 주인공), 분배 서명을 합쳐 하나로(보유자별 서명이 증거), 화면에서 합계 · 지급액 계산.
+
+**VirtualCurrencyNotice** — "가상 원화(vKRW) · 실제 원화 아님" 고지 한 줄. 테두리 칸(`surface-2` + `line-strong`) + Coins 아이콘 + `FlagBadge virtual label="가상 원화(vKRW)"` + 문장 "분배 금액은 Solana devnet 의 가상 원화 토큰(vKRW)입니다. 실제 원화가 아니며 1 vKRW 는 가상의 1원입니다."(14px · `fg`). vKRW 금액이 보이는 묶음마다 하나(정산 요약 · 투자자 앱 분배 받은 칸). 문장은 바꿀 수 있어도 지울 수 없다.
 
 ### 7.5 틀
 
@@ -425,7 +471,7 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 
 ### 7.6 아직 없는 것 [다음 판]
 
-필요한 화면 순서대로 만든다: 판매율 시계열 차트(65.3% 선, M4) · 정산 요약(M4) · 공유 링크 칸(M4) · 쪽 넘김(Pagination) · 단계 진행 표시(발행 ①~⑤ 가로) · 파일 첨부(근거 문서) · 날짜 선택 · 툴팁 · 드롭다운 메뉴 · 검색 입력 · 투자자 혜택 칸.
+필요한 화면 순서대로 만든다: 공유 링크 칸(M4) · 쪽 넘김(Pagination) · 단계 진행 표시(발행 ①~⑤ 가로) · 파일 첨부(근거 문서) · 날짜 선택 · 툴팁 · 드롭다운 메뉴 · 검색 입력 · 투자자 혜택 칸.
 
 ## 8. 문구와 어조
 
@@ -458,6 +504,11 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 모의 연동 | 연동됨 · 실시간(외부 기관에) | DART · 예탁원 · 신탁 · 증권사 · 예매처 |
 | AI 초안 | AI 작성 완료 · 자동 확정 | 사람 승인 전 |
 | 사전 실행(배지) · 대체 기록(상태) | 시뮬레이션 · 녹화 · 리플레이 | 라이브 대신 미리 남긴 트랜잭션(게이트웨이 `source: "replay"`) |
+| 대체 응답(배지) · 규칙 문장 | 기본 응답 · 오프라인 AI | STAR Agent 가 AI 대신 규칙으로 만든 문장(`agent.source: "fallback"`). AI 초안이라 부르지 않는다 |
+| 캐시 응답 | 저장본 · 재사용 | 같은 입력의 이전 AI 응답(`agent.source: "cache"`) |
+| 가상 원화(vKRW) | 원 · 원화 · 코인 · 포인트 | 분배에 쓰는 devnet 가상 원화 토큰. 실제 원화 아님. 금액 뒤 "vKRW" |
+| 정산 원장 | 매출 장부 · 정산표 | 예매처 · PG 가상 매출이 쌓이는 백엔드 원장(S8 → S9 입력) |
+| 가상 판매 배치 | 판매 시뮬레이션 · 자동 판매 | 가상 예매 데이터를 원장에 넣는 백엔드 일(S8). 화면 단추는 "가상 판매 넣기" |
 | 허가 목록(KYC 화이트리스트) | 화이트리스트 단독 · 블랙리스트 | 이 종목을 주고받을 수 있는 지갑 목록. 제목은 "허가 목록", 설명 첫 번째에 "(KYC 화이트리스트)"를 한 번 붙인다(덱 08 과 잇기) |
 | 계정 잠김(동결) | 계정 정지 · 차단 | KYC 승인 전 토큰 계정의 기본 상태(Token-2022 Default Frozen) |
 | 증권신고서와 함께 공시 | 비공개 · 준비 중 · 추후 공개 | 승인 전 종목의 위험 숫자 자리(D-24) |
@@ -480,7 +531,8 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 오류(일반) | 무엇이 안 됐다 + 왜(아는 만큼) + 다음 행동 | "점수를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요." [다시 시도] |
 | 입력 오류 | 무엇이 + 어떻게 고치나 | "사업비는 0보다 큰 숫자로 적어 주세요." |
 | 체인 실패 | 무엇이 실패 + 누가 거부(겹) + 사유 + 증거 | "비인가 지갑 전송 · 실패" / "허가 목록 거부 — 받는 지갑이 이 종목의 허가 목록(KYC 화이트리스트)에 없습니다." + 검사 순서 + 서명 · 탐색기(8.5) |
-| 대체 경로 | 무엇을 대신 보였나 | "LLM 응답이 늦어 저장된 응답(캐시)을 보여 줍니다." + `FlagBadge cached` / "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다." + `FlagBadge pre-executed` |
+| 대체 경로 | 무엇을 대신 보였나 | "LLM 응답이 늦어 저장된 응답(캐시)을 보여 줍니다." + `FlagBadge cached` / "규칙 기반 대체 응답 — AI 응답 시간 초과" + `FlagBadge fallback` / "미리 실행해 devnet 에 남긴 기록입니다 — 방금 실행한 결과가 아닙니다." + `FlagBadge pre-executed` |
+| 빈 차트 · 분배 전 | 무엇이 없다 + 무엇을 하면 생기나 | "아직 판매 기록이 없습니다. 가상 판매 배치를 돌리면 판매율이 쌓입니다." / "아직 분배 전입니다. 정산을 확정한 뒤 분배를 실행합니다." |
 | 공시 전 숫자 | 무엇이 + 언제 공개되나 | "증권신고서와 함께 공시" + 설명 "손익분기 · 원금 손실 시작 판매율과 발행인 후순위 금액은 증권신고서가 승인되면 함께 공시합니다." |
 
 ### 8.5 체인 거부 문구
@@ -521,7 +573,9 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | **공유 보상은 예매에만** | 공유 단추 아래 · 공유 시트 | "공유 링크는 예매 · 방문에만 쓰이고, 청약을 권유한 대가는 없습니다." |
 | **가상 데이터 · 모의 연동** | **모든 화면** 바닥글, 외부 기관 이름 옆 | `DataNotice` + `FlagBadge kind="virtual" / "mock"`("DART 제출" 옆 "모의 연동") |
 | **AI 초안** | AI 가 쓴 문단 · 분류 · 근거 옆, 승인 전 | `FlagBadge kind="ai-draft"`, 승인 뒤에도 "AI 초안 · 승인 Checker" 이력 |
-| **대체 경로** | 캐시 응답 · 사전 실행 트랜잭션을 쓴 곳 | `FlagBadge kind="cached" / "pre-executed"`, TxSignature 상태 "대체 기록" |
+| **대체 경로** | 캐시 응답 · 대체 응답(규칙 문장) · 사전 실행 트랜잭션을 쓴 곳 | `FlagBadge kind="cached" / "fallback" / "pre-executed"`, TxSignature `source="replay"` |
+| **가상 원화(vKRW)** | vKRW 금액이 보이는 모든 묶음(S9 정산 요약 · 분배 서명 목록 · 투자자 앱 분배 받은 칸) | `VirtualCurrencyNotice` — "가상 원화(vKRW) · 실제 원화 아님". 금액 단위는 "vKRW"("원" 금지) |
+| **가상 판매 데이터** | S8 판매율 차트 · 정산 원장 | `FlagBadge virtual label="가상 예매 데이터"` + `FlagBadge mock label="예매처 · 모의 연동"` |
 | **실제 행사명** | 파이프라인 · 예시 목록 | "예시" 꼬리표(불꽃축제 · BIFF · 부락페) |
 
 하지 않는 것: "연 20% 수익 기대" 같은 수익 강조 문구(반려 예시 PRM-032 를 보여 줄 때만 인용부호 안에), 큰 초록 % · 폭죽 · 반짝임, 수익률을 첫 화면 가장 큰 숫자로, 고지를 바닥에만, 고지 자리에 "자세히" 링크만.
@@ -618,6 +672,45 @@ WCAG 2.x 상대 휘도 식으로 계산했다(`python3 -I`, 반투명 바탕은 
 | 아래 12단 | 신고서 초안 요약 | `ChecklistSummary` + `Checklist` + `DiffBlock` | 8개 항목(이해상충 · 후순위 누락), 정정 diff v2 → v3 |
 
 상태: 불러오는 중(점수판 · 막대 `Skeleton`), 재채점 중(점수 옆 `Spinner` "다시 채점하는 중", 이전 값 유지), LLM 근거 대기 · 캐시(`FlagBadge cached`), 채점 오류(`Alert danger` + 다시 시도), 70점 미만(판정 배지 "구조보완" + 다음 단계 단추 대신 "구조 보완 항목 보기").
+
+### 12.5 화면 명세 — 발행 콘솔 ③ 신고서 · ④ 광고 심사 · ⑤ 승인(S3 · S4 · S5, 데스크톱)
+
+| 화면 | 자리 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| ③ 신고서(S3) | 왼쪽 7단 | `Card` + `ChecklistSummary total failed` + `Checklist` · `ChecklistItem no meta` | 목차 8개, 누락 "이해상충 · 발행인 후순위 투자" 굵게. 문단 출처 배지(ai-draft · fallback "규칙 문장") |
+| | 오른쪽 5단 | `Card` + 본문 + 필수 점검 목록 + 고칠 칸(`Checkbox`) | 고른 항목의 문단(첫 문단은 규칙 문장 — 37.5% · 65.3% · 2억), 실패 점검의 `message` + 고치는 칸 |
+| | 아래 12단 | `DiffBlock from to counts` + `DiffSection` + `DiffLine` + `DiffMark` | 정정 diff v2 → v3: "− 기본 판매율 가정 95%" / "+ 기본 판매율 가정 85%"(근거: 전년 동급 행사 판매율) / "+ 판매율 37.5% 미만 시 원금 손실 문구" |
+| ④ 광고 심사(S4) | 왼쪽 7단 | `Card` + `AdReviewItem` ×3(+ 즉석 1) | PRM-031 행사 홍보 · PRM-032 반려(`quote`) · PRM-033 투자 광고 · 준법 심사(`riskNotice` 투자 위험 고지), 출처 배지 |
+| | 오른쪽 5단 | `Card` + `Field` · `Textarea` + `Button` "분류하기" | 즉석 문구 → `AdReviewItem kind="pending"` → 결과. 이 화면의 primary 는 "분류하기" 하나 |
+| ⑤ 승인(S5) | 가운데 8단 | `Card` + `ApprovalItem`(Maker 발행사 → Checker 증권사, `detail` 신고서 v3 · 필수 점검 통과, `time`) + `ConfirmDialog` "승인" | 발행사 로그인: 단추 없음 + `actionNote`. 증권사 로그인: "승인" primary + 확인 창(제목 "증권신고서 v3 를 승인할까요?", 본문 "승인하면 공개 종목 페이지에 손익분기 · 원금 손실 시작 판매율이 공시되고 발행할 수 있습니다."). 승인 뒤: 상태 "승인" + `Alert success` + 다음 단계(STAR Launch 발행) 링크 |
+
+공통 상태: 불러오는 중 `Skeleton`, AI 대기("AI 가 신고서 초안을 쓰는 중(최대 1분)"), 대체 응답 `FlagBadge fallback`, 409 `FILING_INCOMPLETE` → `Alert danger` + 실패 점검 목록, 409 `MAKER_CHECKER` → `actionNote` 문구.
+
+### 12.6 화면 명세 — S8 판매율 공시(콘솔 데스크톱 · 투자자 앱 모바일)
+
+목적: 가상 판매 배치가 돌 때마다 판매율이 오르는 것을 손익분기 65.3% · 원금 손실 시작 37.5% 선과 함께 본다(R4.3). S9 정산의 입력(원장)이 쌓이는 것을 보인다(R4.4).
+
+| 앱 | 블록 | 컴포넌트 | 내용 · 규칙 |
+|---|---|---|---|
+| 콘솔 | 머리 행동 | `Button` "가상 판매 넣기"(primary 하나) + `FlagBadge virtual` | 백엔드 배치 한 번. 처리 중 `loading` |
+| 콘솔 | 판매율 차트(8단) | `Card` + `SellThroughChart size="md"` | 점 = §5.6 `history[]`(label · shortLabel D-45 · sellThrough.pct), 기준선 둘 늘, `meta` = 가상 예매 데이터 · 예매처 모의 연동, `status` = `ZoneBadge zone={sales.zone}`, `footnote` = 판매 매수 · 배치 `batchesDone`/`batchesTotal` · 다음 배치 |
+| 콘솔 | 옆 칸(4단) | `StatTile` ×4 | 티켓 판매율(13,600장 / 16,000장) · 손익분기 판매율 65.3%(`risk`) · 원금 손실 시작 37.5% 미만(`risk`) · 정산 원장 합계(정확한 금액) — 모두 백엔드 값(§5.6 `sellThrough` · `breakEven` · `lossStart` · `revenue`), 위험 칸은 판매율 칸과 같은 크기 |
+| 투자자 앱 | 판매율 공시 카드(12.2 순서 5) | `Card` + `SellThroughChart size="sm"` 또는 `ProgressBar` | 승인 뒤 = 기준선 둘, **승인 전 = `markersWithheld`**(선 · 범례 없이 한 줄), 수익률 없음 |
+
+상태: 판매 기록 없음(`emptyText`), 불러오는 중(`Skeleton` 같은 높이), 배치 실패(`Alert danger` + 다시 시도, 차트는 이전 값 유지).
+
+### 12.7 화면 명세 — S9 정산 · 분배 · 소각(콘솔 데스크톱)
+
+목적: 정산 원장 합계에서 투자자 배분이 정해지고, 보유자별 분배 서명이 devnet 에 남고, 소각으로 공급량이 0 이 되는 것을 한 장으로 본다(R4.5 · R3.4 · R3.5). 갤러리 「화면 조합 · S8 · S9」가 예시다.
+
+| 자리 | 블록 | 컴포넌트 | 내용 |
+|---|---|---|---|
+| 머리 | 화면 제목 · 행동 | `AppHeader console` + `Button` "분배 실행" 또는 "소각 실행"(단계에 맞는 primary 하나 — 되돌릴 수 없으니 `ConfirmDialog tone="danger"`) | 정산 · 분배 · 소각 |
+| 본문 8단 | 정산 요약 | `SettlementSummary` | ① 원장 합계(§5.7 `revenue` · `projectCost` · `operatingProfit`) → ② 투자자 배분(`investor`) → ③ 분배 전 잔량 소각(`preBurn`) · 1주당 vKRW · 보유자별 분배 서명(`distribution.holders`) · 체인 밖 배정분(`offChain`, 원 · 모의) → ④ 소각 · 공급량 → 0(devnet 체인 위 40주 → 0, `supply`) |
+| 본문 4단 | 증거 | `Card` + `ChainAddress`(mint · 분배 기록 계정) + 권리의 정본 한 줄(10장) + `ReconcileSummary`(있으면) | |
+| 바닥 | 고지 | `DataNotice` + 9장 가상 원화 | |
+
+상태: 분배 전(③ 빈 상태 + "분배 실행"), 분배 중(`TxSignature pending` "체인 응답을 기다리는 중입니다."), 분배 일부 실패(그 줄 상태 "실패" + 다시 시도 — 같은 요청 키로 이어 한다), 대체 기록(줄마다 "사전 실행"), 소각 전(④ 빈 상태 + "소각 실행").
 
 ## 13. 쓰는 법
 
@@ -831,3 +924,6 @@ function RouterLink({ href, ref, ...rest }: LinkComponentProps) {
 | 2026-12-05 | 라우터 링크 주입 `UIProvider linkComponent` · `AppLink` · `LinkComponentProps`, ButtonLink · BottomNav · Sidebar · EventCard 안쪽 링크가 주입 컴포넌트로 | 두 앱이 문서 전체 클릭 가로채기(`useSpaLinks`)로 우회하던 것을 없애려고. 바깥 링크는 그대로 새 창 | 두 앱의 모든 라이브러리 링크 |
 | 2026-12-05 | 토큰 `--bx-toast-max: 400px`(Tailwind `max-w-toast`) 추가, `ToastViewport placement` app · console, 5장 토스트 자리 | 백오피스에서 토스트가 화면 가운데 아래 480px 로 떠 사이드바 · 표를 가로질렀다 | 백오피스 전체 토스트 |
 | 2026-12-05 | `IndicatorBar change` 음수 = "↓−2"(U+2212 · `fg-body`) + 낭독기 "내림", `changeLabel` 더함 | 값이 내려가도 위쪽 화살표가 나오던 결함(원칙 ③ — 방향을 글자 · 기호로) | 콘솔 ① STAR Score 보강 비교 |
+| 2026-12-06 | **더하기만**(기존 속성 그대로): `FlagBadge kind="fallback"` "대체 응답", `ChecklistItem no · meta` · `ChecklistSummary total · failed` · `toChecklistStatus`, `DiffBlock from · to · counts · emptyText` · `DiffSection` · `DiffMark`, `AdReviewItem format · quote · riskNotice · actions · kind="pending"`, `ApprovalItem code 선택 · detail · time · actionNote`, `TxSignature commitment · slot · repeated · children`, `ProgressBar markersWithheld` | api.md §5.2 · §5.4 · §6.1 · §6.5 응답 꼴과 맞추려고(fe 가 앱 안에 임시로 둔 FallbackBadge 를 없애려고), 9장 — 투자 광고에만 위험 고지 · 반려 문구는 인용 | 콘솔 ③ 신고서 · ④ 광고 심사 · ⑤ 승인 · STAR Launch, 투자자 앱 판매율 카드 |
+| 2026-12-06 | **새 컴포넌트** `SellThroughChart`(판매율 시계열 · 기준선, 승인 전 선 없음) · `SettlementSummary`(정산 → 배분 → 분배 서명 → 소각 · 공급량) · `VirtualCurrencyNotice`, `formatVkrw`, 4.5 vKRW 표기 · 9장 가상 원화 · 가상 판매 데이터 줄, 용어(대체 응답 · 가상 원화 · 정산 원장 · 가상 판매 배치), 대비 표 차트 4줄, 화면 명세 12.5 · 12.6 · 12.7, 7.6 에서 차트 · 정산 요약 뺌 | 1차 제출(12-08) 범위 A 의 S8 · S9(plan §1.1) — 백엔드 값만 그리고, 가상 원화가 실제 원화로 읽히지 않게 | 콘솔 S8 판매율 공시 · S9 정산 · 분배 · 소각, 투자자 앱 판매율 · 분배 받은 칸 |
+| 2026-12-06 | api.md §5.5 · §5.6 · §5.7 · §6.6 응답 꼴에 다시 맞춤(**더하기만**): `ZoneBadge` · `sellThroughZone`(판매율 구간 — profit 은 neutral), `SellThroughPoint.shortLabel`, 차트 기준선 글자를 선 위 · 오른쪽(md)으로, `DiffBlock fromLabel · toLabel · counts.changed · added · removed` · `DiffLine kind` 에 op(added · removed · same) · `DiffSection meta`, `AdReviewItem kind="unreviewed" · matched · suggestion` · `toAdClass`(좁은 폭 2줄 배치), `ChecklistItem meta` 자리를 이름 아래로, `SettlementRow.deduct` · `SettlementSummary perUnit · preBurn · offChain`(vKRW 표 밖 한 줄) · `SettlementTx` · `burn.supplyExplorerUrl` | 백엔드가 준 이름 그대로 넘기게(화면에서 바꿔 적는 코드 줄이기), 체인 밖 배정분(원)과 vKRW 를 한 표에 섞지 않으려고, 좁은 폭에서 문구가 세로로 세워지던 것 | 콘솔 ③ 신고서 diff · ④ 광고 심사 · S8 · S9 |

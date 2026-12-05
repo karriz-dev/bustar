@@ -7,6 +7,7 @@ import type {
   EventRef,
   EvidenceResponse,
   FilingChecksResponse,
+  FilingDiffResponse,
   FilingResponse,
   ScoreResponse,
 } from "../types";
@@ -38,6 +39,8 @@ export const agentKeys = {
   filingVersion: (id: string, version: number) =>
     [...eventKeys.detail(id), "filing", "version", version] as const,
   filingChecks: (id: string) => [...eventKeys.detail(id), "filing", "checks"] as const,
+  filingDiff: (id: string, from: number, to: number) =>
+    [...eventKeys.detail(id), "filing", "diff", from, to] as const,
 };
 
 export function toRef(e: Event): EventRef {
@@ -192,5 +195,18 @@ export function useDraftFiling(event: Event) {
       // 상태 충돌(409)은 화면이 낡았다는 뜻 — 다시 읽는다
       if (e instanceof ApiError && e.status === 409) void refreshEvents();
     },
+  });
+}
+
+/* ---------- T09 정정 diff (§6.6) ---------- */
+
+/** 두 판의 기재 사항 줄 · 목차별 문단 비교(LLM 없음). 판이 둘 이상일 때만 부른다 */
+export function useFilingDiff(event: Event | undefined, from: number, to: number) {
+  const id = event?.id ?? "-";
+  return useQuery({
+    queryKey: agentKeys.filingDiff(id, from, to),
+    queryFn: ({ signal }) =>
+      api.get<FilingDiffResponse>(`/events/${id}/filing/diff?from=${from}&to=${to}`, { signal }),
+    enabled: Boolean(event) && from >= 1 && to > from,
   });
 }

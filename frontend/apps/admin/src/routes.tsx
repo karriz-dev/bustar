@@ -18,7 +18,12 @@ import { RouterLink } from "./lib/RouterLink";
  *   /issue/register/new    새 행사 등록(POST /events)
  *   /issue/score           ① STAR Score(채점 · 보강 비교 · 구조 설계 확정 · 시뮬레이션 · 지표별 근거)
  *   /issue/filing          ③ 증권신고서(목차 8개 · 누락 점검 — M2 주소가 없으면 목업)
- *   /issue/launch          STAR Launch(S7) — 지금은 체인 결과 칸 상태 미리보기(목업), 실제 연결은 T13
+ *   /issue/ad-review       ④ 광고 심사(홍보 문구 3분류 T10 · 광고 심사로 보내기 — Maker)
+ *   /issue/approval        ⑤ 승인 · 제출(Checker 승인 · 공시 확인)
+ *   /issue/launch          STAR Launch(S7) — 발행 · KYC · 전송 · 거부 두 겹(api.md §5.4)
+ *   /operate/sales         매출 연동(S8) — 가상 판매 배치 · 판매율 · 65.3% 선
+ *   /operate/settlement    정산 · 분배(S9) — 정산 요약 → 분배(vKRW) → 소각(공급량 0)
+ *   /operate/disclosure    공시 — 투자자 앱에 실린 판매율 · 정산 보고
  *   그 밖 메뉴             빈 상태(무엇이 · 언제)
  */
 
@@ -101,6 +106,36 @@ export const routes: RouteObject[] = [
             path: "issue/filing",
             lazy: async () => ({
               Component: (await import("./features/filing/FilingPage")).FilingPage,
+            }),
+          },
+          {
+            path: "issue/ad-review",
+            lazy: async () => ({
+              Component: (await import("./features/approval/AdReviewPage")).AdReviewPage,
+            }),
+          },
+          {
+            path: "issue/approval",
+            lazy: async () => ({
+              Component: (await import("./features/approval/ApprovalPage")).ApprovalPage,
+            }),
+          },
+          {
+            path: "operate/sales",
+            lazy: async () => ({
+              Component: (await import("./features/operate/SalesPage")).SalesPage,
+            }),
+          },
+          {
+            path: "operate/settlement",
+            lazy: async () => ({
+              Component: (await import("./features/operate/SettlementPage")).SettlementPage,
+            }),
+          },
+          {
+            path: "operate/disclosure",
+            lazy: async () => ({
+              Component: (await import("./features/operate/DisclosurePage")).DisclosurePage,
             }),
           },
           {

@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, type LucideIcon, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Info, type LucideIcon, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "../../utils/cx";
 import { Badge, type BadgeTone } from "../Badge/Badge";
@@ -15,15 +15,24 @@ export const approvalStatus: Record<
 };
 
 export interface ApprovalItemProps {
-  /** 예: APR-0418 */
-  code: string;
+  /** 예: APR-0418. 결재 번호가 없는 승인 게이트(S5)는 생략 */
+  code?: string;
   title: ReactNode;
   /** 요청한 사람(Maker) · 승인할 사람(Checker) — 같은 사람이면 안 된다 */
   maker?: ReactNode;
   checker?: ReactNode;
   status: ApprovalStatus;
+  /** 둘째 줄(예: 증권신고서 v3 · 필수 점검 7/7 통과) */
+  detail?: ReactNode;
+  /** 요청 · 승인 시각(예: 2026.12.07 14:02) — 상태 배지 옆 */
+  time?: string;
   /** Checker 에게만 보이는 단추(승인 · 반려) */
   actions?: ReactNode;
+  /**
+   * 단추가 없을 때 그 이유(예: 요청한 사람(Maker)은 승인할 수 없습니다. 증권사(Checker) 계정으로 승인합니다.).
+   * actions 가 있으면 보이지 않는다
+   */
+  actionNote?: ReactNode;
   className?: string;
 }
 
@@ -34,7 +43,10 @@ export function ApprovalItem({
   maker,
   checker,
   status,
+  detail,
+  time,
   actions,
+  actionNote,
   className,
 }: ApprovalItemProps) {
   const s = approvalStatus[status];
@@ -45,7 +57,7 @@ export function ApprovalItem({
         className,
       )}
     >
-      <code className="w-20 shrink-0 font-mono text-xs text-fg-muted">{code}</code>
+      {code && <code className="w-20 shrink-0 font-mono text-xs text-fg-muted">{code}</code>}
       <div className="min-w-0 flex-1">
         <p className="m-0 text-sm text-fg">{title}</p>
         {(maker || checker) && (
@@ -55,11 +67,21 @@ export function ApprovalItem({
             {checker && <>Checker {checker}</>}
           </p>
         )}
+        {detail && <p className="m-0 mt-0.5 text-xs text-fg-body">{detail}</p>}
       </div>
-      <Badge tone={s.tone} icon={<s.Icon />}>
-        {s.label}
-      </Badge>
+      <span className="flex shrink-0 items-center gap-2">
+        {time && <span className="text-2xs tabular-nums text-fg-muted">{time}</span>}
+        <Badge tone={s.tone} icon={<s.Icon />}>
+          {s.label}
+        </Badge>
+      </span>
       {actions && <div className="flex gap-2">{actions}</div>}
+      {!actions && actionNote && (
+        <p className="m-0 flex w-full items-start gap-1.5 text-xs text-fg-body">
+          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-fg-muted" />
+          <span>{actionNote}</span>
+        </p>
+      )}
     </div>
   );
 }
