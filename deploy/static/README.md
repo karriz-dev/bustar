@@ -1,5 +1,6 @@
 # BUSTAR 빌드본 서빙 — 데모 주소 고정(T19, D-21 기본안)
 
+갱신: 2026-12-06 19:55 KST — 메인 세션. **데모 주소 두 개는 빌드본 `bustar-static:20261206-1052-b0d0b8e`(커밋 b0d0b8e — manifest 형식 고침 포함, 8절 재배포)다.** 첫 전환은 `20261206-1030-7b4661b`(3-1절, 되돌리기용으로 이미지 보관).
 갱신: 2026-12-06 19:50 KST — cws-manager. **전환 끝: 데모 주소 두 개는 빌드본 `bustar-static:20261206-1030-7b4661b`(커밋 7b4661b, 깨끗한 트리)다.**
 Vite 3061 · 3062 는 꺼졌다. 3063(디자인 갤러리)만 아직 Vite. 터널 · DNS · bustar-api · bustar-chain 은 건드리지 않았다. 비밀값은 이 폴더에 없다(이름 · 포트 · 이미지 태그뿐).
 
@@ -29,8 +30,8 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 | `nginx/nginx.conf` · `nginx/app.conf` | 서빙 규칙(위 1절). 이미지에 구워 넣음 — 실행 중 바꾸지 않는다. `nginx.conf` 의 webmanifest mime 은 12-06 전환 뒤 추가(아직 이미지에 없음 — 3-1절) |
 | `build.sh` | 작업 폴더를 스냅숏(`/var/tmp/bustar-static-build/<태그>/`, node_modules · dist · _shots · .env 류 제외)으로 복사해 그것으로 빌드. 태그 `bustar-static:<UTC yyyymmdd-HHMM>-<git 7자>[-dirty]` 출력. 지금 도는 Vite · `frontend/node_modules` 에 영향 없음 |
 | `docker-compose.yml` | 서빙 컨테이너. `--env-file` 로 묶음을 고른다(없으면 멈춤). `restart: unless-stopped`, read-only, cap 최소, healthcheck, 로그 10 MB × 3 |
-| `trial.vars` | 시험 묶음: `bustar-static-trial`, 3071(web) · 3072(admin), 터널 없음. 태그 `20261206-1030-7b4661b`(컨테이너는 전환 뒤 지움 — 8절에서 다시) |
-| `demo.vars` | 데모 묶음: `bustar-static`, 3061 · 3062. **지금 태그 `20261206-1030-7b4661b`**(바꾸는 건 8절 재배포 때만) |
+| `trial.vars` | 시험 묶음: `bustar-static-trial`, 3071(web) · 3072(admin), 터널 없음. 태그 `20261206-1052-b0d0b8e`(컨테이너는 시험 뒤 지움 — 8절에서 다시) |
+| `demo.vars` | 데모 묶음: `bustar-static`, 3061 · 3062. **지금 태그 `20261206-1052-b0d0b8e`**(바꾸는 건 8절 재배포 때만) |
 | `cutover.sh` | 전환 · 되돌리기 · 확인(`status` · `check` 읽기만, `to-static` · `to-vite` 는 `--apply` 없으면 할 일만 보여 줌) |
 | `smoke.sh` · `smoke.mjs` | 화면 시험(Playwright 컨테이너, 약 2분 20초): 투자자 앱 모바일 2종 — 스플래시가 걷힌 뒤 판정, 로그아웃 상태 `/` → `/login` · `/wallet` → `/login?next=%2Fwallet` · `/portfolio` → `/login?next=%2Fportfolio` · `/events/WAVE-27` 그대로, 데모 투자자 A 로그인 → `/wallet` 새로고침 유지, manifest · 아이콘 머리 + Chrome manifest 해석. 백오피스 로그인 뒤 깊은 주소. `/api` 상태, 실패 요청 · 콘솔 오류(알려진 Google 항목은 따로 적고 실패로 안 셈 — 아래). 쓰기 호출은 데모 로그인(투자자 1 · 백오피스 1)뿐이어야 통과. 마지막 줄 `전부 통과 (통과/전체)`, 실패면 종료 코드 1. `MANIFEST_MIME=warn` 이면 manifest Content-Type 을 실패 대신 "주의"로 |
 
@@ -59,6 +60,12 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 - 재시작: `docker restart bustar-static` → 6초 뒤 healthy, `cutover.sh check` 전부 200. 탐침상 끊김 약 1초.
 - 보관: `bustar-api:r1-20261206`(= 도는 컨테이너 이미지 4a681c1dc69b) · `bustar-chain:r1-20261206`(a3f70b432fe7). 컨테이너는 다시 만들지 않음. 시험 컨테이너 `bustar-static-trial` 은 지움(`down`, 데이터 없음 — 8절에서 다시 만든다).
 - **manifest Content-Type**: 이 이미지는 `/manifest.webmanifest` 를 `application/octet-stream` 으로 낸다(nginx 1.30 기본 mime.types 에 webmanifest 없음). Chrome 은 형식을 안 따지고 읽는다(CDP `Page.getAppManifest` 오류 0, 설치 가능성 오류 0) → 화면 · 홈 화면 추가 영향 없음. 고침은 `nginx/nginx.conf` 의 `types { application/manifest+json webmanifest; }` — 이 이미지엔 없다(넣으면 빌드가 `-dirty` 가 되어 이번엔 깨끗한 커밋 빌드를 택함). 커밋 뒤 8절 재배포로 들어가고, 그때부터 `smoke.sh` 를 `MANIFEST_MIME` 없이(strict) 돌린다.
+
+### 3-2. 재배포 기록 (2026-12-06 19:52~19:58 KST, 태그 `20261206-1052-b0d0b8e`)
+
+- 까닭: `/manifest.webmanifest` 가 `application/octet-stream` 으로 나가던 것(nginx 기본 mime.types 에 없음)을 `application/manifest+json` 으로. 바뀐 것은 nginx.conf · smoke · README 뿐, 앱 코드는 7b4661b 와 같다.
+- 8절 순서: `build.sh`(git b0d0b8e, 깨끗) → 시험 포트 3071 · 3072 `smoke.sh` **72/72**(`MANIFEST_MIME` 없이 strict) → `demo.vars` 태그 → `docker compose --env-file demo.vars up -d` → `cutover.sh check` 네 줄 static · 200 → 외부 `smoke.sh https://bustar.carl-lee.dev https://bustar-admin.carl-lee.dev` **72/72**. 시험 컨테이너는 다시 지움.
+- 되돌리기: `demo.vars` 를 `20261206-1030-7b4661b` 로 바꾸고 같은 명령.
 
 ## 4. 재부팅 · 재시작
 
@@ -137,7 +144,7 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 0. 먼저 `deploy/static` 변경을 커밋한다(`build.sh` 는 `frontend` · `deploy/static` 에 커밋 안 된 변경이 있으면 태그에 `-dirty` 를 붙인다 — README · smoke 만 바뀌어도). 다음 재배포에는 manifest mime 고침(`nginx/nginx.conf`)이 들어간다.
 1. `build.sh` → 새 태그 → `trial.vars` 에 넣고 `docker compose --env-file trial.vars up -d` → `smoke.sh` 통과(mime 고침이 든 이미지부터는 `MANIFEST_MIME` 없이 strict).
 2. `demo.vars` 의 태그를 새 태그로 → `cd /workspace/bustar/deploy/static && docker compose --env-file demo.vars up -d`(컨테이너 다시 만듦, 끊김 1~3초 — `docker restart` 실측 약 1초) → `cutover.sh check` · `smoke.sh <https 두 주소>`.
-3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261206-1030-7b4661b`).
+3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261206-1052-b0d0b8e`, 바로 전 `20261206-1030-7b4661b`).
 
 배포 사이에 열려 있던 탭은 옛 index.html 을 들고 있어, 다음 화면 이동 때 옛 청크(`/assets/…`)를 못 찾을 수 있다(새로고침하면 해결). index.html 은 `no-cache` 라 Cloudflare · 브라우저가 붙잡지 않는다(지금 외부 머리 `cache-control: no-cache` · `cf-cache-status: DYNAMIC` 확인).
 
