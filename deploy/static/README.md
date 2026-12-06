@@ -1,5 +1,6 @@
 # BUSTAR 빌드본 서빙 — 데모 주소 고정(T19, D-21 기본안)
 
+갱신: 2026-12-07 02:10 KST — cws-manager. **데모 주소 두 개는 빌드본 `bustar-static:20261206-1700-0858d5d`(커밋 0858d5d = 앱 a0118ac 실시간 알림 SSE · 내 투자 · 신고서 PDF + smoke 고침, 8절 재배포 — 3-3절)다.** 바로 전 `20261206-1052-b0d0b8e`(되돌리기용 이미지 보관).
 갱신: 2026-12-06 19:55 KST — 메인 세션. **데모 주소 두 개는 빌드본 `bustar-static:20261206-1052-b0d0b8e`(커밋 b0d0b8e — manifest 형식 고침 포함, 8절 재배포)다.** 첫 전환은 `20261206-1030-7b4661b`(3-1절, 되돌리기용으로 이미지 보관).
 갱신: 2026-12-06 19:50 KST — cws-manager. **전환 끝: 데모 주소 두 개는 빌드본 `bustar-static:20261206-1030-7b4661b`(커밋 7b4661b, 깨끗한 트리)다.**
 Vite 3061 · 3062 는 꺼졌다. 3063(디자인 갤러리)만 아직 Vite. 터널 · DNS · bustar-api · bustar-chain 은 건드리지 않았다. 비밀값은 이 폴더에 없다(이름 · 포트 · 이미지 태그뿐).
@@ -27,13 +28,13 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 | 파일 | 무엇 |
 |---|---|
 | `Dockerfile` | 2단계: node 24(glibc)에서 `npm ci` → `npm run build -w apps/web -w apps/admin` → nginx 이미지. 베이스는 이 PC 에 있는 이미지를 다이제스트로 고정 |
-| `nginx/nginx.conf` · `nginx/app.conf` | 서빙 규칙(위 1절). 이미지에 구워 넣음 — 실행 중 바꾸지 않는다. `nginx.conf` 의 webmanifest mime 은 12-06 전환 뒤 추가(아직 이미지에 없음 — 3-1절) |
+| `nginx/nginx.conf` · `nginx/app.conf` | 서빙 규칙(위 1절). 이미지에 구워 넣음 — 실행 중 바꾸지 않는다. `nginx.conf` 의 webmanifest mime 은 `20261206-1052-b0d0b8e` 부터 이미지에 있음(3-2절) |
 | `build.sh` | 작업 폴더를 스냅숏(`/var/tmp/bustar-static-build/<태그>/`, node_modules · dist · _shots · .env 류 제외)으로 복사해 그것으로 빌드. 태그 `bustar-static:<UTC yyyymmdd-HHMM>-<git 7자>[-dirty]` 출력. 지금 도는 Vite · `frontend/node_modules` 에 영향 없음 |
 | `docker-compose.yml` | 서빙 컨테이너. `--env-file` 로 묶음을 고른다(없으면 멈춤). `restart: unless-stopped`, read-only, cap 최소, healthcheck, 로그 10 MB × 3 |
-| `trial.vars` | 시험 묶음: `bustar-static-trial`, 3071(web) · 3072(admin), 터널 없음. 태그 `20261206-1052-b0d0b8e`(컨테이너는 시험 뒤 지움 — 8절에서 다시) |
-| `demo.vars` | 데모 묶음: `bustar-static`, 3061 · 3062. **지금 태그 `20261206-1052-b0d0b8e`**(바꾸는 건 8절 재배포 때만) |
+| `trial.vars` | 시험 묶음: `bustar-static-trial`, 3071(web) · 3072(admin), 터널 없음. 태그 `20261206-1700-0858d5d`(컨테이너는 시험 뒤 지움 — 8절에서 다시) |
+| `demo.vars` | 데모 묶음: `bustar-static`, 3061 · 3062. **지금 태그 `20261206-1700-0858d5d`**(바꾸는 건 8절 재배포 때만) |
 | `cutover.sh` | 전환 · 되돌리기 · 확인(`status` · `check` 읽기만, `to-static` · `to-vite` 는 `--apply` 없으면 할 일만 보여 줌) |
-| `smoke.sh` · `smoke.mjs` | 화면 시험(Playwright 컨테이너, 약 2분 20초): 투자자 앱 모바일 2종 — 스플래시가 걷힌 뒤 판정, 로그아웃 상태 `/` → `/login` · `/wallet` → `/login?next=%2Fwallet` · `/portfolio` → `/login?next=%2Fportfolio` · `/events/WAVE-27` 그대로, 데모 투자자 A 로그인 → `/wallet` 새로고침 유지, manifest · 아이콘 머리 + Chrome manifest 해석. 백오피스 로그인 뒤 깊은 주소. `/api` 상태, 실패 요청 · 콘솔 오류(알려진 Google 항목은 따로 적고 실패로 안 셈 — 아래). 쓰기 호출은 데모 로그인(투자자 1 · 백오피스 1)뿐이어야 통과. 마지막 줄 `전부 통과 (통과/전체)`, 실패면 종료 코드 1. `MANIFEST_MIME=warn` 이면 manifest Content-Type 을 실패 대신 "주의"로 |
+| `smoke.sh` · `smoke.mjs` | 화면 시험(Playwright 컨테이너, 약 3분): 투자자 앱 모바일 2종 — 스플래시가 걷힌 뒤 판정, 로그아웃 상태 `/` → `/login` · `/wallet` → `/login?next=%2Fwallet` · `/portfolio` → `/login?next=%2Fportfolio` · `/notifications` → `/login?next=%2Fnotifications` · `/events/WAVE-27` 그대로, 데모 투자자 A 로그인 → `/wallet` 새로고침 유지 → `/portfolio`(GET `/me/portfolio`) → `/notifications`(안 읽은 알림이 있으면 "열면 모두 읽음" 쓰기가 생기므로 건너뛰고 주의, 그 POST 는 route 로 막아 둠), manifest · 아이콘 머리 + Chrome manifest 해석, U+2212 Pretendard woff2 4개(두 앱 CSS 가 가리키는 `/assets` 200 · font/woff2 · immutable). 백오피스 로그인 뒤 깊은 주소 + 신고서 인쇄 `/issue/filing/print?event=<WAVE-27 id>`(셸 밖, 판이 없으면 `GET …/filing` 404 + "아직 신고서 판이 없습니다"가 정상 — 예상한 응답으로 따로 적음). **실시간 스트림**(로그인 뒤 `GET /api/v1/me/stream` · `/admin/stream` 이 늘 열림): 로그인 뒤 단계는 `networkidle` 대신 domcontentloaded + 화면 요소 + 스트림 뺀 같은 출처 요청 0개 0.5초(settle), 화면 이동으로 끊기는 스트림은 실패 아님, 구간마다 스트림 200 · `text/event-stream` 확인, 429 STREAM_LIMIT 는 주의(3-3절), 로그아웃 구간은 스트림 요청 없어야 통과. `/api` 상태, 실패 요청 · 콘솔 오류(알려진 Google 항목은 따로 적고 실패로 안 셈 — 아래). 쓰기 호출은 데모 로그인(투자자 1 · 백오피스 1)뿐이어야 통과. 마지막 줄 `전부 통과 (통과/전체)`, 실패면 종료 코드 1. `MANIFEST_MIME=warn` 이면 manifest Content-Type 을 실패 대신 "주의"로 |
 
 ## 3. 시험 결과 (2026-12-06 00:40~00:55 KST, 태그 `20261205-1544-36d64d9-dirty`)
 
@@ -66,6 +67,16 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 - 까닭: `/manifest.webmanifest` 가 `application/octet-stream` 으로 나가던 것(nginx 기본 mime.types 에 없음)을 `application/manifest+json` 으로. 바뀐 것은 nginx.conf · smoke · README 뿐, 앱 코드는 7b4661b 와 같다.
 - 8절 순서: `build.sh`(git b0d0b8e, 깨끗) → 시험 포트 3071 · 3072 `smoke.sh` **72/72**(`MANIFEST_MIME` 없이 strict) → `demo.vars` 태그 → `docker compose --env-file demo.vars up -d` → `cutover.sh check` 네 줄 static · 200 → 외부 `smoke.sh https://bustar.carl-lee.dev https://bustar-admin.carl-lee.dev` **72/72**. 시험 컨테이너는 다시 지움.
 - 되돌리기: `demo.vars` 를 `20261206-1030-7b4661b` 로 바꾸고 같은 명령.
+
+### 3-3. 재배포 기록 (2026-12-07 02:00~02:15 KST, 태그 `20261206-1700-0858d5d`)
+
+- 까닭: 앱 커밋 a0118ac — 실시간 알림 SSE(D-33, 투자자 `GET /api/v1/me/stream` · 콘솔 `GET /api/v1/admin/stream`), 내 투자(D-35, `GET /me/portfolio`), 증권신고서 인쇄(D-34, 콘솔 `/issue/filing/print`), U+2212 Pretendard woff2 4개. 백엔드(bustar-api)는 이미 새 코드 — bustar-api · bustar-chain 은 다시 만들지 않음.
+- smoke 고침(0858d5d): 로그인 뒤에는 스트림이 늘 열려 `networkidle` 이 안 온다(콘솔 구간이 실패해 나머지를 건너뛰던 문제) → domcontentloaded + 화면 요소(콘솔은 사이드바 `백오피스 메뉴`) + settle(스트림 뺀 같은 출처 요청 0개 0.5초). 끊기는 스트림(ERR_ABORTED)은 실패 아님, 구간마다 스트림 200 · `text/event-stream` 확인, 로그아웃 구간은 스트림 없어야 함. 새 경로 `/notifications`(로그아웃 → `/login?next=%2Fnotifications`, 로그인 뒤 화면) · `/portfolio`(GET `/me/portfolio` 200) · `/issue/filing/print?event=<WAVE-27 id>`(셸 밖, 지금은 판 없음 → `…/filing` 404 + "아직 신고서 판이 없습니다" = 예상한 응답) · U+2212 woff2 4개(두 앱 200 · font/woff2 · immutable). 이어 a142ed7: 외부 smoke 첫 판에서 Pixel 7 로그인 화면에 한 번 나온 Google 항목(accounts.google.com iframe 의 report-only CSP `frame-ancestors 'self'` 콘솔 줄 + `csp.withgoogle.com` 보고 전송 ERR_BLOCKED_BY_ORB — 막는 것 없음, 우리 쪽에서 못 고침)을 알려진 항목으로. smoke 파일은 이미지에 안 들어가므로 이미지는 0858d5d 그대로.
+- 8절 순서: `build.sh`(git 0858d5d 깨끗, `GIT-STATUS.txt` 비어 있음, source `40657e0d2cf1ae04`, 기록 `/var/tmp/bustar-static-build/20261206-1700-0858d5d/`) → 시험 3071 · 3072 `cutover.sh check` static · 200 → `smoke.sh` **105/105 · 주의 1**(결과 `/var/tmp/bustar-smoke/20261206-170052/`) → `demo.vars` 태그 → `docker compose --env-file demo.vars up -d` 02:04:17 KST(0.4초 간격 탐침: 02:04:17.47 한 번 로컬 000 · 외부 502, 02:04:18.17 부터 전부 200 → 끊김 1초 미만, 6초 뒤 healthy) → `cutover.sh check` 네 줄 static · 200, 외부 index 가 새 청크(web `index-Bl8ktaat.js` · admin `index-Np-K9ZNv.js`) → 외부 `smoke.sh https://bustar.carl-lee.dev https://bustar-admin.carl-lee.dev` 첫 판 103/105(위 Google CSP 2건) → a142ed7 로 다시 **105/105 · 주의 1**(결과 `/var/tmp/bustar-smoke/20261206-170851/`). 시험 컨테이너는 지움.
+- 주의 1(시험 · 외부 같음) = **콘솔 스트림 429 STREAM_LIMIT ×2**: 백엔드 허브 한도가 계정당 동시 5 연결(`BUSTAR_STREAM_PER_USER`)인데, 떠난 탭의 연결을 서버가 약 60초 뒤에야 놓는다(bustar-api 로그 `stream closed … client_gone seconds 60` — nginx 가 다음 ping 쓰기 때 끊김을 알고, 백엔드는 그 뒤 ping 쓰기에서 앎). smoke 가 콘솔에서 이동 · 새로고침으로 1분 안에 7번 붙어 6 · 7번째가 429. 앱은 1분 뒤 다시 붙고 화면 · REST 는 그대로. **공개 데모는 모두 같은 데모 계정을 쓰므로 동시에 5탭 넘게 열면 실시간이 1분씩 빠진다** — be 판단(데모 계정 한도 · 오래된 연결 밀어내기 · 끊김 감지).
+- **nginx 를 거친 SSE**(02:12 KST, 데모 투자자 A 로그인 1번 — 토큰 미출력, 그 밖 쓰기 없음): `curl -N https://bustar.carl-lee.dev/api/v1/me/stream` 45초 — 시작 17:12:22.549Z → `event: ready` 22.737(0.19초, `unread 0`) → `: ping` 42.737 · 13:02.736(**정확히 20.000초 간격, 버퍼링 없음**). 외부 머리 `HTTP/2 200` · `content-type: text/event-stream` · `cache-control: no-store` · `cf-cache-status: DYNAMIC` · **Content-Encoding 없음**(브라우저처럼 gzip/br/zstd 를 받는다고 보내도 압축 안 함 — nginx `gzip_types` 에 event-stream 없음, Cloudflare 도 안 함). `X-Accel-Buffering: no` 는 백엔드가 붙이고 nginx 가 받아 버퍼링을 끈 뒤 밖으로는 내지 않는다(외부 · 로컬 응답 모두 없음). 같은 토큰으로 nginx 직접(127.0.0.1:3061) 3초: `HTTP/1.1 200` · `text/event-stream` · chunked · 압축 없음 · ready 즉시. nginx `proxy_read_timeout 180s` 는 20초 ping 이 있어 안 걸리고, Cloudflare 125초(5절)도 읽기 사이 시간 제한이라 20초 ping 이면 안 걸린다(45초 실측, 15분 수명 전체는 재지 않음).
+- 기록만: 콘솔 390px 가로 697px(앞 판 665px — 앱 성질, 실패로 안 셈).
+- 되돌리기: `demo.vars` 를 `20261206-1052-b0d0b8e` 로 바꾸고 `cd /workspace/bustar/deploy/static && docker compose --env-file demo.vars up -d`(그 이미지에는 SSE · 알림 화면이 없다 — 백엔드는 새 코드라 옛 화면도 그대로 돈다).
 
 ## 4. 재부팅 · 재시작
 
@@ -144,7 +155,7 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 0. 먼저 `deploy/static` 변경을 커밋한다(`build.sh` 는 `frontend` · `deploy/static` 에 커밋 안 된 변경이 있으면 태그에 `-dirty` 를 붙인다 — README · smoke 만 바뀌어도). 다음 재배포에는 manifest mime 고침(`nginx/nginx.conf`)이 들어간다.
 1. `build.sh` → 새 태그 → `trial.vars` 에 넣고 `docker compose --env-file trial.vars up -d` → `smoke.sh` 통과(mime 고침이 든 이미지부터는 `MANIFEST_MIME` 없이 strict).
 2. `demo.vars` 의 태그를 새 태그로 → `cd /workspace/bustar/deploy/static && docker compose --env-file demo.vars up -d`(컨테이너 다시 만듦, 끊김 1~3초 — `docker restart` 실측 약 1초) → `cutover.sh check` · `smoke.sh <https 두 주소>`.
-3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261206-1052-b0d0b8e`, 바로 전 `20261206-1030-7b4661b`).
+3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261206-1700-0858d5d`, 바로 전 `20261206-1052-b0d0b8e`, 그 전 `20261206-1030-7b4661b`).
 
 배포 사이에 열려 있던 탭은 옛 index.html 을 들고 있어, 다음 화면 이동 때 옛 청크(`/assets/…`)를 못 찾을 수 있다(새로고침하면 해결). index.html 은 `no-cache` 라 Cloudflare · 브라우저가 붙잡지 않는다(지금 외부 머리 `cache-control: no-cache` · `cf-cache-status: DYNAMIC` 확인).
 
@@ -166,7 +177,8 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 
 ## 10. 남은 확인
 
-- manifest mime 고침(`nginx/nginx.conf`, 3-1절)은 커밋 뒤 8절 재배포 때 들어간다(재배포 = 데모 주소 약 1~3초 끊김 — 사용자 · pmo 판단).
+- manifest mime 고침은 `20261206-1052-b0d0b8e` 부터 들어가 있다(3-2절).
+- 실시간 스트림 계정당 5 연결 · 떠난 연결 약 60초 유지 → 공개 데모 계정 공유 때 429(3-3절) — be 판단.
 - 첫 재부팅 때 4절 점검 한 줄로 `bustar-static` 의 `172.19.0.1` 바인드 자동 복구를 확인한다. 3063 은 그때 손으로 다시 켠다(또는 11절).
 - 2차 개발 주소의 터널 · DNS 추가는 사용자 확인 뒤.
 - `cws status` 는 `cws-` 이름 컨테이너만 보여 준다 — bustar 컨테이너는 `docker ps --filter name=bustar` 로 본다.
