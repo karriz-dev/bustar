@@ -17,6 +17,7 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/config"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
 	"github.com/karriz-dev/bustar/backend/internal/googleid"
+	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
 
@@ -27,6 +28,7 @@ type Deps struct {
 	Agent  *agent.Service     // STAR Agent(LLM). nil 이면 키 없는 서비스로 만든다
 	Chain  *chain.Client      // 체인 게이트웨이. nil 이면 설정값으로 만든다(토큰이 없으면 체인 주소는 503)
 	Google *googleid.Verifier // Google ID 토큰 검증. nil 이면 설정값으로 만든다(클라이언트 ID 가 없으면 꺼짐)
+	Hub    *notify.Hub        // 실시간 스트림 구독자 목록(SSE). nil 이면 설정값으로 만든다
 	Log    *slog.Logger
 	// DemoPasswordHash 는 데모 계정 공통 비밀번호의 해시다(리셋 때 다시 넣는다).
 	DemoPasswordHash string
@@ -36,7 +38,9 @@ type Deps struct {
 type server struct {
 	Deps
 	google    *googleid.Verifier
+	hub       *notify.Hub
 	dummyHash []byte // 없는 계정에도 비밀번호 비교 시간을 같게
+	walletBg  walletRetries
 }
 
 // New 는 Fiber 앱을 만든다. 미들웨어 순서: requestid → (접근 로그) → recover → helmet → cors →
@@ -52,7 +56,10 @@ func New(d Deps) *fiber.App {
 	if d.Google == nil {
 		d.Google = googleid.New(d.Config.Investor.GoogleClientID, d.Config.Investor.GoogleJWKSURL, nil)
 	}
-	s := &server{Deps: d, google: d.Google, dummyHash: mustHash("bustar-timing-equalizer")}
+	if d.Hub == nil {
+		d.Hub = notify.NewHub(d.Config.Stream.PerUser, d.Config.Stream.Total, d.Config.Stream.Buffer)
+	}
+	s := &server{Deps: d, google: d.Google, hub: d.Hub, dummyHash: mustHash("bustar-timing-equalizer")}
 	eh := errorHandler(d.Log)
 	app := fiber.New(fiber.Config{
 		AppName:      "bustar-api",
@@ -66,6 +73,12 @@ func New(d Deps) *fiber.App {
 		TrustProxyConfig:   fiber.TrustProxyConfig{Proxies: d.Config.TrustedProxies},
 		ProxyHeader:        fiber.HeaderXForwardedFor,
 		EnableIPValidation: true,
+	})
+
+	// 서버 종료 때 스트림을 먼저 끊는다(event: bye) — 열린 스트림이 graceful shutdown 을 막지 않게.
+	app.Hooks().OnPreShutdown(func() error {
+		s.hub.Close()
+		return nil
 	})
 
 	app.Use(requestid.New())
@@ -100,6 +113,11 @@ func New(d Deps) *fiber.App {
 	bookingLimit := perIP("booking", max(d.Config.Investor.BookingPerMinute, 1))
 	walletLimit := perIP("wallet", 10)    // 지갑 만들기 다시 시도(하루 상한과 별개)
 	sendLimit := perIP("me-transfer", 10) // 내 지갑 보내기(하루 상한과 별개)
+	streamPerMin := d.Config.Stream.PerMinute
+	if streamPerMin <= 0 {
+		streamPerMin = 120
+	}
+	streamLimit := perIP("stream", streamPerMin) // 실시간 연결 시도(다시 붙기 폭주 막기 — 동시 연결 상한은 허브)
 	investor := requireRoles(domain.RoleInvestor)
 	authn := s.authenticate()
 	all := []domain.Role{domain.RoleOperator, domain.RoleIssuer, domain.RoleBroker, domain.RoleTrustee, domain.RoleInvestor}
@@ -118,12 +136,18 @@ func New(d Deps) *fiber.App {
 	v1.Post("/auth/google", googleLimit, s.googleLogin)
 	v1.Get("/me/wallet", authn, investor, s.getMyWallet)
 	v1.Post("/me/wallet", walletLimit, authn, investor, s.createMyWallet)
+	v1.Get("/me/portfolio", authn, investor, s.myPortfolio)
 	v1.Post("/me/kyc", authn, investor, s.applyKYC)
 	v1.Post("/me/subscriptions", authn, investor, s.subscribe)
 	v1.Get("/me/subscriptions", authn, investor, s.mySubscriptions)
 	v1.Post("/me/transfers", sendLimit, authn, investor, s.myTransfer)
 	v1.Post("/me/share-links", authn, investor, s.createShareLink)
 	v1.Get("/me/share-links", authn, investor, s.myShareLinks)
+	// 투자자 알림(§5.8) — 저장 + SSE. 스트림 주소에는 limiter(연결 시도) 만 걸고 압축 · 버퍼링 미들웨어는 없다.
+	v1.Get("/me/notifications", authn, investor, s.myNotifications)
+	v1.Post("/me/notifications/read", authn, investor, s.readNotifications)
+	v1.Get("/me/stream", streamLimit, authn, investor, s.openStream(notify.KindInvestor))
+	v1.Get("/admin/stream", streamLimit, authn, requireRoles(console...), s.openStream(notify.KindOps))
 	v1.Get("/admin/kyc", authn, requireRoles(domain.RoleOperator, domain.RoleBroker), s.adminKYCList)
 	v1.Post("/admin/kyc/:userId/approve", authn, requireRoles(domain.RoleOperator, domain.RoleBroker), s.adminKYCDecide("approve"))
 	v1.Post("/admin/kyc/:userId/revoke", authn, requireRoles(domain.RoleOperator, domain.RoleBroker), s.adminKYCDecide("revoke"))
@@ -147,6 +171,7 @@ func New(d Deps) *fiber.App {
 	v1.Get("/events/:id/score/evidence", authn, requireRoles(console...), s.getEvidence)
 	v1.Post("/events/:id/filing/draft", aiLimit, authn, requireRoles(domain.RolesFor(domain.ActionDraftFiling)...), s.draftFiling)
 	v1.Get("/events/:id/filing", authn, requireRoles(console...), s.getFiling)
+	v1.Get("/events/:id/approval", authn, requireRoles(console...), s.getApproval)
 	v1.Get("/events/:id/filing/checks", authn, requireRoles(console...), s.filingChecks)
 	v1.Get("/events/:id/filing/diff", authn, requireRoles(console...), s.filingDiff)
 	// T10 홍보 문구 3분류(§5.5)
@@ -185,6 +210,7 @@ func New(d Deps) *fiber.App {
 	// 공개 읽기(로그인 없음) — 투자자 웹뷰 · 공유 링크. 내부 칸을 뺀 꼴(public.go).
 	v1.Get("/public/events", publicLimit, s.publicListEvents)
 	v1.Get("/public/events/:code", publicLimit, s.publicGetEvent)
+	v1.Get("/public/events/:code/filing", publicLimit, s.publicGetFiling)
 	v1.Post("/public/bookings", bookingLimit, s.publicBooking)
 
 	// STAR Agent(LLM) — 로그인 · 역할 · 횟수 제한 뒤에만. LLM 을 부를 수 있는 주소는 발행사 · 운영자만(K16, D-20).

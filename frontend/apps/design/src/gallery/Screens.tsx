@@ -153,7 +153,24 @@ export function Screens() {
           { src: "?screen=investor-wallet&kyc=pending", title: "KYC 확인 대기 · 360", small: true },
           { src: "?screen=investor&sheet=form", title: "청약 시트 · 390" },
           { src: "?screen=investor&sheet=applied", title: "청약 접수 · 360", small: true },
-          { src: "?screen=investor-portfolio&step=allocated", title: "내 투자 — 배정 결과 · 390" },
+          {
+            src: "?screen=investor-portfolio&tab=subs&step=allocated",
+            title: "내 투자 — 배정 결과 · 390",
+          },
+        ]}
+      />
+      <MobileSet
+        id="screen-portfolio"
+        title="투자자 앱 · 내 투자 — 계좌 요약 · 보유 손익 (12.11 · D-35)"
+        note="첫 화면에 총 자산 · 총 손익 · 총 수익률 + 고지(같은 카드 · 같은 굵기) + 보유 종목 첫 줄. 손익색 빨강 = 이익 · 파랑 = 손실"
+        frames={[
+          { src: "?screen=investor-portfolio", title: "이익(판매율 85%) · 390" },
+          {
+            src: "?screen=investor-portfolio&pnl=loss",
+            title: "손실(판매율 30%) · 360",
+            small: true,
+          },
+          { src: "?screen=investor-portfolio&step=applied", title: "배정 전(청약 중) · 390" },
         ]}
       />
       <MobileSet
@@ -180,6 +197,31 @@ export function Screens() {
           { src: "?screen=investor-booking", title: "예매 · 390" },
           { src: "?screen=investor-booking&done=1", title: "가상 예매 완료 · 360", small: true },
           { src: "?screen=investor-portfolio&tab=hold", title: "내 투자 — 보유 · 공유 링크 · 390" },
+        ]}
+      />
+      <MobileSet
+        id="screen-notify"
+        title="투자자 앱 · 알림(실시간) — 알림 화면 · 도착 토스트 (12.16)"
+        note="열면 모두 읽음(이번에 새것은 떠날 때까지 표시) · 날짜 묶음 · 누르면 link · 도착 토스트는 머리말 아래 — 하단 고정 줄 · 원금 비보장을 가리지 않는다"
+        frames={[
+          { src: "?screen=investor-notifications", title: "알림 화면 · 390" },
+          {
+            src: "?screen=investor-notifications&state=empty",
+            title: "빈 상태 · 360",
+            small: true,
+          },
+          { src: "?screen=investor-notifications&state=loading", title: "불러오는 중 · 390" },
+          {
+            src: "?screen=investor-notifications&state=error",
+            title: "불러오지 못함 · 360",
+            small: true,
+          },
+          { src: "?screen=investor-arrival&on=wallet", title: "도착 토스트 — 내 지갑 · 390" },
+          {
+            src: "?screen=investor-arrival&on=event",
+            title: "도착 토스트 — 종목 페이지(하단 고정 줄) · 360",
+            small: true,
+          },
         ]}
       />
       <article id="screen-console-kyc" className="scroll-mt-20">

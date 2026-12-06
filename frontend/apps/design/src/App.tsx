@@ -4,6 +4,12 @@ import { ConsoleAllocation, ConsoleKyc } from "./screens/ConsoleInvestors";
 import { ConsoleScore } from "./screens/ConsoleScore";
 import { ConsoleSettle } from "./screens/ConsoleSettle";
 import { InvestorLogin, InvestorOnboard } from "./screens/InvestorAccount";
+import {
+  type ArrivalDemo,
+  InvestorArrival,
+  InvestorNotifications,
+  type NotificationsDemo,
+} from "./screens/InvestorNotifications";
 import { InvestorBooking, InvestorPortfolio } from "./screens/InvestorPortfolio";
 import { InvestorSplash, type SplashDemo } from "./screens/InvestorSplash";
 import { InvestorWallet, type TransferDemo } from "./screens/InvestorWallet";
@@ -17,7 +23,8 @@ function pick<T extends string>(value: string | null, allowed: readonly T[], fal
  *  splash(&state=boot|loading|error — 앱 시작 12.15)
  *  investor(&risk=pending · &sheet=form|applied) · investor-login(&google=off) · investor-onboard(&state=creating|ready|failed|limited)
  *  investor-wallet(&kyc=none|pending|verified|rejected|revoked · &sheet=form|rejected|frozen|success)
- *  investor-portfolio(&tab=hold|subs · &step=applied|allocated) · investor-booking(&done=1)
+ *  investor-portfolio(&tab=hold|subs · &step=applied|allocated · &pnl=profit|loss — D-35) · investor-booking(&done=1)
+ *  investor-notifications(&state=list|empty|loading|error) · investor-arrival(&on=wallet|event · &hold=0 — 도착 토스트 12.16)
  *  console · settle · console-kyc(&confirm=1) · console-allocation(&role=broker|operator)
  *  ?theme=light 는 라이트(예비) 테마로 연다 */
 export function App() {
@@ -69,10 +76,23 @@ export function App() {
     case "investor-portfolio":
       return (
         <InvestorPortfolio
-          tab={pick(get("tab"), ["hold", "subs"] as const, "subs")}
+          tab={pick(get("tab"), ["hold", "subs"] as const, "hold")}
           step={pick(get("step"), ["applied", "allocated"] as const, "allocated")}
+          pnl={get("pnl") === "loss" ? "loss" : "profit"}
         />
       );
+    case "investor-notifications":
+      return (
+        <InvestorNotifications
+          state={pick<NotificationsDemo>(
+            get("state"),
+            ["list", "empty", "loading", "error"],
+            "list",
+          )}
+        />
+      );
+    case "investor-arrival":
+      return <InvestorArrival on={pick<ArrivalDemo>(get("on"), ["wallet", "event"], "wallet")} />;
     case "investor-booking":
       return <InvestorBooking done={get("done") === "1"} />;
     case "console":

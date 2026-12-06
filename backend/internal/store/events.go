@@ -235,3 +235,48 @@ func (s *Store) LastTransitionActor(ctx context.Context, tx *gorm.DB, eventID st
 	}
 	return *t.ActorID, nil
 }
+
+// ApprovalTrail 은 종목의 마지막 승인 전이와 그 전의 마지막 광고 심사로 보냄 전이다(Maker/Checker 기록).
+// 승인 전이가 없으면(시드 시작 상태 등) ErrNotFound. 보냄 전이가 없으면 submit 은 nil.
+func (s *Store) ApprovalTrail(ctx context.Context, eventID string) (approve *EventTransition, submit *EventTransition, err error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, nil, err
+	}
+	var a EventTransition
+	err = db.Where("event_id = ? AND action = ?", eventID, string(domain.ActionApprove)).Order("id DESC").Take(&a).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	var sb EventTransition
+	err = db.Where("event_id = ? AND action = ? AND id < ?", eventID, string(domain.ActionSubmitAds), a.ID).Order("id DESC").Take(&sb).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return &a, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return &a, &sb, nil
+}
+
+// SeedTransition 은 종목의 마지막 시드 전이(데모 시작 상태로 만든 기록)다.
+func (s *Store) SeedTransition(ctx context.Context, eventID string) (*EventTransition, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var t EventTransition
+	err = db.Where("event_id = ? AND action = ?", eventID, "seed").Order("id DESC").Take(&t).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}

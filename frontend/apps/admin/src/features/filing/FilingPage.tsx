@@ -51,6 +51,7 @@ import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import { FilingDiffCard } from "./FilingDiffCard";
+import { FilingPrintButton } from "./FilingPrintButton";
 
 /*
  * 발행 콘솔 ③ 증권신고서 — T08(docs/api.md §6.5 초안). 목차 8개 상태 + 필수 기재 누락 점검.
@@ -484,7 +485,12 @@ export function FilingBody({ event }: { event: Event }) {
       ) : (
         <div className="grid grid-cols-12 gap-5">
           <div className="col-span-7 flex flex-col gap-5">
-            <div className="flex min-h-9 items-center justify-end gap-2">{draftButton}</div>
+            <div className="flex min-h-9 items-center justify-end gap-2">
+              {filing.data?.from === "api" && (
+                <FilingPrintButton eventId={event.id} version={(shown ?? res).filing.version} />
+              )}
+              {draftButton}
+            </div>
             {older.isError && (
               <LoadError what="지난 판" error={older.error} retry={() => older.refetch()} />
             )}

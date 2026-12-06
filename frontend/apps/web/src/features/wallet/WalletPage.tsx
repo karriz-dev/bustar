@@ -29,6 +29,7 @@ import { hasLiveSession, useSession } from "../../stores/session";
 import { AccountButton } from "../account/AccountButton";
 import { LoginRequired } from "../auth/LoginRequired";
 import { ServerPending } from "../auth/ServerPending";
+import { HeaderBell } from "../notifications/HeaderBell";
 import { ChainResultCard } from "./ChainResultCard";
 import { KycSection } from "./KycSection";
 import { RIGHTS_LINE } from "./view";
@@ -334,6 +335,7 @@ export function WalletPage() {
                 disabled={me.isFetching}
               />
             )}
+            <HeaderBell />
             <AccountButton />
           </>
         }

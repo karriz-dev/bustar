@@ -15,3 +15,14 @@ export function isPublicPath(pathname: string, search = ""): boolean {
   if (/^\/booking\/?$/.test(pathname)) return Boolean(new URLSearchParams(search).get("event"));
   return false;
 }
+
+/**
+ * 이 앱에 있는 화면 주소인가(알림 link 를 누를 수 있게 할지) — routes.tsx 의 표와 맞춘다.
+ * 쿼리 · 해시는 빼고 경로만 본다. 바깥 주소 · //host 는 아니다.
+ */
+export function isAppPath(href: string): boolean {
+  if (!href.startsWith("/") || href.startsWith("//") || href.startsWith("/\\")) return false;
+  const pathname = href.split(/[?#]/, 1)[0] ?? "";
+  if (/^\/(portfolio|booking|wallet|notifications)?\/?$/.test(pathname)) return true;
+  return /^\/events\/[^/]+\/?$/.test(pathname);
+}

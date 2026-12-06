@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loginHref } from "../stores/session";
-import { isPublicPath, safeNext } from "./next";
+import { isAppPath, isPublicPath, safeNext } from "./next";
 
 describe("safeNext — 로그인 뒤 돌아갈 곳은 이 앱 안의 경로만", () => {
   it("앱 안 경로는 그대로", () => {
@@ -47,6 +47,35 @@ describe("isPublicPath — 로그인 없이 여는 공유 유입 주소", () => 
   it("홈 · 내 투자 · 내 지갑 · 모르는 주소는 로그인 필요", () => {
     for (const p of ["/", "/portfolio", "/wallet", "/events", "/events/WAVE-27/x", "/nope"]) {
       expect(isPublicPath(p)).toBe(false);
+    }
+  });
+});
+
+describe("isAppPath — 알림 link 를 누를 수 있게 할지(routes.tsx 와 맞춤)", () => {
+  it("앱 화면", () => {
+    for (const p of [
+      "/",
+      "/wallet",
+      "/wallet#kyc",
+      "/portfolio?tab=subscriptions",
+      "/booking",
+      "/notifications",
+      "/events/WAVE-27",
+    ]) {
+      expect(isAppPath(p), p).toBe(true);
+    }
+  });
+  it("앱에 없는 주소 · 바깥 주소", () => {
+    for (const p of [
+      "/admin",
+      "/events",
+      "/events/A/B",
+      "https://x.example",
+      "//x.example",
+      "/\\x",
+      "wallet",
+    ]) {
+      expect(isAppPath(p), p).toBe(false);
     }
   });
 });

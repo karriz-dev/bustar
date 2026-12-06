@@ -32,6 +32,8 @@
   --color-sol-purple: var(--bx-sol-purple);
   --color-sol-purple-text: var(--bx-sol-purple-text);
   --color-sol-green: var(--bx-sol-green);
+  --color-gain: var(--bx-gain);
+  --color-loss: var(--bx-loss);
 
   --font-*: initial;
   --font-sans: var(--bx-font-sans);
@@ -141,6 +143,11 @@
 }
 @utility pb-safe-3 {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--bx-space-unit) * 3);
+}
+
+/* 도착 알림 토스트 자리(design.md 5장 · 12.16) — 위 안전 영역 + 머리말(56px) 바로 아래 */
+@utility top-below-header {
+  top: calc(env(safe-area-inset-top, 0px) + var(--bx-header-h));
 }
 
 /* 쓰는 앱이 이 파일만 가져와도 라이브러리 클래스가 만들어지게 */

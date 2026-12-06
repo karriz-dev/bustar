@@ -1,177 +1,94 @@
-import {
-  Alert,
-  AppHeader,
-  Badge,
-  ButtonLink,
-  Card,
-  EmptyState,
-  HoldingRow,
-  ShareLinkCard,
-  Skeleton,
-  SubscriptionCard,
-  TabPanel,
-  Tabs,
-} from "@bustar/ui";
-import { ClipboardList, Coins, PieChart } from "lucide-react";
+import { AccountSummaryCard, Alert, AppHeader, Button, Skeleton, TabPanel, Tabs } from "@bustar/ui";
+import { PieChart, RotateCcw } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { errorMessage } from "../../api/client";
-import {
-  isMissingRoute,
-  useMyShareLinks,
-  useMySubscriptions,
-  useMyWallet,
-} from "../../api/queries/me";
-import type { ShareLink } from "../../api/types";
-import { formatDateTime } from "../../lib/datetime";
-import { shareLink } from "../../lib/share";
+import { isMissingRoute } from "../../api/queries/me";
+import { useMyPortfolio } from "../../api/queries/portfolio";
 import { hasLiveSession, useSession } from "../../stores/session";
-import { useToasts } from "../../stores/toast";
 import { AccountButton } from "../account/AccountButton";
 import { LoginRequired } from "../auth/LoginRequired";
-import { ServerPending } from "../auth/ServerPending";
-import { toSubscriptionCardProps } from "../wallet/view";
+import { HeaderBell } from "../notifications/HeaderBell";
+import { HoldingList } from "./HoldingList";
+import { MyShareLinks, Subscriptions, WalletHoldings } from "./panels";
+import { toAccountSummaryProps } from "./view";
 
 /*
- * 내 투자(하단 탭, design.md 12.11) — 보유(GET /me/wallet holdings) · 청약(GET /me/subscriptions) · 내 공유 링크.
- * 평가손익 · 수익률을 두지 않는다. 값은 모두 서버 것(배정 · 환급 · 토큰 서명).
+ * 내 투자(하단 탭) — 증권사 앱처럼(D-35, 2026-12-06 사용자):
+ *   맨 위 내 계좌 요약(GET /me/portfolio — 총 자산 · 총 손익 · 총 수익률 · 원금 · 평가(예상) · 예수금 · 청약 중)
+ *   → 탭 보유 종목(종목별 수익률 · 판매율 · 손익분기) | 청약(GET /me/subscriptions) | 공유 링크(GET /me/share-links)
+ *   → 위험 고지.
+ * - 합계 · 손익 · 수익률은 모두 서버 값. 손익 색은 이 화면만 국내 관습(토큰 gain · loss — @bustar/ui PnlValue) + 부호.
+ * - 컴포넌트는 @bustar/ui AccountSummaryCard · HoldingRow valuation(design.md 7.6 · 12.11).
+ * - 계좌 주소가 아직 없으면(404) 요약 카드를 빼고 예전 보유 목록(GET /me/wallet)으로 물러난다 — 목업으로 채우지 않는다.
  */
 
-type Tab = "holdings" | "subscriptions";
+type Tab = "holdings" | "subscriptions" | "share";
 const tabs: { value: Tab; label: string }[] = [
-  { value: "holdings", label: "보유" },
+  { value: "holdings", label: "보유 종목" },
   { value: "subscriptions", label: "청약" },
+  { value: "share", label: "공유 링크" },
 ];
 
-function Holdings() {
-  const me = useMyWallet();
-  if (me.isPending) return <Skeleton className="h-40" />;
-  if (me.isError)
-    return isMissingRoute(me.error) ? (
-      <ServerPending what="보유 종목" />
-    ) : (
-      <Alert variant="danger" title="보유를 불러오지 못했습니다" live>
-        <p>{errorMessage(me.error)}</p>
+function readTab(v: string | null): Tab {
+  return v === "subscriptions" || v === "share" ? v : "holdings";
+}
+
+function AccountSummary() {
+  const q = useMyPortfolio();
+  if (q.isPending) return <Skeleton className="h-96" />;
+  if (q.isError) {
+    // 주소가 아직 없으면 조용히 빠진다(아래 보유 탭이 예전 목록으로)
+    if (isMissingRoute(q.error)) return null;
+    return (
+      <Alert variant="danger" title="내 계좌를 불러오지 못했습니다" live>
+        <p>{errorMessage(q.error)}</p>
+        <div className="mt-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            iconStart={<RotateCcw />}
+            onClick={() => void q.refetch()}
+            disabled={q.isFetching}
+          >
+            다시 시도
+          </Button>
+        </div>
       </Alert>
     );
-  const readAt = formatDateTime(me.data.balances.asOf);
-  if (me.data.holdings.length === 0)
-    return (
-      <EmptyState
-        icon={<Coins />}
-        title="아직 보유한 종목이 없습니다"
-        description="청약이 배정되고 토큰을 받으면 여기에 쌓입니다."
-        action={<ButtonLink href="/">종목 보러 가기</ButtonLink>}
-      />
-    );
-  return (
-    <Card>
-      {me.data.holdings.map((h) => (
-        <HoldingRow
-          key={h.event.id}
-          name={h.event.name}
-          code={h.event.code}
-          href={`/events/${h.event.code}`}
-          status={<Badge tone="neutral">{h.event.status.label}</Badge>}
-          units={h.units}
-          amount={h.amount}
-          {...(typeof h.frozen === "boolean" ? { frozen: h.frozen } : {})}
-          {...(typeof h.whitelisted === "boolean" ? { whitelisted: h.whitelisted } : {})}
-          basis={h.source}
-          {...(readAt ? { readAt } : {})}
-          evidence={
-            h.lastTransfer
-              ? {
-                  signature: h.lastTransfer.signature,
-                  explorerUrl: h.lastTransfer.explorerUrl ?? undefined,
-                  source: h.lastTransfer.source,
-                  time: formatDateTime(h.lastTransfer.at),
-                }
-              : null
-          }
-        />
-      ))}
-    </Card>
-  );
+  }
+  return <AccountSummaryCard {...toAccountSummaryProps(q.data)} />;
 }
 
-function Subscriptions() {
-  const subs = useMySubscriptions();
-  if (subs.isPending) return <Skeleton className="h-40" />;
-  if (subs.isError)
-    return isMissingRoute(subs.error) ? (
-      <ServerPending what="내 청약" />
-    ) : (
-      <Alert variant="danger" title="청약을 불러오지 못했습니다" live>
-        <p>{errorMessage(subs.error)}</p>
-      </Alert>
-    );
-  if (subs.data.items.length === 0)
-    return (
-      <EmptyState
-        icon={<ClipboardList />}
-        title="아직 청약한 종목이 없습니다"
-        description="모집중인 종목에서 청약하면 여기에 쌓입니다."
-        action={<ButtonLink href="/">종목 보러 가기</ButtonLink>}
-      />
-    );
-  return (
-    <div className="flex flex-col gap-3">
-      {subs.data.items.map((s) => (
-        <SubscriptionCard key={s.id} {...toSubscriptionCardProps(s)} />
-      ))}
-    </div>
-  );
+function HoldingsPanel() {
+  const q = useMyPortfolio();
+  if (q.isPending) return <Skeleton className="h-40" />;
+  // 계좌 주소가 없거나(404) 읽지 못하면 체인 보유 목록으로 물러난다(오류는 요약 자리에 이미 보인다)
+  if (q.isError) return <WalletHoldings />;
+  return <HoldingList data={q.data} />;
 }
 
-function MyShareLinks() {
-  const links = useMyShareLinks();
-  const show = useToasts((s) => s.show);
-  if (!links.data || links.data.items.length === 0) return null;
-  const share = async (l: ShareLink) => {
-    // 공유 글에는 행사 이름만 — 수익 · 청약 권유를 넣지 않는다(design.md 12.13)
-    const r = await shareLink({
-      title: l.event.name,
-      text: `${l.event.name} · BUSTAR`,
-      url: l.url,
-    });
-    if (r === "copied") show("링크를 복사했습니다", "success");
-    if (r === "failed") show(`링크를 복사하지 못했습니다. 주소: ${l.url}`, "danger");
-  };
-  return (
-    <section aria-labelledby="share-title" className="flex flex-col gap-3">
-      <h2 id="share-title" className="m-0 text-h3 font-bold text-fg">
-        내 공유 링크
-      </h2>
-      {links.data.items.map((l) => (
-        <ShareLinkCard
-          key={l.code}
-          level={3}
-          title={l.event.name}
-          url={l.url}
-          onShare={() => void share(l)}
-          // 예매 건수 · 표 수(서버 stats). 방문 수는 계약에 없어 두지 않는다
-          bookings={l.stats.bookings}
-          tickets={l.stats.tickets}
-          rewardNote={links.data.reward.note}
-        />
-      ))}
-    </section>
-  );
-}
-
-/** 내 투자 — design.md 12.11 */
+/** 내 투자 — design.md 12.11 + D-35 */
 export function PortfolioPage() {
   const live = useSession(hasLiveSession);
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get("tab") === "subscriptions" ? "subscriptions" : "holdings";
+  const tab = readTab(params.get("tab"));
   return (
     <>
-      <AppHeader title="내 투자" actions={<AccountButton />} />
+      <AppHeader
+        title="내 투자"
+        actions={
+          <>
+            <HeaderBell />
+            <AccountButton />
+          </>
+        }
+      />
       <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-6">
         {!live ? (
           <LoginRequired icon={<PieChart />} title="로그인하면 내 청약 · 보유를 볼 수 있습니다." />
         ) : (
           <>
+            <AccountSummary />
             <Tabs
               id="portfolio"
               label="내 투자 고르기"
@@ -182,7 +99,13 @@ export function PortfolioPage() {
               }
             />
             <TabPanel tabsId="portfolio" value={tab} selected>
-              {tab === "holdings" ? <Holdings /> : <Subscriptions />}
+              {tab === "holdings" ? (
+                <HoldingsPanel />
+              ) : tab === "subscriptions" ? (
+                <Subscriptions />
+              ) : (
+                <MyShareLinks />
+              )}
             </TabPanel>
             <Alert variant="regulatory" title="원금이 보장되지 않습니다">
               <p>
@@ -190,7 +113,6 @@ export function PortfolioPage() {
                 페이지에서 확인해 주세요.
               </p>
             </Alert>
-            <MyShareLinks />
           </>
         )}
       </main>

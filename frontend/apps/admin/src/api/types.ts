@@ -1240,3 +1240,22 @@ export interface DeliverResponse {
   summary: { lines: number; delivered: number; failed: number; skipped: number; pending: number };
   disclosure: Disclosure;
 }
+
+/* ---------- 실시간 신호(2026-12-06 계약 — 메인 세션이 bustar-backend 와 함께 정함, api.md 반영 전) ---------- */
+
+/** GET /admin/stream 의 `event: ops` 주제 */
+export type OpsTopic = "kyc" | "subscription" | "allocation" | "booking" | "approval" | "chain";
+
+/**
+ * 저장 없는 신호 — "무엇이 바뀌었다"만 알린다. 화면은 이것으로 해당 목록을 다시 읽는다(값은 조회 응답이 정본).
+ * action 예: kyc/applied, subscription/created · cancelled, allocation/requested · approved · delivered,
+ * booking/created, approval/requested
+ */
+export interface OpsSignal {
+  topic: OpsTopic | (string & {});
+  action: string;
+  eventCode: string | null;
+  /** 서버가 쓴 한 줄(토스트에 그대로) */
+  summary: string;
+  at: string;
+}

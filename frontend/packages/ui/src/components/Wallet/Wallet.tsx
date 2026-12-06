@@ -20,6 +20,11 @@ import { FlagBadge } from "../Badge/Badge";
 import { Button } from "../Button/Button";
 import { Skeleton, Spinner } from "../Feedback/Feedback";
 import { LinkBase } from "../Link/Link";
+import {
+  HoldingPnl,
+  HoldingValuation,
+  type HoldingValuationData,
+} from "../Portfolio/HoldingValuation";
 import { VirtualCurrencyNotice } from "../Settlement/Settlement";
 import { CopyButton, ExplorerLink, NetworkTag, type TxSource } from "../TxSignature/TxSignature";
 
@@ -411,6 +416,11 @@ export interface HoldingRowProps {
       }
     | null
     | undefined;
+  /**
+   * 내 투자(D-35)의 평가 — 주면 수량 줄 오른쪽에 수익률 · 손익(PnlValue, 손익색),
+   * 그 아래 평가 칸(평가금액 · 원금 · 손익분기 · 원금 손실 시작 + 기준 줄). 안 주면 지금과 같다(내 지갑).
+   */
+  valuation?: HoldingValuationData | null | undefined;
   /** 보유 칸 아래 덧붙임(체인 대기 · 실패 TxSignature 등) */
   children?: ReactNode;
   className?: string;
@@ -434,6 +444,7 @@ export function HoldingRow({
   basis,
   readAt,
   evidence,
+  valuation,
   children,
   className,
 }: HoldingRowProps) {
@@ -443,8 +454,13 @@ export function HoldingRow({
     <div
       className={cx("flex flex-col gap-2 border-b border-line py-3.5 last:border-b-0", className)}
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <div className="min-w-0">
+      <div
+        className={cx(
+          "flex items-start justify-between gap-x-3 gap-y-1",
+          valuation ? "flex-nowrap" : "flex-wrap",
+        )}
+      >
+        <div className="min-w-0 flex-1">
           <p className="m-0 text-md font-bold text-fg">
             {href ? (
               <LinkBase href={href} className="hover:underline">
@@ -454,9 +470,20 @@ export function HoldingRow({
               name
             )}
           </p>
-          {code && <code className="font-mono text-xs text-fg-muted">{code}</code>}
+          {valuation ? (
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              {code && <code className="font-mono text-xs text-fg-muted">{code}</code>}
+              {status}
+            </span>
+          ) : (
+            code && <code className="font-mono text-xs text-fg-muted">{code}</code>
+          )}
         </div>
-        {status && <span className="shrink-0">{status}</span>}
+        {valuation ? (
+          <HoldingPnl basis={valuation.basis} pnl={valuation.pnl} rate={valuation.rate} />
+        ) : (
+          status && <span className="shrink-0">{status}</span>
+        )}
       </div>
       <p className="m-0 flex flex-wrap items-baseline gap-x-2">
         <span className="text-h2 font-bold tabular-nums tracking-tight text-fg">{unitText}</span>
@@ -466,6 +493,7 @@ export function HoldingRow({
           </span>
         )}
       </p>
+      {valuation && <HoldingValuation data={valuation} />}
       {facts.length > 0 && (
         <dl className="m-0 flex flex-wrap gap-x-4 gap-y-1">
           {facts.map((f) => (

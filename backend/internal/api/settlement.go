@@ -16,6 +16,7 @@ import (
 
 	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/settle"
 	"github.com/karriz-dev/bustar/backend/internal/store"
@@ -371,6 +372,9 @@ func (s *server) distributeEvent(c fiber.Ctx) error {
 		if out, err = s.Store.Transition(c.Context(), ev.ID, domain.ActionDistribute, PrincipalFrom(c).UserID, nil); err != nil {
 			return err
 		}
+		if op.Source == "live" { // 대체 기록(사전 실행)은 이번에 지급한 것이 아니라 알리지 않는다
+			s.notifyDistribution(c, ev, dist, mint)
+		}
 	}
 	return c.JSON(fiber.Map{"event": toLabeledEvent(out), "chain": chainResult(res, op), "preBurn": preBurn,
 		"distribution": dist, "disclosure": disclosure})
@@ -454,6 +458,9 @@ func (s *server) closeEvent(c fiber.Ctx) error {
 		if out, err = s.Store.Transition(c.Context(), ev.ID, domain.ActionClose, PrincipalFrom(c).UserID, nil); err != nil {
 			return err
 		}
+	}
+	if op.OK && op.Source == "live" {
+		s.notifyBurned(c, ev, res.Burn, op)
 	}
 	return c.JSON(fiber.Map{"event": toLabeledEvent(out), "chain": chainResult(res, op), "supply": sup, "disclosure": disclosure})
 }
@@ -558,4 +565,86 @@ func replayIf(cond bool, scene string) string {
 		return scene
 	}
 	return ""
+}
+
+// notifyDistribution 은 분배를 받은 보유자(BUSTAR 투자자)마다 distribution.paid 를 낸다(발행인 · 모르는 지갑은 뺀다).
+func (s *server) notifyDistribution(c fiber.Ctx, ev *store.Event, dist *distributionDTO, mint string) {
+	if dist == nil {
+		return
+	}
+	refs := []string{}
+	for _, h := range dist.Holders {
+		refs = append(refs, h.Label, h.Wallet)
+	}
+	owners := s.ownersOf(c.Context(), refs)
+	var notes []note
+	for _, h := range dist.Holders {
+		if h.Label == issuerWallet || h.Amount <= 0 {
+			continue
+		}
+		uid := owners[h.Label]
+		if uid == "" {
+			uid = owners[h.Wallet]
+		}
+		if uid == "" {
+			continue
+		}
+		notes = append(notes, note{userID: uid, typ: notify.DistributionPaid, eventCode: ev.Code,
+			vars: notify.Vars{Event: eventNameOf(ev), Amount: h.Amount, PerUnit: dist.PerUnitPayout},
+			data: map[string]any{"units": h.Units, "amount": h.Amount, "perUnitPayout": dist.PerUnitPayout, "symbol": "vKRW",
+				"virtual": true, "mint": mint, "distribution": dist.Address, "signature": h.Signature, "explorerUrl": h.ExplorerURL,
+				"source": dist.Source}})
+	}
+	s.notifyUsers(c.Context(), notes...)
+}
+
+// notifyBurned 는 전량 소각에서 토큰이 소각된 보유자(BUSTAR 투자자)마다 holding.burned 를 낸다.
+func (s *server) notifyBurned(c fiber.Ctx, ev *store.Event, raw json.RawMessage, op *store.ChainOp) {
+	var b struct {
+		Holders []struct {
+			Label       *string `json:"label"`
+			Wallet      string  `json:"wallet"`
+			Amount      string  `json:"amount"`
+			Signature   string  `json:"signature"`
+			ExplorerURL string  `json:"explorerUrl"`
+		} `json:"holders"`
+		SupplyAfter string `json:"supplyAfter"`
+	}
+	if len(raw) == 0 || json.Unmarshal(raw, &b) != nil {
+		return
+	}
+	label := func(l *string) string {
+		if l == nil {
+			return ""
+		}
+		return *l
+	}
+	refs := []string{}
+	for _, h := range b.Holders {
+		refs = append(refs, label(h.Label), h.Wallet)
+	}
+	owners := s.ownersOf(c.Context(), refs)
+	var notes []note
+	for _, h := range b.Holders {
+		units := atoi64(h.Amount)
+		if label(h.Label) == issuerWallet || units <= 0 {
+			continue
+		}
+		uid := owners[label(h.Label)]
+		if uid == "" {
+			uid = owners[h.Wallet]
+		}
+		if uid == "" {
+			continue
+		}
+		sig, ex := h.Signature, h.ExplorerURL
+		if sig == "" {
+			sig, ex = op.Signature, op.ExplorerURL
+		}
+		notes = append(notes, note{userID: uid, typ: notify.HoldingBurned, eventCode: ev.Code,
+			vars: notify.Vars{Event: eventNameOf(ev), Units: units},
+			data: map[string]any{"units": units, "mint": op.Mint, "supplyAfter": b.SupplyAfter, "signature": sig, "explorerUrl": ex,
+				"source": op.Source}})
+	}
+	s.notifyUsers(c.Context(), notes...)
 }

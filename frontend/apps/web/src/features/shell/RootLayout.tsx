@@ -3,6 +3,8 @@ import { Outlet, ScrollRestoration, useRouteError } from "react-router";
 import { RouterLink } from "../../lib/RouterLink";
 import { useToasts } from "../../stores/toast";
 import { isBooted, useBoot } from "../boot/boot";
+import { ArrivalHost } from "../notifications/ArrivalHost";
+import { RealtimeBridge } from "../notifications/RealtimeBridge";
 import { NoticeFooter } from "./NoticeFooter";
 
 function ToastHost() {
@@ -20,7 +22,8 @@ function ToastHost() {
 }
 
 /**
- * 모든 화면의 뿌리: 라우터 링크 주입(라이브러리 링크도 SPA 이동) · 스크롤 복원 · 토스트 자리.
+ * 모든 화면의 뿌리: 라우터 링크 주입(라이브러리 링크도 SPA 이동) · 스크롤 복원 · 토스트 자리(결과 · 도착) ·
+ * 로그인돼 있는 동안의 실시간 스트림(RealtimeBridge).
  * 부팅(스플래시 — main.tsx 의 BootSplash)이 세션을 확인하기 전에는 화면을 그리지 않는다.
  */
 export function RootLayout() {
@@ -28,7 +31,9 @@ export function RootLayout() {
   return (
     <UIProvider linkComponent={RouterLink}>
       {booted && <Outlet />}
+      {booted && <RealtimeBridge />}
       <ScrollRestoration />
+      <ArrivalHost />
       <ToastHost />
     </UIProvider>
   );

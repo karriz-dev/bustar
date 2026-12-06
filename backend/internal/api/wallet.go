@@ -16,6 +16,7 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/agent"
 	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
@@ -120,19 +121,45 @@ func (s *server) getMyWallet(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	w, err := s.walletOf(ctx, u.ID)
+	ws, err := s.walletSnapshot(c, u.ID)
 	if err != nil {
 		return err
 	}
-	// 지금 종목 중 청약했거나 전송 기록이 있는 것.
-	subs, _, err := s.Store.UserSubscriptions(ctx, u.ID, store.Page{Page: 1, PageSize: 100})
+	userOut := fiber.Map{"id": u.ID, "username": u.Username, "displayName": u.DisplayName, "email": u.Email,
+		"authProvider": providerOf(u.AuthProvider), "kycStatus": labeledKYC(u.KYCStatus)}
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.JSON(fiber.Map{"user": userOut, "kyc": kycOf(u.KYCStatus, times[u.ID]), "wallet": ws.w.dto(), "balances": ws.bal,
+		"holdings": ws.holdings, "distributions": ws.dists, "disclosure": disclosure})
+}
+
+// walletSnap 은 내 지갑 한 번 읽기의 결과다 — GET /me/wallet 과 GET /me/portfolio 가 같은 값(같은 체인 읽기 · 같은 원장)을 쓴다.
+type walletSnap struct {
+	w        walletView
+	subs     []store.Subscription
+	evs      []store.Event // 청약했거나 전송 기록이 있는 지금 종목(만든 순서)
+	x        publicExtras
+	ledger   map[string]int64 // 종목 → 원장 주수(받은 − 보낸, 소각 전 값)
+	holdings []holdingDTO     // evs 와 같은 순서 · 같은 길이
+	dists    []myDistributionDTO
+	bal      balancesDTO
+}
+
+// walletSnapshot 은 지갑 · 청약 · 전송 기록 · 체인 잔고(실패하면 원장)를 한 번에 읽는다.
+func (s *server) walletSnapshot(c fiber.Ctx, userID string) (*walletSnap, error) {
+	ctx := c.Context()
+	w, err := s.walletOf(ctx, userID)
 	if err != nil {
-		return err
+		return nil, err
+	}
+	// 지금 종목 중 청약했거나 전송 기록이 있는 것.
+	subs, _, err := s.Store.UserSubscriptions(ctx, userID, store.Page{Page: 1, PageSize: 100})
+	if err != nil {
+		return nil, err
 	}
 	refs := w.refsOf()
 	transfers, err := s.Store.WalletTransfers(ctx, refs)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var ids []string
 	subOf := map[string]string{}
@@ -149,7 +176,7 @@ func (s *server) getMyWallet(c fiber.Ctx) error {
 	}
 	evMap, err := s.Store.EventsByID(ctx, ids)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	evs := make([]store.Event, 0, len(ids))
 	for _, id := range ids {
@@ -160,11 +187,11 @@ func (s *server) getMyWallet(c fiber.Ctx) error {
 	slices.SortFunc(evs, func(a, b store.Event) int { return a.CreatedAt.Compare(b.CreatedAt) })
 	x, err := s.publicExtrasFor(c, evs)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ops, err := s.Store.ChainOpsForEvents(ctx, ids, []string{"security.create", "distribution"})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	mints := map[string]string{}
 	dists := map[string]store.ChainOp{}
@@ -221,7 +248,7 @@ func (s *server) getMyWallet(c fiber.Ctx) error {
 				if errors.As(err, &ge) {
 					code = ge.Err.Code
 				}
-				s.Log.Warn("wallet: 체인 읽기 실패 — 원장", "user", u.ID, "code", code)
+				s.Log.Warn("wallet: 체인 읽기 실패 — 원장", "user", userID, "code", code)
 				bal.Error = &balanceErrDTO{Code: code, Message: "체인에서 잔고를 읽지 못해 백엔드 원장 값을 보입니다."}
 				chainBal = nil
 			} else {
@@ -242,7 +269,7 @@ func (s *server) getMyWallet(c fiber.Ctx) error {
 		ev := &evs[i]
 		in, err := decodeInput(ev)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		lu := max(ledger[ev.ID], 0)
 		if domain.Status(ev.Status) == domain.StatusClosed {
@@ -284,11 +311,7 @@ func (s *server) getMyWallet(c fiber.Ctx) error {
 	if bal.Source == "ledger" {
 		bal.VKRW.Amount = ledgerVKRW
 	}
-	userOut := fiber.Map{"id": u.ID, "username": u.Username, "displayName": u.DisplayName, "email": u.Email,
-		"authProvider": providerOf(u.AuthProvider), "kycStatus": labeledKYC(u.KYCStatus)}
-	c.Set(fiber.HeaderCacheControl, "no-store")
-	return c.JSON(fiber.Map{"user": userOut, "kyc": kycOf(u.KYCStatus, times[u.ID]), "wallet": w.dto(), "balances": bal,
-		"holdings": holdings, "distributions": distOut, "disclosure": disclosure})
+	return &walletSnap{w: w, subs: subs, evs: evs, x: x, ledger: ledger, holdings: holdings, dists: distOut, bal: bal}, nil
 }
 
 // myDistribution 은 분배 기록에서 이 지갑 몫을 찾는다.
@@ -403,8 +426,25 @@ func (s *server) myTransfer(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if op.OK && op.Source == "live" { // 받는 쪽이 BUSTAR 투자자면 알린다(체인 성공이 기록된 뒤)
+		s.notifyTransferReceived(c, ev, to, req.Units, op, whoOf(p.UserID, p.DisplayName), w.PublicKey, p.UserID)
+	}
 	return c.JSON(fiber.Map{"event": subEventDTO{ID: ev.ID, Code: ev.Code, Name: ev.Name, Status: statusLabeled(ev.Status)},
 		"chain": chainResult(res, op), "disclosure": disclosure})
+}
+
+// notifyTransferReceived 는 받은 지갑의 주인(BUSTAR 투자자)에게 transfer.received 를 낸다. 보낸 사람은 가린 이름 · 줄인 공개키만.
+func (s *server) notifyTransferReceived(c fiber.Ctx, ev *store.Event, to string, units int64, op *store.ChainOp,
+	fromName, fromKey, fromUserID string) {
+	owners := s.ownersOf(c.Context(), []string{to})
+	uid, ok := owners[to]
+	if !ok || uid == fromUserID {
+		return
+	}
+	s.notifyUsers(c.Context(), note{userID: uid, typ: notify.TransferReceived, eventCode: ev.Code,
+		vars: notify.Vars{Event: eventNameOf(ev), Units: units},
+		data: map[string]any{"units": units, "from": map[string]any{"displayName": fromName, "wallet": shortKey(fromKey)},
+			"mint": op.Mint, "signature": op.Signature, "explorerUrl": op.ExplorerURL, "source": op.Source}})
 }
 
 // checkTransferCaps 는 하루(KST) 보내기 상한이다 — 계정 · 전체(수수료는 authority 가 낸다).

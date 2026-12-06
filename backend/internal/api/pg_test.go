@@ -124,6 +124,12 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 		g.whitelist, g.vkrw = map[string]bool{}, map[string]int64{}
 	}
 	if pk, ok := strings.CutPrefix(r.URL.Path, "/v1/wallets/"); ok && r.Method == http.MethodGet {
+		// 데모 지갑은 이름으로 보유를 적어 두었다 — 실제 게이트웨이처럼 공개키로 읽어도 같은 보유가 보이게.
+		for _, u := range seed.Users() {
+			if u.PublicKey != "" && u.PublicKey == pk && u.WalletLabel != "" {
+				pk = u.WalletLabel
+			}
+		}
 		sec := "[]"
 		if _, has := g.balances[pk]; has || g.whitelist[pk] {
 			sec = fmt.Sprintf(`[{"mint":"FakeMint1111","symbol":"WAVE-27","balance":"%d","tokenAccountExists":true,"accountState":"initialized","frozen":false,"whitelisted":%t}]`,
@@ -715,6 +721,13 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if metricsOf(t, w)["disclosed"] != false {
 		t.Error("승인 전 공개")
 	}
+	// 승인 전: 공개 신고서 403 NOT_DISCLOSED, 승인 기록 null.
+	if st, m, _ := a.do("GET", "/api/v1/public/events/WAVE-27/filing", "", ""); st != 403 || errorOf(t, m) != "NOT_DISCLOSED" {
+		t.Errorf("승인 전 공개 신고서 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("GET", "/api/v1/events/"+id+"/approval", "", brk); st != 200 || m["approval"] != nil {
+		t.Errorf("승인 전 승인 기록 = %d %v", st, m)
+	}
 	// T10: 홍보 문구 심사 전 승인 409.
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/approve", "", brk)
 	if st != 409 || errorOf(t, m) != "ADS_NOT_REVIEWED" {
@@ -734,6 +747,33 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	ap := m["approval"].(map[string]any)
 	if ap["filingVersion"] != float64(4) || ap["makerId"] == ap["checkerId"] || m["metrics"].(map[string]any)["disclosed"] != true {
 		t.Errorf("승인 응답 = %v", m)
+	}
+	// 승인 기록(PDF 표지): 판 · 시각 · Maker/Checker 역할만(이름 · id 없음).
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/approval", "", iss)
+	apr := mapOf(m["approval"])
+	if st != 200 || apr["filingVersion"] != float64(4) || apr["source"] != "workflow" || apr["approvedAt"] == nil ||
+		mapOf(apr["maker"])["role"] != "operator" || mapOf(apr["maker"])["roleLabel"] != "운영자" ||
+		mapOf(apr["checker"])["role"] != "broker" || len(mapOf(apr["checker"])) != 2 {
+		t.Errorf("승인 기록 = %d %v", st, m)
+	}
+	if st, _, _ := a.do("GET", "/api/v1/events/"+id+"/approval", "", a.login("investor-a")); st != 403 {
+		t.Errorf("투자자 승인 기록 = %d", st)
+	}
+	// 공개 신고서(로그인 없음): 승인된 판 하나, 허용 칸만.
+	st, m, _ = a.do("GET", "/api/v1/public/events/WAVE-27/filing", "", "")
+	pf := mapOf(m["filing"])
+	if st != 200 || pf["version"] != float64(4) || pf["kind"] == nil || pf["approvedAt"] != apr["approvedAt"] ||
+		len(pf["sections"].([]any)) == 0 || len(pf["checks"].([]any)) == 0 || len(pf["statements"].([]any)) == 0 {
+		t.Fatalf("공개 신고서 = %d %v", st, m)
+	}
+	raw, _ := json.Marshal(m)
+	for _, bad := range []string{"createdBy", "scoreRunId", "\"agent\"", "\"sources\"", "\"origin\"", "\"fix\"", "\"facts\""} {
+		if strings.Contains(string(raw), bad) {
+			t.Errorf("공개 신고서에 %s", bad)
+		}
+	}
+	if sec := mapOf(pf["sections"].([]any)[0]); len(sec) != 4 || sec["paragraphs"] == nil {
+		t.Errorf("공개 목차 = %v", sec)
 	}
 	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
 	mt := metricsOf(t, w)
@@ -932,5 +972,28 @@ func TestPGPromoReview(t *testing.T) {
 	}
 	if err := db.Exec(`UPDATE ad_reviews SET category = 'event_promo'`).Error; err == nil {
 		t.Error("ad_reviews 를 고쳤다")
+	}
+}
+
+// 데모 시작 상태(approved 프리셋)로 승인된 종목: Maker/Checker 기록이 없고(source seed) 승인된 신고서 판도 없다 → 공개 신고서 404.
+func TestPGApprovalSeedPreset(t *testing.T) {
+	a, _, _ := pgApp(t)
+	op := a.login("operator")
+	if st, m, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
+		t.Fatalf("리셋 = %d %v", st, m)
+	}
+	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	id := w["id"].(string)
+	st, m, _ := a.do("GET", "/api/v1/events/"+id+"/approval", "", op)
+	apr := mapOf(m["approval"])
+	if st != 200 || apr["source"] != "seed" || apr["maker"] != nil || apr["checker"] != nil || apr["filingVersion"] != nil ||
+		apr["approvedAt"] == nil {
+		t.Errorf("시드 승인 기록 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("GET", "/api/v1/public/events/WAVE-27/filing", "", ""); st != 404 || errorOf(t, m) != "FILING_NOT_FOUND" {
+		t.Errorf("시드 공개 신고서 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("GET", "/api/v1/public/events/NOPE-99/filing", "", ""); st != 404 || errorOf(t, m) != "EVENT_NOT_FOUND" {
+		t.Errorf("없는 종목 = %d %v", st, m)
 	}
 }

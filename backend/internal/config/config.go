@@ -37,6 +37,18 @@ type Config struct {
 	AI AIConfig
 
 	Investor InvestorConfig
+
+	Stream StreamConfig
+}
+
+// StreamConfig 는 실시간 스트림(SSE — /me/stream · /admin/stream, api.md §5.8) 설정이다. 0 이면 기본값.
+type StreamConfig struct {
+	PerUser   int           // 계정당 동시 연결(기본 5)
+	Total     int           // 전체 동시 연결(기본 500 — 두 종류 합)
+	Ping      time.Duration // 주석 줄 간격(기본 20초 — Cloudflare 125초 · nginx 180초보다 짧게)
+	Lifetime  time.Duration // 연결 수명(기본 15분 — 끝나면 event: bye, 클라이언트가 Last-Event-ID 로 다시 붙음)
+	Buffer    int           // 구독자마다 메시지 버퍼(기본 64 — 차면 끊는다)
+	PerMinute int           // 연결 시도 IP 당 분당(기본 120 — 다시 붙기 폭주 막기, 행사장 NAT 고려해 넉넉히)
 }
 
 // InvestorConfig 는 투자자 M4(D-30) 설정이다 — Google 로그인 · 수탁 지갑 · 공개 데모의 상한(SOL 이 빠지지 않게).
@@ -104,6 +116,14 @@ func Load() (Config, error) {
 			GlobalTransferDaily: capEnv("BUSTAR_TRANSFER_DAILY_LIMIT", 300),
 			ShareBaseURL:        strings.TrimRight(env("BUSTAR_SHARE_BASE_URL", "https://bustar.carl-lee.dev"), "/"),
 		},
+		Stream: StreamConfig{
+			PerUser:   intEnv("BUSTAR_STREAM_PER_USER", 5),
+			Total:     intEnv("BUSTAR_STREAM_TOTAL", 500),
+			Ping:      durationEnv("BUSTAR_STREAM_PING", 20*time.Second),
+			Lifetime:  durationEnv("BUSTAR_STREAM_LIFETIME", 15*time.Minute),
+			Buffer:    intEnv("BUSTAR_STREAM_BUFFER", 64),
+			PerMinute: intEnv("BUSTAR_STREAM_PER_MINUTE", 120),
+		},
 		AI: AIConfig{
 			BaseURL:      env("BUSTAR_AI_BASE_URL", "https://api.anthropic.com"),
 			Effort:       env("BUSTAR_AI_EFFORT", "low"),
@@ -166,6 +186,8 @@ func (c Config) Summary() map[string]any {
 			"walletDaily": c.Investor.WalletDailyLimit, "userTransferDaily": c.Investor.UserTransferDaily,
 			"transferDaily": c.Investor.GlobalTransferDaily,
 		},
+		"stream": map[string]any{"perUser": c.Stream.PerUser, "total": c.Stream.Total, "ping": c.Stream.Ping.String(),
+			"lifetime": c.Stream.Lifetime.String(), "perMinute": c.Stream.PerMinute},
 		"corsOrigins":     c.CORSOrigins,
 		"loginPerMinute":  c.LoginPerMinute,
 		"publicPerMinute": c.PublicPerMinute,

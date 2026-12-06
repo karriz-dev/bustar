@@ -110,6 +110,13 @@ const swatches: { group: string; items: { v: string; use: string }[] }[] = [
     ],
   },
   {
+    group: "손익 — 내 투자 전용(D-35)",
+    items: [
+      { v: "--bx-gain", use: "이익(+) 글자 · 부호와 함께" },
+      { v: "--bx-loss", use: "손실(−) 글자 · 부호와 함께" },
+    ],
+  },
+  {
     group: "3 Scenes · 솔라나",
     items: [
       { v: "--bx-scene-festival", use: "FESTIVAL 점 · 무늬" },
@@ -135,8 +142,13 @@ const pairs: { f: string; b: string; need: number; use: string; under?: string }
   { f: "--bx-danger", b: "--bx-danger-soft", need: 4.5, use: "위험 배지" },
   { f: "--bx-danger", b: "--bx-surface-2", need: 4.5, use: "실패 사유 / 서명 칸" },
   { f: "--bx-sol-purple-text", b: "--bx-surface-2", need: 4.5, use: "탐색기 링크" },
+  { f: "--bx-gain", b: "--bx-surface", need: 4.5, use: "이익 / 내 투자 카드" },
+  { f: "--bx-gain", b: "--bx-surface-2", need: 4.5, use: "이익 / 카드 안 칸" },
+  { f: "--bx-loss", b: "--bx-surface", need: 4.5, use: "손실 / 내 투자 카드" },
+  { f: "--bx-loss", b: "--bx-surface-2", need: 4.5, use: "손실 / 카드 안 칸" },
   { f: "--bx-line-strong", b: "--bx-surface", need: 3, use: "입력 테두리 / 카드" },
   { f: "--bx-accent", b: "--bx-surface-3", need: 3, use: "막대 / 트랙" },
+  { f: "--bx-accent-fill", b: "--bx-bg", need: 3, use: "알림 종 배지 / 머리말" },
   { f: "--bx-fg-disabled", b: "--bx-bg", need: 0, use: "비활성(기준 밖)" },
 ];
 

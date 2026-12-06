@@ -2,6 +2,8 @@ import {
   Button,
   ConfirmDialog,
   DataNotice,
+  NOTIFICATION_TOAST_MS,
+  notificationTone,
   Sidebar,
   type SidebarGroup,
   Toast,
@@ -19,6 +21,7 @@ import { canResetDemo } from "../../lib/permissions";
 import { hasLiveSession, useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
 import { HealthStatus } from "../health/HealthStatus";
+import { OpsStream } from "../realtime/OpsStream";
 import { useCurrentEvent } from "./currentEvent";
 import { menu, menuItemFor, menuStatus } from "./menu";
 
@@ -69,7 +72,16 @@ function ToastHost() {
   return (
     <ToastViewport placement="console">
       {items.map((t) => (
-        <Toast key={t.id} tone={t.tone} onDismiss={() => dismiss(t.id)}>
+        <Toast
+          key={t.id}
+          tone={t.tone}
+          onDismiss={() => dismiss(t.id)}
+          {...(t.title ? { title: t.title } : {})}
+          {...(t.iconOf ? { icon: notificationTone(t.iconOf).icon } : {})}
+          {...(t.href ? { href: t.href, onClick: () => dismiss(t.id) } : {})}
+          // 실시간 신호는 토스트가 6초를 센다(포인터 · 초점이 안에 있으면 멈춤). 결과 토스트는 가게(stores/toast)가 3초
+          {...(t.key ? { duration: NOTIFICATION_TOAST_MS } : {})}
+        >
           {t.message}
         </Toast>
       ))}
@@ -231,6 +243,7 @@ export function ConsoleShell() {
         <Outlet />
       </div>
       <DemoResetDialog open={resetOpen} onClose={() => setResetOpen(false)} />
+      <OpsStream />
       <ToastHost />
     </div>
   );

@@ -23,6 +23,7 @@ import { useEventList } from "../../api/queries/events";
 import { isMissingRoute } from "../../api/queries/me";
 import { useAttribution } from "../../stores/attribution";
 import type { EventView } from "../event/model";
+import { HeaderBell } from "../notifications/HeaderBell";
 
 /*
  * 예매(하단 탭, design.md 12.12) — 가상 예매처 · 모의 연동(실제 결제 · 발권 없음). 로그인 없이 된다.
@@ -69,7 +70,15 @@ export function BookingPage() {
 
   return (
     <>
-      <AppHeader title="예매" actions={<FlagBadge kind="mock" label="가상 예매처 · 모의 연동" />} />
+      <AppHeader
+        title="예매"
+        actions={
+          <>
+            <FlagBadge kind="mock" label="가상 예매처 · 모의 연동" />
+            <HeaderBell />
+          </>
+        }
+      />
       <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-6">
         <Alert variant="info" title="가상 예매처입니다">
           <p>실제 표가 발권되지 않고 결제도 없습니다. 예매 수는 판매율 공시 데모에 쓰입니다.</p>

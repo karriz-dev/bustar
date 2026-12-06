@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"time"
 
@@ -85,6 +86,8 @@ func (s *server) submitAds(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	s.publishOps(opsApproval, "requested", out.Code, fmt.Sprintf("%s 가 %s 를 광고 심사로 보냈습니다 — 승인(Checker: 증권사 · 운영자) 대기",
+		PrincipalFrom(c).DisplayName, out.Code))
 	return c.JSON(fiber.Map{"event": toLabeledEvent(out), "filing": fiber.Map{"version": f.Version, "summary": sum}, "disclosure": disclosure})
 }
 
@@ -130,6 +133,7 @@ func (s *server) approveEvent(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	s.publishOps(opsApproval, "approved", out.Code, fmt.Sprintf("%s 를 승인했습니다 — %s", out.Code, PrincipalFrom(c).DisplayName))
 	in, err := decodeInput(out)
 	if err != nil {
 		return err

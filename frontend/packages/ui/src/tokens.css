@@ -47,6 +47,10 @@
   --bx-sol-purple: #9945ff;
   --bx-sol-purple-text: #b48aff;
   --bx-sol-green: #14f195;
+
+  /* 손익: 내 투자(계좌 · 보유 손익 숫자)에만 — 국내 관습 빨강 = 이익 · 파랑 = 손실, 부호와 함께(D-35) */
+  --bx-gain: #ff5a4e;
+  --bx-loss: #6f96ff;
 }
 
 /* 색 — 라이트(예비). <html data-theme="light"> 로 바꾼다 */
@@ -88,6 +92,9 @@
   --bx-sol-purple: #7a2fe0;
   --bx-sol-purple-text: #7a2fe0;
   --bx-sol-green: #087a49;
+
+  --bx-gain: #c41f2a;
+  --bx-loss: #2453cf;
 }
 
 /* 테마와 무관한 값 */

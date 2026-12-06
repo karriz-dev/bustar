@@ -6,6 +6,7 @@ import { ComponentsDisplay } from "./ComponentsDisplay";
 import { ComponentsEngine } from "./ComponentsEngine";
 import { ComponentsFrame } from "./ComponentsFrame";
 import { ComponentsInvestor } from "./ComponentsInvestor";
+import { ComponentsNotification } from "./ComponentsNotification";
 import { Principles, Tokens } from "./Foundations";
 import { Screens } from "./Screens";
 
@@ -80,11 +81,22 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     sub: [
       { id: "c-auth", label: "로그인 (Google · 데모)" },
       { id: "c-wallet", label: "WalletCard · 고지" },
+      { id: "c-pnl", label: "손익 · 계좌 요약 (D-35)" },
       { id: "c-holding", label: "HoldingRow · vKRW" },
       { id: "c-kyc", label: "KYC · StepList" },
       { id: "c-subscription", label: "청약 · 배정" },
       { id: "c-transfer", label: "보내기" },
       { id: "c-share", label: "ShareLinkCard" },
+    ],
+  },
+  {
+    id: "c-notify",
+    label: "알림(실시간)",
+    sub: [
+      { id: "c-notify-bell", label: "NotificationBell" },
+      { id: "c-notify-item", label: "NotificationItem" },
+      { id: "c-notify-types", label: "type → tone · 문구" },
+      { id: "c-notify-toast", label: "도착 토스트" },
     ],
   },
   {
@@ -97,9 +109,11 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "screen-start", label: "투자자 앱 시작" },
       { id: "screen-login", label: "투자자 로그인 · 지갑" },
       { id: "screen-subscribe", label: "투자자 KYC · 청약" },
+      { id: "screen-portfolio", label: "투자자 내 투자 (D-35)" },
       { id: "screen-wallet", label: "투자자 내 지갑 · 보내기" },
       { id: "screen-booking", label: "투자자 예매 · 공유" },
       { id: "screen-console-kyc", label: "콘솔 KYC · 배정" },
+      { id: "screen-notify", label: "투자자 알림 · 도착 토스트" },
     ],
   },
 ];
@@ -112,6 +126,7 @@ const groups: Record<string, () => JSX.Element> = {
   "c-engine": ComponentsEngine,
   "c-frame": ComponentsFrame,
   "c-investor": ComponentsInvestor,
+  "c-notify": ComponentsNotification,
   screens: Screens,
 };
 
@@ -150,7 +165,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-06 (3차)
+            @bustar/ui 0.1.0 · design.md 2026-12-06 (6차)
           </span>
           <button
             type="button"
@@ -238,6 +253,7 @@ export function Gallery() {
                 <ComponentsEngine />
                 <ComponentsFrame />
                 <ComponentsInvestor />
+                <ComponentsNotification />
                 <Screens />
               </>
             )}

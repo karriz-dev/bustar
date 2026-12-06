@@ -78,6 +78,13 @@ export const routes: RouteObject[] = [
         path: "login",
         lazy: async () => ({ Component: (await import("./features/login/LoginPage")).LoginPage }),
       },
+      // 증권신고서 PDF · 인쇄(A4, 콘솔 셸 없이 · 로그인 필요) — ?event=<id>&version=<판>
+      {
+        path: "issue/filing/print",
+        lazy: async () => ({
+          Component: (await import("./features/filing/FilingPrintPage")).FilingPrintRoute,
+        }),
+      },
       {
         element: (
           <RequireSession>

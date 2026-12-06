@@ -455,3 +455,53 @@ export interface BookingResponse {
   notice: string;
   reward: ShareReward;
 }
+
+/* ---------- 알림 · 실시간(2026-12-06 계약 — 메인 세션이 bustar-backend 와 함께 정함, api.md 반영 전) ---------- */
+
+/** 알림 종류. title · body 는 서버 문구를 그대로 쓴다(화면이 종류로 글을 짓지 않는다) */
+export type NotificationType =
+  | "kyc.verified"
+  | "kyc.rejected"
+  | "kyc.revoked"
+  | "subscription.allocated"
+  | "allocation.delivered"
+  | "distribution.paid"
+  | "transfer.received"
+  | "holding.burned"
+  | "wallet.ready";
+
+/** 알림 한 건 — GET /me/notifications 의 items[] · 스트림 `event: notification` 의 data 가 같은 꼴 */
+export interface AppNotification {
+  id: string;
+  /** 모르는 종류가 와도 버리지 않는다(기본 꼴로 그림) */
+  type: NotificationType | (string & {});
+  title: string;
+  body: string;
+  eventCode: string | null;
+  /** 앱 안 경로(예: "/wallet"). 없으면 누를 곳 없음 */
+  link: string | null;
+  data: Record<string, unknown>;
+  createdAt: string;
+  readAt: string | null;
+}
+
+/** GET /me/notifications?limit=&before= */
+export interface NotificationList {
+  items: AppNotification[];
+  unread: number;
+  /** 다음 쪽(더 보기)의 before. 없으면 끝 */
+  nextBefore: string | null;
+}
+
+/** POST /me/notifications/read */
+export type MarkNotificationsRead = { ids: string[] } | { all: true };
+
+export interface MarkNotificationsReadResponse {
+  unread: number;
+}
+
+/** GET /me/stream 의 `event: ready` */
+export interface StreamReady {
+  unread: number;
+  serverTime: string;
+}

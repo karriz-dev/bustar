@@ -1,4 +1,5 @@
 import {
+  AccountSummaryCard,
   Alert,
   Button,
   Card,
@@ -21,27 +22,73 @@ import { useState } from "react";
 import { investor, wave27 } from "../data/wave27";
 import { TabFrame } from "./InvestorWallet";
 
+/** 내 투자 예시 값(가상) — 85% 는 +14.2%, 30% 는 −13.5%(concept.md 검산 · D-18). 모두 서버 값으로 받는 자리 */
+const pfDemo = {
+  profit: {
+    salesRate: 85,
+    zone: "profit",
+    perUnit: 11_420,
+    amount: 456_800,
+    pnl: 56_800,
+    rate: 14.2,
+  },
+  loss: { salesRate: 30, zone: "loss", perUnit: 8_650, amount: 346_000, pnl: -54_000, rate: -13.5 },
+} as const;
+
 /**
- * 투자자 앱 · 내 투자 — design.md 12.11(보유 · 청약). step=applied 는 배정 전(청약 접수) 상태.
+ * 투자자 앱 · 내 투자 — design.md 12.11(D-35 계좌 요약 · 보유 · 청약). step=applied 는 배정 전(청약 접수),
+ * pnl=loss 는 판매율 30%(원금 손실 구간) 예시.
  */
 export function InvestorPortfolio({
-  tab = "subs",
+  tab = "hold",
   step = "allocated",
+  pnl = "profit",
 }: {
   tab?: "hold" | "subs";
   step?: "applied" | "allocated";
+  pnl?: "profit" | "loss";
 }) {
   const [value, setValue] = useState<"hold" | "subs">(tab);
   const s = investor.subscription;
   const allocated = step === "allocated";
+  const v = pfDemo[pnl];
+  const cash = 456_800;
   return (
     <TabFrame title="내 투자" tab="portfolio">
+      {allocated ? (
+        <AccountSummaryCard
+          totalAsset={cash + v.amount}
+          totalPnl={v.pnl}
+          totalRate={v.rate}
+          principal={400_000}
+          evaluation={v.amount}
+          unrealizedPnl={v.pnl}
+          unrealizedRate={v.rate}
+          realizedPnl={0}
+          cash={cash}
+          pendingSubscription={0}
+          asOf="2026.12.06 15:30"
+        />
+      ) : (
+        <AccountSummaryCard
+          totalAsset={s.amount}
+          totalPnl={0}
+          totalRate={0}
+          principal={0}
+          evaluation={0}
+          unrealizedPnl={0}
+          realizedPnl={0}
+          cash={0}
+          pendingSubscription={s.amount}
+          asOf="2026.12.06 15:30"
+        />
+      )}
       <Tabs
         id="pf"
         variant="pill"
         label="내 투자 보기"
         items={[
-          { value: "hold", label: "보유" },
+          { value: "hold", label: "보유 종목" },
           { value: "subs", label: "청약" },
         ]}
         value={value}
@@ -56,15 +103,18 @@ export function InvestorPortfolio({
               href="?screen=investor"
               units={40}
               amount={400_000}
-              frozen={false}
-              whitelisted
-              evidence={{
-                signature: investor.sigToken,
-                explorerUrl: investor.explorer,
-                label: "배정분 받은 서명",
+              valuation={{
+                basis: "projected",
+                amount: v.amount,
+                principal: 400_000,
+                pnl: v.pnl,
+                rate: v.rate,
+                perUnit: v.perUnit,
+                salesRate: v.salesRate,
+                zone: v.zone,
+                breakEven: 65.3,
+                lossStart: 37.5,
               }}
-              basis="chain"
-              readAt={investor.readAt}
             />
           ) : (
             <p className="m-0 text-sm text-fg-body">

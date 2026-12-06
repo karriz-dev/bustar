@@ -113,3 +113,21 @@ func (s *Store) LatestScoreRuns(ctx context.Context, eventIDs []string) (map[str
 	}
 	return out, nil
 }
+
+// FilingAsOf 는 at 이전(같은 시각 포함)에 만든 마지막 신고서 판이다 — 승인된 판 찾기(승인 뒤에는 새 판을 만들 수 없다).
+func (s *Store) FilingAsOf(ctx context.Context, eventID string, at time.Time) (*Filing, error) {
+	db, cancel, err := s.DB(ctx)
+	defer cancel()
+	if err != nil {
+		return nil, err
+	}
+	var f Filing
+	err = db.Where("event_id = ? AND created_at <= ?", eventID, at).Order("version DESC").Take(&f).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &f, nil
+}

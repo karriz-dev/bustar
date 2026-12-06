@@ -219,23 +219,62 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const data = await readBody(res);
-  if (!res.ok) {
-    const parsed = readErrorBody(data);
-    const retryAfter = Number(res.headers.get("Retry-After"));
-    const error = new ApiError({
-      status: res.status,
-      requestId: parsed.requestId ?? res.headers.get("X-Request-ID") ?? requestId,
-      code: parsed.code,
-      serverMessage: parsed.message,
-      details: parsed.details,
-      retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
-    });
-    if (error.kind === "unauthorized" && auth && (!error.code || SESSION_DEAD.has(error.code))) {
-      config.onUnauthorized?.();
-    }
-    throw error;
-  }
+  if (!res.ok) throw failed(res, data, requestId, auth);
   return data as T;
+}
+
+/** 실패 응답 → ApiError. 세션이 죽었으면(401) 세션 처리를 부른다 */
+function failed(res: Response, data: unknown, requestId: string, auth: boolean): ApiError {
+  const parsed = readErrorBody(data);
+  const retryAfter = Number(res.headers.get("Retry-After"));
+  const error = new ApiError({
+    status: res.status,
+    requestId: parsed.requestId ?? res.headers.get("X-Request-ID") ?? requestId,
+    code: parsed.code,
+    serverMessage: parsed.message,
+    details: parsed.details,
+    retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+  });
+  if (error.kind === "unauthorized" && auth && (!error.code || SESSION_DEAD.has(error.code))) {
+    config.onUnauthorized?.();
+  }
+  return error;
+}
+
+/**
+ * 실시간 스트림(SSE) 열기 — GET `/api/v1…`, 인증 머리 · 요청 번호 · 오류 변환은 apiRequest 와 같다.
+ * 성공이면 Response 를 그대로 돌려준다(본문은 부르는 쪽이 api/sse.ts 로 읽는다). 실패는 ApiError(401 이면 세션 처리).
+ * 브라우저 EventSource 는 Authorization 머리를 못 실어서 쓰지 않는다.
+ */
+export async function openStream(
+  path: string,
+  options: { signal: AbortSignal; lastEventId?: string | null },
+): Promise<Response> {
+  const requestId = newRequestId();
+  const headers = new Headers({
+    Accept: "text/event-stream",
+    "Cache-Control": "no-cache",
+    "X-Request-ID": requestId,
+  });
+  const token = config.getToken?.();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  if (options.lastEventId) headers.set("Last-Event-ID", options.lastEventId);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: "GET",
+      headers,
+      credentials: "same-origin",
+      cache: "no-store",
+      signal: options.signal,
+    });
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === "AbortError") throw cause;
+    throw new ApiError({ status: 0, requestId });
+  }
+  if (!res.ok) throw failed(res, await readBody(res), requestId, true);
+  return res;
 }
 
 export const api = {

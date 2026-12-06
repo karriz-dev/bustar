@@ -1,4 +1,5 @@
 import {
+  AccountSummaryCard,
   AuthDivider,
   Button,
   CustodialWalletNotice,
@@ -7,6 +8,7 @@ import {
   HoldingRow,
   KycBadge,
   KycStatus,
+  PnlValue,
   ShareLinkCard,
   StepList,
   SubscriptionCard,
@@ -137,6 +139,88 @@ useEffect(() => {
           </div>
           <WalletCard state="limited" onRetry={() => {}} />
           <CustodialWalletNotice variant="box" />
+        </div>
+      </Demo>
+
+      <Demo
+        id="c-pnl"
+        title="PnlValue · AccountSummaryCard · HoldingRow valuation — 내 투자(D-35)"
+        note="손익색은 내 투자에만: 빨강 gain = 이익 · 파랑 loss = 손실 · 0 은 fg, 부호 늘 같이, 낭독기 '이익 · 손실'. 고지는 손익과 같은 카드 · 같은 굵기"
+        surface="surface"
+        code={`import { AccountSummaryCard, HoldingRow, PnlValue } from "@bustar/ui";
+
+<PnlValue value={56800} label="평가손익" />                 // +56,800원 (gain)
+<PnlValue value={-13.5} kind="percent" size="lg" />         // −13.5% (loss, U+2212)
+<PnlValue value={0} />                                       // 0원 (fg, 부호 없음)
+<PnlValue value={14} kind="percent" tone="plain" />          // 내 투자 밖 — 색 없이
+
+<AccountSummaryCard
+  totalAsset={s.totalAsset} totalPnl={s.totalPnl} totalRate={pct(s.totalRate)}
+  principal={s.principal} evaluation={s.evaluation}
+  unrealizedPnl={s.unrealizedPnl} unrealizedRate={pct(s.unrealizedRate)}
+  realizedPnl={s.realizedPnl} cash={s.cash.vkrw} cashStale={s.cash.stale}
+  pendingSubscription={s.pendingSubscription} asOf={asOf} />
+
+<HoldingRow name={h.eventName} code={h.eventCode} href={\`/events/\${h.eventCode}\`}
+  units={h.units} amount={h.principal}
+  valuation={{ basis: h.valuation.basis, amount: h.valuation.amount, principal: h.principal,
+    pnl: h.pnl, rate: pct(h.rate), perUnit: h.valuation.perUnit,
+    salesRate: pct(h.valuation.salesRate), zone: h.valuation.zone,
+    breakEven: pct(h.risk?.breakEven), lossStart: pct(h.risk?.lossStart) }} />`}
+      >
+        <div className="flex flex-col gap-4">
+          <Label>PnlValue — 이익 · 손실 · 0 · plain</Label>
+          <Row>
+            <PnlValue value={56_800} size="lg" label="평가손익" />
+            <PnlValue value={14.2} kind="percent" size="lg" parens />
+            <PnlValue value={-54_000} size="lg" />
+            <PnlValue value={-13.5} kind="percent" size="lg" parens />
+            <PnlValue value={0} size="lg" />
+            <PnlValue value={14} kind="percent" size="lg" tone="plain" />
+          </Row>
+          <div className="grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label>AccountSummaryCard — 이익(판매율 85%)</Label>
+              <AccountSummaryCard
+                totalAsset={913_600}
+                totalPnl={56_800}
+                totalRate={14.2}
+                principal={400_000}
+                evaluation={456_800}
+                unrealizedPnl={56_800}
+                unrealizedRate={14.2}
+                realizedPnl={0}
+                cash={456_800}
+                pendingSubscription={0}
+                asOf="2026.12.06 15:30"
+                className="border border-line"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>HoldingRow valuation — 손실(판매율 30%, 원금 손실 구간)</Label>
+              <div className="rounded-lg border border-line bg-surface px-4">
+                <HoldingRow
+                  name={wave27.title}
+                  code={wave27.code}
+                  href="?screen=investor"
+                  units={40}
+                  amount={400_000}
+                  valuation={{
+                    basis: "projected",
+                    amount: 346_000,
+                    principal: 400_000,
+                    pnl: -54_000,
+                    rate: -13.5,
+                    perUnit: 8_650,
+                    salesRate: 30,
+                    zone: "loss",
+                    breakEven: 65.3,
+                    lossStart: 37.5,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </Demo>
 

@@ -3,6 +3,7 @@ package api
 import (
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -195,6 +196,11 @@ func (s *server) publicBooking(c fiber.Ctx) error {
 	if err := s.Store.InsertBooking(c.Context(), b); err != nil {
 		return err
 	}
+	via := ""
+	if b.ShareLinkID != nil {
+		via = "(공유 링크 경유)"
+	}
+	s.publishOps(opsBooking, "created", ev.Code, fmt.Sprintf("%s 가상 예매 %d장%s", ev.Code, b.Quantity, via))
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"booking": fiber.Map{"id": b.ID, "eventCode": ev.Code, "quantity": b.Quantity, "amount": b.Amount,
 			"viaShare": b.ShareLinkID != nil, "createdAt": b.CreatedAt},

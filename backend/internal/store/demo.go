@@ -74,6 +74,10 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 			if err := tx.Exec(`DELETE FROM kyc_events WHERE user_id IN ?`, seed.SeedUserIDs()).Error; err != nil {
 				return err
 			}
+			// 알림(api.md §5.8): 데모 계정 것만 지운다 — Google 계정의 알림은 계정 · 지갑 · KYC 처럼 남긴다.
+			if err := tx.Exec(`DELETE FROM notifications WHERE user_id IN ?`, seed.SeedUserIDs()).Error; err != nil {
+				return err
+			}
 		}
 		operator := seed.UserOperator
 		base := time.Now().UTC()

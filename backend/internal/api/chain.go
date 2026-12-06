@@ -175,6 +175,7 @@ func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.Chai
 	}
 	s.Log.Info("chain call", "requestId", op.RequestID, "operation", cc.operation, "status", op.HTTPStatus, "ok", op.OK,
 		"source", op.Source, "signature", op.Signature, "errorCode", op.ErrorCode, "attempts", op.Attempts, "ms", op.LatencyMs)
+	s.publishOps(opsChain, cc.operation, cc.ev.Code, chainOpsSummary(op))
 	if timedOut {
 		e := *errChainTimeout
 		e.Details = map[string]any{"requestKey": cc.key}
@@ -538,6 +539,15 @@ func (s *server) chainTransfer(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if rec.OK && rec.Source == "live" { // 운영자 수동 전송(S7)도 받는 데모 투자자에게 알린다
+		fromName, fromKey, fromID := "발행인(데모)", "", ""
+		if su := seedInvestorByRef(req.From); su != "" {
+			if u, ok := seedUser(su); ok {
+				fromName, fromKey, fromID = u.DisplayName, u.PublicKey, u.ID
+			}
+		}
+		s.notifyTransferReceived(c, ev, req.To, req.Amount, rec, fromName, fromKey, fromID)
+	}
 	return c.JSON(chainResponse{Event: toLabeledEvent(ev), Chain: chainResult(res, rec), Disclosure: disclosure})
 }
 
@@ -619,4 +629,25 @@ func (s *server) chainStatus(c fiber.Ctx) error {
 	}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	return c.JSON(out)
+}
+
+// chainOpLabels 는 콘솔 ops 요약에 쓸 체인 작업 이름이다.
+var chainOpLabels = map[string]string{"security.create": "발행(mint)", "kyc.approve": "KYC 승인(화이트리스트)",
+	"kyc.revoke": "KYC 철회", "token-account.open": "토큰 계정 열기", "transfer": "전송", "distribution": "분배", "burn": "소각"}
+
+// chainOpsSummary 는 체인 호출 한 번의 콘솔 요약이다(지갑 · 이름은 싣지 않는다).
+func chainOpsSummary(op *store.ChainOp) string {
+	label := chainOpLabels[op.Operation]
+	if label == "" {
+		label = op.Operation
+	}
+	src := map[string]string{"live": "devnet", "replay": "사전 실행"}[op.Source]
+	switch {
+	case op.OK:
+		return fmt.Sprintf("%s · %s 성공(%s)", op.EventCode, label, src)
+	case op.HTTPStatus == http.StatusOK:
+		return fmt.Sprintf("%s · %s 체인 거부(%s %s)", op.EventCode, label, op.ErrorLayer, op.ErrorCode)
+	default:
+		return fmt.Sprintf("%s · %s 실패(%s) — 다시 시도할 수 있습니다", op.EventCode, label, op.ErrorCode)
+	}
 }

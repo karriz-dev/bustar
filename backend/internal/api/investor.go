@@ -6,7 +6,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -17,6 +19,7 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
 	"github.com/karriz-dev/bustar/backend/internal/googleid"
+	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 	"github.com/karriz-dev/bustar/backend/seed"
@@ -197,12 +200,74 @@ func (s *server) ensureWallet(ctx context.Context, userID string) (walletView, b
 	}
 	row := &store.CustodialWallet{UserID: userID, PublicKey: nw.PublicKey, EncryptedSecret: nw.EncryptedSecret,
 		KeyVersion: nw.KeyVersion, Alg: nw.Alg, WalletRef: nw.WalletRef}
-	if err := s.Store.InsertCustodialWallet(ctx, row); err != nil && !errors.Is(err, store.ErrDuplicate) {
-		return walletView{Custody: "custodial"}, false, err
+	ierr := s.Store.InsertCustodialWallet(ctx, row)
+	if ierr != nil && !errors.Is(ierr, store.ErrDuplicate) {
+		return walletView{Custody: "custodial"}, false, ierr
 	}
-	s.Log.Info("wallet created", "user", userID, "publicKey", nw.PublicKey)
+	inserted := ierr == nil // 동시에 두 번 만들었으면 먼저 넣은 쪽만 "새로 만듦"(알림도 한 번)
+	if inserted {
+		s.Log.Info("wallet created", "user", userID, "publicKey", nw.PublicKey)
+	}
 	w, err := s.walletOf(ctx, userID)
-	return w, w.Ready, err
+	if err == nil && inserted && w.Ready {
+		s.notifyUsers(ctx, note{userID: userID, typ: notify.WalletReady,
+			data: map[string]any{"publicKey": w.PublicKey, "explorerUrl": mintExplorer(w.PublicKey), "cluster": "devnet"}})
+	}
+	return w, inserted && w.Ready, err
+}
+
+// walletRetries 는 로그인 때 지갑 만들기가 일시 실패(게이트웨이 시간 초과 · 장애)한 계정을 뒤에서 한 번 더 시도하는
+// 목록이다 — 같은 계정이 겹치지 않고, 한꺼번에 많이 돌지 않게.
+type walletRetries struct {
+	mu      sync.Mutex
+	running map[string]bool
+}
+
+const (
+	walletRetryDelay = 5 * time.Second
+	walletRetryMax   = 20 // 동시에 도는 뒤 시도 상한
+)
+
+// transientWalletErr 는 뒤에서 다시 시도할 만한 실패인가(상한 · 데모 계정 · 설정 오류는 아니다).
+func transientWalletErr(err error) bool {
+	if err == nil || errors.Is(err, errWalletDemo) {
+		return false
+	}
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Status == http.StatusServiceUnavailable || e.Status == http.StatusGatewayTimeout
+	}
+	return true // DB · 네트워크
+}
+
+// retryWalletLater 는 로그인 응답 뒤에 지갑 만들기를 한 번 더 한다. 되면 ensureWallet 이 wallet.ready 알림을 낸다
+// (그 사이 투자자가 /me/stream 에 붙어 있으면 바로 받는다 — "지갑 생성이 비동기로 끝나는 경우").
+func (s *server) retryWalletLater(userID string) {
+	s.walletBg.mu.Lock()
+	if s.walletBg.running == nil {
+		s.walletBg.running = map[string]bool{}
+	}
+	if s.walletBg.running[userID] || len(s.walletBg.running) >= walletRetryMax {
+		s.walletBg.mu.Unlock()
+		return
+	}
+	s.walletBg.running[userID] = true
+	s.walletBg.mu.Unlock()
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				s.Log.Error("wallet retry panic", "user", userID)
+			}
+			s.walletBg.mu.Lock()
+			delete(s.walletBg.running, userID)
+			s.walletBg.mu.Unlock()
+		}()
+		time.Sleep(walletRetryDelay)
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		w, created, err := s.ensureWallet(ctx, userID)
+		s.Log.Info("wallet retry", "user", userID, "ready", w.Ready, "created", created, "kind", store.SafeError(err))
+	}()
 }
 
 func (s *server) walletLimitErr() *Error {
@@ -271,6 +336,9 @@ func (s *server) googleLogin(c fiber.Ctx) error {
 	if werr != nil {
 		s.Log.Warn("google login: 지갑 대기", "requestId", requestid.FromContext(c), "user", u.ID, "kind", store.SafeError(werr))
 		w = walletView{Custody: "custodial"}
+		if transientWalletErr(werr) {
+			s.retryWalletLater(u.ID)
+		}
 	}
 	s.Log.Info("login", "user", u.Username, "role", u.Role, "provider", "google", "created", created, "wallet", w.Ready)
 	c.Set(fiber.HeaderCacheControl, "no-store")
@@ -338,12 +406,15 @@ func (s *server) applyKYC(c fiber.Ctx) error {
 	if p.UserID == seed.UserInvestorX {
 		return errKYCLocked
 	}
-	u, _, err := s.Store.KYCChange(c.Context(), p.UserID, "apply", domain.KYCPending,
+	u, changed, err := s.Store.KYCChange(c.Context(), p.UserID, "apply", domain.KYCPending,
 		func(from domain.KYCStatus) bool {
 			return from == domain.KYCNone || from == domain.KYCRevoked || from == domain.KYCRejected
 		}, p.UserID, 0)
 	if err != nil {
 		return err
+	}
+	if changed {
+		s.publishOps(opsKYC, "applied", "", whoOf(u.ID, u.DisplayName)+" 님이 KYC 를 신청했습니다 — 확인 대기")
 	}
 	t, err := s.Store.KYCTimesOf(c.Context(), []string{p.UserID})
 	if err != nil {
@@ -458,7 +529,10 @@ func (s *server) adminKYCList(c fiber.Ctx) error {
 type kycDecisionRequest struct {
 	LimitWon *int64 `json:"limitWon"`
 	Freeze   bool   `json:"freeze"`
+	Reason   string `json:"reason"` // (2026-12-06 더함) 승인 전 반려의 사유 — 투자자 알림 kyc.rejected 에 실린다(선택, 80자)
 }
+
+const kycReasonMax = 80
 
 type eventChainDTO struct {
 	Event fiber.Map      `json:"event"`
@@ -481,6 +555,14 @@ func (s *server) adminKYCDecide(route string) fiber.Handler {
 		}
 		if action == "revoke" && req.LimitWon != nil {
 			return validationErr([]score.FieldError{{Field: "limitWon", Message: "limitWon 은 승인(approve)에만 씁니다."}})
+		}
+		req.Reason = strings.Join(strings.FieldsFunc(req.Reason, func(r rune) bool { return r < 0x20 || r == 0x7f }), " ")
+		req.Reason = strings.TrimSpace(req.Reason)
+		if action == "approve" && req.Reason != "" {
+			return validationErr([]score.FieldError{{Field: "reason", Message: "reason 은 반려 · 철회(revoke)에만 씁니다."}})
+		}
+		if utf8.RuneCountInString(req.Reason) > kycReasonMax {
+			return validationErr([]score.FieldError{{Field: "reason", Message: "사유는 80자까지 적어 주세요."}})
 		}
 		var limitWon int64
 		if req.LimitWon != nil {
@@ -508,27 +590,34 @@ func (s *server) adminKYCDecide(route string) fiber.Handler {
 		}
 		actor := PrincipalFrom(c).UserID
 		var u *store.User
+		var changed bool
 		if action == "approve" {
-			u, _, err = s.Store.KYCChange(c.Context(), userID, "approve", domain.KYCVerified,
+			u, changed, err = s.Store.KYCChange(c.Context(), userID, "approve", domain.KYCVerified,
 				func(domain.KYCStatus) bool { return true }, actor, limitWon)
 		} else if domain.KYCStatus(target.KYCStatus) == domain.KYCVerified {
 			// 승인 뒤 → 철회(revoked) + 체인 화이트리스트 제거.
-			u, _, err = s.Store.KYCChange(c.Context(), userID, "revoke", domain.KYCRevoked,
+			u, changed, err = s.Store.KYCChange(c.Context(), userID, "revoke", domain.KYCRevoked,
 				func(from domain.KYCStatus) bool { return from == domain.KYCVerified }, actor, 0)
 		} else {
 			// 승인 전(확인 대기 · 미신청) → 반려(rejected). 허가 목록에 들어간 적이 없어 체인 작업은 없다.
 			action = "reject"
-			u, _, err = s.Store.KYCChange(c.Context(), userID, "reject", domain.KYCRejected,
+			u, changed, err = s.Store.KYCChange(c.Context(), userID, "reject", domain.KYCRejected,
 				func(from domain.KYCStatus) bool { return from == domain.KYCPending || from == domain.KYCNone }, actor, 0)
 		}
 		if err != nil {
 			return err
 		}
-		results, note := []eventChainDTO{}, "승인 전 반려 — 허가 목록에 들어간 적이 없어 체인 작업은 없습니다."
+		results, msg := []eventChainDTO{}, "승인 전 반려 — 허가 목록에 들어간 적이 없어 체인 작업은 없습니다."
+		var cerr error
 		if action != "reject" {
-			if results, note, err = s.applyKYCOnChain(c, u, action, limitWon, req.Freeze); err != nil {
-				return err
-			}
+			results, msg, cerr = s.applyKYCOnChain(c, u, action, limitWon, req.Freeze)
+		}
+		// 알림은 DB 상태가 커밋된 뒤 · 체인 작업(성공이든 실패든 기록된 뒤)에 낸다. 체인이 실패해도 KYC 상태는 바뀌었다.
+		if changed {
+			s.notifyKYCDecision(c, u, action, req.Reason, results)
+		}
+		if cerr != nil {
+			return cerr
 		}
 		w, err := s.walletOf(c.Context(), u.ID)
 		if err != nil {
@@ -536,8 +625,44 @@ func (s *server) adminKYCDecide(route string) fiber.Handler {
 		}
 		s.Log.Info("kyc decision", "action", action, "user", u.ID, "by", PrincipalFrom(c).Username, "chainCalls", len(results))
 		return c.JSON(fiber.Map{"user": toInvestorRef(*u, &w, false), "kycStatus": labeledKYC(u.KYCStatus), "chain": results,
-			"note": note})
+			"note": msg})
 	}
+}
+
+// notifyKYCDecision 은 콘솔의 KYC 승인 · 반려 · 철회를 투자자 알림 · 콘솔 ops 로 낸다. data.chain 은 체인에 성공한 것만.
+func (s *server) notifyKYCDecision(c fiber.Ctx, u *store.User, action, reason string, results []eventChainDTO) {
+	chainOK := []map[string]any{}
+	for _, r := range results {
+		if r.Chain.OK {
+			var sig, ex any // 트랜잭션 없이 끝난 체인 작업(예: 이미 빠진 지갑의 철회)은 null
+			if r.Chain.Signature != "" {
+				sig, ex = r.Chain.Signature, r.Chain.ExplorerURL
+			}
+			chainOK = append(chainOK, map[string]any{"eventCode": r.Event["code"], "operation": r.Chain.Operation,
+				"signature": sig, "explorerUrl": ex, "source": r.Chain.Source})
+		}
+	}
+	data := map[string]any{"kycStatus": u.KYCStatus, "chain": chainOK}
+	var typ notify.Type
+	var opsAction, verb string
+	switch action {
+	case "approve":
+		typ, opsAction, verb = notify.KYCVerified, "approved", "승인"
+	case "reject":
+		typ, opsAction, verb = notify.KYCRejected, "rejected", "반려"
+		data = map[string]any{"kycStatus": u.KYCStatus}
+		if reason != "" {
+			data["reason"] = reason
+		}
+	default:
+		typ, opsAction, verb = notify.KYCRevoked, "revoked", "철회"
+		if reason != "" {
+			data["reason"] = reason
+		}
+	}
+	s.notifyUsers(c.Context(), note{userID: u.ID, typ: typ, vars: notify.Vars{Reason: reason}, data: data})
+	p := PrincipalFrom(c)
+	s.publishOps(opsKYC, opsAction, "", fmt.Sprintf("%s 님의 KYC 를 %s했습니다 — %s", whoOf(u.ID, u.DisplayName), verb, p.DisplayName))
 }
 
 // applyKYCOnChain 은 mint 가 있는 종목마다 그 지갑의 KYC 승인 · 철회를 게이트웨이에 쓴다.

@@ -17,6 +17,7 @@ import (
 	"github.com/karriz-dev/bustar/backend/internal/alloc"
 	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 	"github.com/karriz-dev/bustar/backend/seed"
@@ -251,6 +252,8 @@ func (s *server) subscribe(c fiber.Ctx) error {
 		return err
 	}
 	s.Log.Info("subscribe", "event", ev.Code, "user", p.UserID, "units", sub.Units)
+	s.publishOps(opsSubscription, "created", ev.Code, fmt.Sprintf("%s 님이 %s 에 %s주(%s원) 청약했습니다",
+		whoOf(p.UserID, p.DisplayName), ev.Code, notify.Comma(sub.Units), notify.Comma(sub.Amount)))
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{"subscription": views[0], "disclosure": disclosure})
 }
 
@@ -501,6 +504,7 @@ func (s *server) openSubscription(c fiber.Ctx) error {
 		return err
 	}
 	s.Log.Info("subscription open", "event", out.Code, "by", PrincipalFrom(c).Username)
+	s.publishOps(opsSubscription, "opened", out.Code, fmt.Sprintf("%s 청약을 열었습니다 — %s", out.Code, PrincipalFrom(c).DisplayName))
 	body, err := s.book(c, out, 1, 20)
 	if err != nil {
 		return err
@@ -542,6 +546,8 @@ func (s *server) requestAllocation(c fiber.Ctx) error {
 		return err
 	}
 	s.Log.Info("allocation request", "event", ev.Code, "by", PrincipalFrom(c).Username)
+	s.publishOps(opsAllocation, "requested", ev.Code, fmt.Sprintf("%s 가 %s 배정을 요청했습니다 — Checker(운영자 · 신탁) 승인 대기",
+		PrincipalFrom(c).DisplayName, ev.Code))
 	body, err := s.book(c, ev, 1, 20)
 	if err != nil {
 		return err
@@ -573,6 +579,8 @@ func (s *server) approveAllocation(c fiber.Ctx) error {
 		return err
 	}
 	s.Log.Info("allocation approve", "event", ev.Code, "by", PrincipalFrom(c).Username)
+	s.notifyAllocation(c, ev)
+	s.publishOps(opsAllocation, "approved", ev.Code, fmt.Sprintf("%s 배정을 확정했습니다 — %s", ev.Code, PrincipalFrom(c).DisplayName))
 	body, err := s.book(c, ev, 1, 20)
 	if err != nil {
 		return err
@@ -650,6 +658,7 @@ func (s *server) deliverAllocations(c fiber.Ctx) error {
 	}
 	lines := []deliverLineDTO{}
 	sum := deliverySumDTO{}
+	sent := 0
 	for _, l := range res.Lines {
 		sb, ok := byID[l.Key]
 		if !ok || l.Allocated <= 0 {
@@ -712,6 +721,12 @@ func (s *server) deliverAllocations(c fiber.Ctx) error {
 		if top.OK {
 			line.Result = labeled{Code: "delivered", Label: "전송 완료"}
 			sum.Delivered++
+			sent++
+			// 체인 성공이 chain_ops 에 기록된 뒤(runChain) — 받은 투자자에게 알린다.
+			s.notifyUsers(c.Context(), note{userID: u.ID, typ: notify.AllocationDelivered, eventCode: ev.Code,
+				vars: notify.Vars{Event: eventNameOf(ev), Units: l.Allocated},
+				data: map[string]any{"subscriptionId": sb.ID, "units": l.Allocated, "mint": mint, "signature": top.Signature,
+					"explorerUrl": top.ExplorerURL, "source": top.Source}})
 		} else {
 			line.Result, line.Reason = labeled{Code: "failed", Label: "실패"}, "체인이 전송을 거부했습니다."
 			sum.Failed++
@@ -719,6 +734,55 @@ func (s *server) deliverAllocations(c fiber.Ctx) error {
 		lines = append(lines, line)
 	}
 	s.Log.Info("allocation deliver", "event", ev.Code, "lines", sum.Lines, "delivered", sum.Delivered, "failed", sum.Failed)
+	if sent > 0 || sum.Failed > 0 {
+		s.publishOps(opsAllocation, "delivered", ev.Code, fmt.Sprintf("%s 배정분 전송 — 이번 %d줄 완료 · 누적 %d/%d · 실패 %d · 남음 %d",
+			ev.Code, sent, sum.Delivered, sum.Lines, sum.Failed, sum.Pending))
+	}
 	return c.JSON(fiber.Map{"event": toLabeledEvent(ev), "lines": lines, "summary": fiber.Map{"lines": sum.Lines,
 		"delivered": sum.Delivered, "failed": sum.Failed, "skipped": sum.Skipped, "pending": sum.Pending}, "disclosure": disclosure})
+}
+
+// notifyAllocation 은 배정 확정(Checker) 뒤 청약한 투자자마다 결과를 알린다(배정 n주 · 0주면 전액 환급).
+func (s *server) notifyAllocation(c fiber.Ctx, ev *store.Event) {
+	ctx := c.Context()
+	states, err := s.Store.AllocationStates(ctx, []string{ev.ID})
+	if err != nil {
+		s.Log.Warn("notify: 배정 읽기 실패", "kind", store.SafeError(err))
+		return
+	}
+	st := states[ev.ID]
+	if st.Request == nil || st.Approval == nil {
+		return
+	}
+	res, err := allocResult(st.Request)
+	if err != nil {
+		return
+	}
+	subs, err := s.Store.EventSubscriptions(ctx, ev.ID)
+	if err != nil {
+		s.Log.Warn("notify: 청약 읽기 실패", "kind", store.SafeError(err))
+		return
+	}
+	in, err := decodeInput(ev)
+	if err != nil {
+		return
+	}
+	byID := map[string]store.Subscription{}
+	for _, sb := range subs {
+		byID[sb.ID] = sb
+	}
+	var notes []note
+	for _, l := range res.Lines {
+		sb, ok := byID[l.Key]
+		if !ok {
+			continue
+		}
+		amount := l.Allocated * in.UnitPrice
+		data := map[string]any{"subscriptionId": sb.ID, "appliedUnits": sb.Units, "units": l.Allocated, "amount": amount,
+			"refund": sb.Amount - amount, "ratio": res.Ratio}
+		// 0주 배정(전액 환급)도 같은 종류 — 본문은 문구 표의 0주 문장.
+		notes = append(notes, note{userID: sb.UserID, typ: notify.SubscriptionAllocated, eventCode: ev.Code, data: data,
+			vars: notify.Vars{Event: eventNameOf(ev), Units: l.Allocated, Amount: sb.Amount - amount}})
+	}
+	s.notifyUsers(ctx, notes...)
 }

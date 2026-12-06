@@ -167,6 +167,41 @@ export {
   type UIProviderProps,
   useLinkComponent,
 } from "./components/Link/Link";
+export {
+  NOTIFICATION_TOAST_LIMIT,
+  NOTIFICATION_TOAST_MS,
+  NotificationBell,
+  type NotificationBellProps,
+  NotificationGroup,
+  type NotificationGroupProps,
+  NotificationItem,
+  type NotificationItemProps,
+  type NotificationTone,
+  notificationTone,
+} from "./components/Notification/Notification";
+export {
+  AccountSummaryCard,
+  type AccountSummaryCardProps,
+  PORTFOLIO_DETAIL_TEXT,
+  PORTFOLIO_NOTICE_TEXT,
+  PORTFOLIO_VKRW_TEXT,
+} from "./components/Portfolio/AccountSummaryCard";
+export {
+  HoldingPnl,
+  HoldingValuation,
+  type HoldingValuationData,
+  type ValuationBasis,
+  valuationBasisText,
+} from "./components/Portfolio/HoldingValuation";
+export {
+  formatPnl,
+  type PnlDirection,
+  type PnlFormatOptions,
+  type PnlKind,
+  PnlValue,
+  type PnlValueProps,
+  pnlDirection,
+} from "./components/Portfolio/Pnl";
 export { ProgressBar, type ProgressBarProps } from "./components/ProgressBar/ProgressBar";
 export { ReconcileSummary, type ReconcileSummaryProps } from "./components/Reconcile/Reconcile";
 export {
