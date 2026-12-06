@@ -22,6 +22,10 @@ const MANIFEST_MIME = process.env.MANIFEST_MIME === "warn" ? "warn" : "strict";
 // Google 클라이언트 ID 에 등록된 원본 — 여기 밖(http://127.0.0.1:… 등)에서는 공식 단추가 403 + GSI 콘솔 오류를 내는 게 정상
 const GOOGLE_REGISTERED = ["https://bustar.carl-lee.dev"];
 const GOOGLE_HOST = /^(accounts\.google\.com|play\.google\.com|fonts\.gstatic\.com)$/;
+// Google 로그인 iframe(accounts.google.com)이 제 report-only CSP(frame-ancestors 'self')를 어겼다고 콘솔에 적고 Google 수집처로
+// 보고를 보내는 일(모든 원본, 가끔 — 2026-12-07 외부 smoke 에서 처음 봄). report-only 라 막는 것은 없음 → 알려진 항목.
+const GOOGLE_CSP_REPORT_HOST = "csp.withgoogle.com";
+const GOOGLE_CSP_FRAMING = "Framing 'https://accounts.google.com/' violates the following report-only Content Security Policy directive";
 // 스플래시 층(SplashScreen — 클래스에 z-(--bx-z-splash))
 const SPLASH = '[class*="bx-z-splash"]';
 const LOGIN_TITLE = "BUSTAR 투자자 로그인";
@@ -83,6 +87,7 @@ function watch(page, base) {
     if (r.status() < 400) return;
     const s = `${r.status()} ${u.host}${u.pathname}`;
     if (unregistered && r.status() === 403 && u.host === "accounts.google.com" && u.pathname === "/gsi/button") w.known.push(s);
+    else if (u.host === GOOGLE_CSP_REPORT_HOST) w.known.push(s);
     else w.bad.push(s);
   });
   page.on("requestfailed", (r) => {
@@ -94,6 +99,8 @@ function watch(page, base) {
     if (u.origin === origin && STREAM.test(u.pathname) && err === "net::ERR_ABORTED") w.streamAborts++;
     // 화면을 떠날 때 끊기는 Google 요청(모든 원본)
     else if (GOOGLE_HOST.test(u.host) && err === "net::ERR_ABORTED") w.known.push(s);
+    // Google CSP 위반 보고 전송(위 GOOGLE_CSP_FRAMING) — Chrome 이 ORB 로 막기도 함
+    else if (u.host === GOOGLE_CSP_REPORT_HOST) w.known.push(s);
     else w.bad.push(s);
   });
   page.on("console", (m) => {
@@ -106,6 +113,7 @@ function watch(page, base) {
     // 미등록 원본: GSI 가 적는 오류 한 줄 + 그 403(gsi/button)을 Chrome 이 적는 "Failed to load resource" 한 줄
     if (unregistered && t.startsWith("[GSI_LOGGER]: The given origin is not allowed for the given client ID.")) w.known.push("console " + t);
     else if (unregistered && at === "accounts.google.com/gsi/button" && failedLoad?.[1] === "403") w.known.push(`console 403 @${at}`);
+    else if (t.startsWith(GOOGLE_CSP_FRAMING)) w.known.push("console " + t.slice(0, 120));
     // 스트림 429(한도)를 Chrome 이 적는 줄 — 응답 쪽에서 주의로 센다
     else if (STREAM.test(atPath) && failedLoad?.[1] === "429") w.stream429.push(`console 429 @${atPath}`);
     // 예상한 /api 실패를 Chrome 이 적는 줄
