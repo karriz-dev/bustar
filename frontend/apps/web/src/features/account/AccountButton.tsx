@@ -56,7 +56,8 @@ export function AccountButton() {
               logout.mutate(undefined, {
                 onSettled: () => {
                   setOpen(false);
-                  navigate("/", { replace: true });
+                  // 로그아웃하면 앱의 처음(로그인)으로 — 보던 곳으로 돌아오지 않는다
+                  navigate("/login", { replace: true });
                 },
               })
             }

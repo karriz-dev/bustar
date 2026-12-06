@@ -14,9 +14,10 @@ import {
   UIProvider,
   Wordmark,
 } from "@bustar/ui";
-import { Bell, ExternalLink, Home, PieChart, Share2, Ticket, Wallet } from "lucide-react";
+import { Bell, ExternalLink, Home, PieChart, RotateCw, Share2, Ticket, Wallet } from "lucide-react";
 import { createContext, useContext, useState } from "react";
 import { Demo, Label, Section } from "./Demo";
+import { Frame } from "./Screens";
 
 /** 갤러리용 가짜 라우터 — 문서를 새로 받지 않고 받은 주소만 적는다(앱에서는 react-router 의 Link) */
 const DemoNavigate = createContext<(to: string) => void>(() => {});
@@ -85,6 +86,50 @@ function LinkInjectionDemo() {
   );
 }
 
+/** SplashScreen 세 상태 — 화면 전체(fixed · 100dvh) 컴포넌트라 iframe 안에서 연다(?screen=splash) */
+function SplashFrames() {
+  const [replay, setReplay] = useState(0);
+  const frames = [
+    { src: "?screen=splash&state=loading", label: 'loading — 3초가 넘으면 "불러오는 중" 글자' },
+    { src: "?screen=splash&state=error", label: "error — 다시 시도 → 불러오는 중 → 걷힘" },
+    {
+      src: "?screen=splash&state=boot",
+      label: "leaving — 1.2초 뒤 200ms 페이드 → 로그인(시작 경로)",
+    },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          iconStart={<RotateCw />}
+          onClick={() => setReplay((n) => n + 1)}
+        >
+          처음부터 다시 보기
+        </Button>
+        <ButtonLink href="?screen=splash" external size="sm" iconEnd={<ExternalLink />}>
+          전체 화면으로 열기
+        </ButtonLink>
+      </div>
+      <div className="flex flex-wrap items-start gap-4">
+        {frames.map((f) => (
+          <div key={`${f.src}-${replay}`} className="flex flex-col gap-1.5">
+            <Frame
+              src={f.src}
+              title={`SplashScreen ${f.label}`}
+              width={360}
+              height={740}
+              scale={0.72}
+            />
+            <p className="m-0 max-w-64 text-xs text-fg-muted">{f.label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ComponentsFrame() {
   const [nav, setNav] = useState("home");
   const [side, setSide] = useState("score");
@@ -92,7 +137,7 @@ export function ComponentsFrame() {
     <Section
       id="c-frame"
       title="컴포넌트 · 틀"
-      lead="design.md 7.5 · 11. 머리말 · 하단 탭 · 사이드바 · 행사 카드."
+      lead="design.md 7.5 · 11. 머리말 · 스플래시 · 하단 탭 · 사이드바 · 행사 카드."
     >
       <Demo
         id="c-link"
@@ -149,6 +194,23 @@ function RouterLink({ href, ref, ...rest }: LinkComponentProps) {
             />
           </div>
         </div>
+      </Demo>
+
+      <Demo
+        id="c-splash"
+        title="SplashScreen — 앱 시작"
+        note="투자자 앱만 · 12.15 · 워드마크 · 한 줄 · 고지(지울 수 없음) · 움직임 줄이기면 막대 대신 글자"
+        wide
+        code={`import { SplashScreen, SPLASH_MIN_MS, SPLASH_FADE_MS } from "@bustar/ui";
+
+// 앱이 세션 · 서버를 확인하는 동안. 최소 0.8초, 준비되면 leaving → 200ms 뒤 뗀다
+<SplashScreen />                                   // loading — role="status" "BUSTAR 불러오는 중"
+<SplashScreen state="error" onRetry={retry} />     // role="alert" + [다시 시도]
+<SplashScreen state="error" message="인터넷 연결이 끊겼습니다. 연결을 확인하고 다시 시도해 주세요." onRetry={retry} />
+<SplashScreen leaving />                           // 페이드(움직임 줄이기면 바로) · inert
+<SplashScreen notice="화면 예시 · 가상 데이터 · 모의 연동 · 원금 비보장" />  // 비우면 기본 문구`}
+      >
+        <SplashFrames />
       </Demo>
 
       <Demo

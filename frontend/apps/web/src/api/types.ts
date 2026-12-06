@@ -178,6 +178,12 @@ export interface GoogleLoginResponse extends LoginResponse {
   wallet: Wallet;
 }
 
+/** GET /auth/me(§3) — 지금 토큰의 계정 · 만료 */
+export interface MeResponse {
+  user: User;
+  expiresAt: string;
+}
+
 export interface DemoAccountsResponse {
   demo: boolean;
   accounts: User[];

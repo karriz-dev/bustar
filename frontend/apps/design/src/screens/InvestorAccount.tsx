@@ -21,12 +21,19 @@ const NOTICE = ["화면 예시", "가상 데이터", "모의 연동", "Solana de
 /**
  * 투자자 앱 · 로그인 — design.md 12.8 의 예시. Google 단추는 GIS 가 그리므로 갤러리는 자리만 보인다.
  * google=false 는 Google 설정이 없을 때(google.enabled: false) — Google 자리를 통째로 뺀다.
+ * start 는 스플래시에서 이어진 앱 시작 경로(12.15) — 뒤로 단추 없음. 로그인을 건너뛰는 길은 없다(D-32).
  */
-export function InvestorLogin({ google = true }: { google?: boolean }) {
+export function InvestorLogin({
+  google = true,
+  start = false,
+}: {
+  google?: boolean;
+  start?: boolean;
+}) {
   const [pending, setPending] = useState<string | null>(null);
   return (
     <div className="mx-auto flex min-h-dvh max-w-app flex-col bg-bg">
-      <AppHeader title="로그인" onBack={() => history.back()} sticky={false} />
+      <AppHeader title="로그인" onBack={start ? undefined : () => history.back()} sticky={false} />
       <main className="flex flex-1 flex-col gap-6 px-4 pt-6 pb-8">
         <div className="flex flex-col gap-2">
           <Wordmark />

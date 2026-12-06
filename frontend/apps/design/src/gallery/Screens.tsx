@@ -2,7 +2,7 @@ import { ButtonLink } from "@bustar/ui";
 import { ExternalLink } from "lucide-react";
 import { Section } from "./Demo";
 
-function Frame({
+export function Frame({
   src,
   title,
   width,
@@ -76,7 +76,7 @@ export function Screens() {
     <Section
       id="screens"
       title="화면 조합 예"
-      lead="design.md 12.2 · 12.4 · 12.6~12.14 의 화면 명세를 라이브러리 컴포넌트로 조립한 예시. 수치는 docs/concept.md · api.md 의 가상 값, 주소 · 서명은 모양만 맞춘 가짜(DEMo…). 투자자 앱에는 STAR Score 가 없다(D-25)."
+      lead="design.md 12.2 · 12.4 · 12.6~12.15 의 화면 명세를 라이브러리 컴포넌트로 조립한 예시. 수치는 docs/concept.md · api.md 의 가상 값, 주소 · 서명은 모양만 맞춘 가짜(DEMo…). 투자자 앱에는 STAR Score 가 없다(D-25)."
     >
       <article id="screen-investor" className="scroll-mt-20">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -114,6 +114,16 @@ export function Screens() {
           />
         </div>
       </article>
+      <MobileSet
+        id="screen-start"
+        title="투자자 앱 · 앱 시작 — 스플래시 → 로그인 (12.15)"
+        note="최소 0.8초 · 준비되면 200ms 페이드 → 로그인(시작 경로 — 뒤로 단추 없음) · 서버에 못 닿으면 다시 시도"
+        frames={[
+          { src: "?screen=splash&state=boot", title: "시작 → 로그인 · 390" },
+          { src: "?screen=splash&state=loading", title: "불러오는 중 · 360", small: true },
+          { src: "?screen=splash&state=error", title: "서버에 못 닿음 · 390" },
+        ]}
+      />
       <MobileSet
         id="screen-login"
         title="투자자 앱 · 로그인 · 첫 지갑 만들기 (12.8)"

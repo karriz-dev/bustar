@@ -10,8 +10,13 @@ interface SessionState {
   token: string | null;
   user: User | null;
   expiresAt: string | null;
+  /** 화면 상태(저장 안 함): 사람이 로그아웃해서 끝난 세션인가 — 그러면 로그인으로 보낼 때 next 를 붙이지 않는다 */
+  loggedOut: boolean;
   setSession: (login: LoginResponse) => void;
-  signOut: () => void;
+  /** 앱을 열 때 서버가 확인해 준 계정 · 만료(GET /auth/me) — 토큰은 그대로 */
+  refresh: (user: User, expiresAt: string) => void;
+  /** 세션을 지운다. by "logout" = 사람이 로그아웃(그 밖은 만료 · 401) */
+  signOut: (by?: "logout") => void;
 }
 
 export const useSession = create<SessionState>()(
@@ -20,9 +25,12 @@ export const useSession = create<SessionState>()(
       token: null,
       user: null,
       expiresAt: null,
+      loggedOut: false,
       setSession: ({ accessToken, user, expiresAt }) =>
-        set({ token: accessToken, user, expiresAt }),
-      signOut: () => set({ token: null, user: null, expiresAt: null }),
+        set({ token: accessToken, user, expiresAt, loggedOut: false }),
+      refresh: (user, expiresAt) => set({ user, expiresAt }),
+      signOut: (by) =>
+        set({ token: null, user: null, expiresAt: null, loggedOut: by === "logout" }),
     }),
     {
       name: "bustar-web-session",
@@ -40,7 +48,8 @@ export function hasLiveSession(s: Pick<SessionState, "token" | "user" | "expires
   return true;
 }
 
-/** 로그인 화면 주소 — 로그인 뒤 돌아올 곳(?next=) */
+/** 로그인 화면 주소 — 로그인 뒤 돌아올 곳(?next=). 홈으로 돌아올 때는 붙이지 않는다(기본이 홈) */
 export function loginHref(next: string): string {
+  if (!next || next === "/") return "/login";
   return `/login?next=${encodeURIComponent(next)}`;
 }

@@ -31,6 +31,10 @@ declare global {
 }
 
 let loading: Promise<GoogleAccountsId> | null = null;
+/** initialize 는 client ID 마다 한 번(여러 번 부르면 GSI 가 경고한다 — 로그인 화면에 다시 올 때 · StrictMode) */
+let initializedFor: string | null = null;
+/** 지금 그려진 단추의 받는 쪽 — 단추가 다시 그려지면 바뀐다 */
+let activeCallback: ((idToken: string) => void) | null = null;
 
 function loadGis(): Promise<GoogleAccountsId> {
   const ready = window.google?.accounts?.id;
@@ -71,16 +75,21 @@ export function useGoogleButton(
     if (!clientId) return;
     let alive = true;
     setState("loading");
+    const mine = (idToken: string) => callback.current(idToken);
     loadGis()
       .then((gis) => {
         const el = slotRef.current;
         if (!alive || !el) return;
-        gis.initialize({
-          client_id: clientId,
-          callback: (r) => callback.current(r.credential),
-          use_fedcm_for_button: true,
-          cancel_on_tap_outside: true,
-        });
+        if (initializedFor !== clientId) {
+          gis.initialize({
+            client_id: clientId,
+            callback: (r) => activeCallback?.(r.credential),
+            use_fedcm_for_button: true,
+            cancel_on_tap_outside: true,
+          });
+          initializedFor = clientId;
+        }
+        activeCallback = mine;
         gis.renderButton(el, {
           ...GOOGLE_BUTTON_OPTIONS,
           width: Math.min(400, el.clientWidth || 320),
@@ -92,6 +101,7 @@ export function useGoogleButton(
       });
     return () => {
       alive = false;
+      if (activeCallback === mine) activeCallback = null;
     };
   }, [clientId]);
 

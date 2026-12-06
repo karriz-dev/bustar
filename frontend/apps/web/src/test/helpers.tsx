@@ -62,5 +62,5 @@ export function signIn(user: User = investorA) {
 }
 
 export function signOutAll() {
-  useSession.setState({ token: null, user: null, expiresAt: null });
+  useSession.setState({ token: null, user: null, expiresAt: null, loggedOut: false });
 }

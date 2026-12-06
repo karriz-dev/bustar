@@ -5,6 +5,7 @@ import { ConsoleScore } from "./screens/ConsoleScore";
 import { ConsoleSettle } from "./screens/ConsoleSettle";
 import { InvestorLogin, InvestorOnboard } from "./screens/InvestorAccount";
 import { InvestorBooking, InvestorPortfolio } from "./screens/InvestorPortfolio";
+import { InvestorSplash, type SplashDemo } from "./screens/InvestorSplash";
 import { InvestorWallet, type TransferDemo } from "./screens/InvestorWallet";
 import { InvestorWave27 } from "./screens/InvestorWave27";
 
@@ -13,6 +14,7 @@ function pick<T extends string>(value: string | null, allowed: readonly T[], fal
 }
 
 /** ?screen=… 은 화면 조합 예를 전체 화면으로, 그 밖은 갤러리.
+ *  splash(&state=boot|loading|error — 앱 시작 12.15)
  *  investor(&risk=pending · &sheet=form|applied) · investor-login(&google=off) · investor-onboard(&state=creating|ready|failed|limited)
  *  investor-wallet(&kyc=none|pending|verified|rejected|revoked · &sheet=form|rejected|frozen|success)
  *  investor-portfolio(&tab=hold|subs · &step=applied|allocated) · investor-booking(&done=1)
@@ -29,6 +31,12 @@ export function App() {
         <InvestorWave27
           riskState={get("risk") === "pending" ? "pending" : "disclosed"}
           sheet={pick(get("sheet"), ["none", "form", "applied"] as const, "none")}
+        />
+      );
+    case "splash":
+      return (
+        <InvestorSplash
+          demo={pick<SplashDemo>(get("state"), ["boot", "loading", "error"], "boot")}
         />
       );
     case "investor-login":

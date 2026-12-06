@@ -3,6 +3,7 @@ import {
   AppHeader,
   AuthDivider,
   CustodialWalletNotice,
+  cx,
   type DemoAccount,
   DemoAccountList,
   GoogleSignInSlot,
@@ -24,12 +25,17 @@ import { NoticeFooter } from "../shell/NoticeFooter";
 import { useGoogleButton } from "./google";
 
 /*
- * 투자자 로그인(/login, design.md 12.8 · D-31 · D-26). 하단 탭 없음.
+ * 투자자 로그인 겸 가입(/login, design.md 12.8 · D-31 · D-26). 하단 탭 없음. 앱을 열면 스플래시 뒤 로그인 안 됐으면 여기로 온다.
  * - Google: /public/config 의 google.enabled 일 때만 공식 단추(GIS) → ID 토큰 → POST /auth/google.
- *   꺼져 있으면 Google 자리를 통째로 빼고 데모 투자자만(빈 자리 · "준비 중" 금지).
+ *   처음이면 그대로 가입 + devnet 수탁 지갑(단추 아래 한 줄). 꺼져 있으면 Google 자리를 통째로 빼고 데모 투자자만.
  * - 데모 투자자 A · B · X: 공개 데모 비밀번호로 바로 로그인(D-26). 비밀번호는 화면에 보이지 않는다.
- * - Google 첫 로그인(가입) · 지갑 대기면 첫 지갑 화면으로, 아니면 보던 곳(?next=)으로.
+ * - Google 첫 로그인(가입) · 지갑 대기면 첫 지갑 화면으로, 아니면 보던 곳(?next=, 없으면 홈)으로 — 모두 replace(뒤로 가기에 로그인이 남지 않게).
+ * - 뒤로 단추는 앱 안에서 넘어왔을 때만(공유 페이지에서 청약하려다 온 경우 등). 앱을 열자마자 온 경우엔 돌아갈 곳이 없다.
  */
+
+/** Google 단추 아래 한 줄 — 처음이면 가입 + 수탁 지갑 */
+const GOOGLE_SIGNUP_NOTE =
+  "처음이면 이 단추로 바로 가입되고, Solana devnet 에 내 수탁형 지갑이 만들어집니다. Google 비밀번호는 BUSTAR 에 오지 않습니다.";
 
 /** 데모 투자자 설명(design.md 12.8 — 이 계정으로 볼 수 있는 것) */
 const demoText: Record<string, { name: string; description: string }> = {
@@ -75,9 +81,17 @@ function GoogleBlock({
   disabled: boolean;
 }) {
   const { slotRef, state } = useGoogleButton(clientId, onCredential);
+  // Google 단추 iframe 은 밝은 문서다. 앱(color-scheme dark) 안에서는 브라우저가 iframe 바탕을 흰 사각으로 칠하므로
+  // iframe 에만 light 를 준다(단추는 Google 이 그린 그대로). [bustar-designer] GoogleSignInSlot 으로 옮길 것
   return (
-    <div className={disabled ? "pointer-events-none opacity-60" : undefined} aria-busy={disabled}>
-      <GoogleSignInSlot slotRef={slotRef} state={state} />
+    <div
+      className={cx(
+        "[&_iframe]:[color-scheme:light]",
+        disabled && "pointer-events-none opacity-60",
+      )}
+      aria-busy={disabled}
+    >
+      <GoogleSignInSlot slotRef={slotRef} state={state} note={GOOGLE_SIGNUP_NOTE} />
     </div>
   );
 }
@@ -93,6 +107,7 @@ export function LoginPage() {
   const google = useGoogleLogin();
   const googleOn = config.data?.google.enabled === true && Boolean(config.data.google.clientId);
   const busy = demoLogin.isPending || google.isPending;
+  const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
 
   // 로그인 성공 직후에는 아래 onSuccess 가 갈 곳을 정한다(여기서 먼저 되돌리지 않게)
   if (live && !demoLogin.isSuccess && !google.isSuccess) return <Navigate to={next} replace />;
@@ -115,14 +130,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-app flex-col bg-bg">
-      <AppHeader
-        title="로그인"
-        onBack={() => {
-          const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-          if (idx > 0) navigate(-1);
-          else navigate("/", { replace: true });
-        }}
-      />
+      <AppHeader title="로그인" {...(canGoBack ? { onBack: () => navigate(-1) } : {})} />
       <main className="flex flex-1 flex-col gap-5 px-4 pt-4 pb-8">
         <div className="flex flex-col gap-2">
           <Wordmark />

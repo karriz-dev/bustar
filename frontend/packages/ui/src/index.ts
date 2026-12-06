@@ -205,6 +205,14 @@ export {
   type SidebarProps,
 } from "./components/Sidebar/Sidebar";
 export { Slider, type SliderProps } from "./components/Slider/Slider";
+export {
+  SPLASH_ERROR_TEXT,
+  SPLASH_FADE_MS,
+  SPLASH_MIN_MS,
+  SPLASH_NOTICE_TEXT,
+  SplashScreen,
+  type SplashScreenProps,
+} from "./components/Splash/SplashScreen";
 export { StatTile, type StatTileProps, WITHHELD_TEXT } from "./components/StatTile/StatTile";
 export {
   type StepItem,

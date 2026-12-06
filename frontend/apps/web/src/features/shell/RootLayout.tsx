@@ -1,7 +1,8 @@
-import { Alert, AppHeader, Button, Spinner, Toast, ToastViewport, UIProvider } from "@bustar/ui";
+import { Alert, AppHeader, Button, Toast, ToastViewport, UIProvider } from "@bustar/ui";
 import { Outlet, ScrollRestoration, useRouteError } from "react-router";
 import { RouterLink } from "../../lib/RouterLink";
 import { useToasts } from "../../stores/toast";
+import { isBooted, useBoot } from "../boot/boot";
 import { NoticeFooter } from "./NoticeFooter";
 
 function ToastHost() {
@@ -18,28 +19,24 @@ function ToastHost() {
   );
 }
 
-/** 모든 화면의 뿌리: 라우터 링크 주입(라이브러리 링크도 SPA 이동) · 스크롤 복원 · 토스트 자리 */
+/**
+ * 모든 화면의 뿌리: 라우터 링크 주입(라이브러리 링크도 SPA 이동) · 스크롤 복원 · 토스트 자리.
+ * 부팅(스플래시 — main.tsx 의 BootSplash)이 세션을 확인하기 전에는 화면을 그리지 않는다.
+ */
 export function RootLayout() {
+  const booted = useBoot(isBooted);
   return (
     <UIProvider linkComponent={RouterLink}>
-      <Outlet />
+      {booted && <Outlet />}
       <ScrollRestoration />
       <ToastHost />
     </UIProvider>
   );
 }
 
-/** 첫 화면의 코드 조각을 받는 동안 */
-export function PageFallback() {
-  return (
-    <div className="mx-auto flex min-h-dvh max-w-app flex-col bg-bg">
-      <AppHeader brand />
-      <main className="flex flex-1 items-center justify-center p-6">
-        <Spinner label="화면을 불러오는 중" />
-      </main>
-      <NoticeFooter />
-    </div>
-  );
+/** 첫 화면의 코드 조각을 받는 동안 — 스플래시가 위에 덮여 있어 바탕만 */
+export function BlankFallback() {
+  return <div className="min-h-dvh bg-bg" />;
 }
 
 /** 화면 코드 조각을 못 받았거나(새 배포 뒤) 그리다 오류가 났을 때 */

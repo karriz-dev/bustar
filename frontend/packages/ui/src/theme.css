@@ -98,6 +98,8 @@
   --animate-pulse: bx-pulse 1.6s var(--bx-ease-in-out) infinite;
   --animate-fade-in: bx-fade-in var(--bx-dur-base) var(--bx-ease-out);
   --animate-sheet-in: bx-sheet-in var(--bx-dur-slow) var(--bx-ease-out);
+  /* 스플래시 불러오는 중 막대 — 트랙의 37.5%(24/64px) 조각이 좌우로 오간다(design.md 6장) */
+  --animate-splash-bar: bx-splash-bar 1.2s var(--bx-ease-in-out) infinite alternate;
 
   @keyframes bx-spin {
     to {
@@ -118,6 +120,14 @@
   @keyframes bx-sheet-in {
     from {
       transform: translateY(100%);
+    }
+  }
+  @keyframes bx-splash-bar {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(166.667%);
     }
   }
 }

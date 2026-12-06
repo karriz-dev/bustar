@@ -68,6 +68,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     sub: [
       { id: "c-link", label: "UIProvider · 링크" },
       { id: "c-header", label: "AppHeader" },
+      { id: "c-splash", label: "SplashScreen (앱 시작)" },
       { id: "c-bottomnav", label: "BottomNav" },
       { id: "c-sidebar", label: "Sidebar" },
       { id: "c-event", label: "EventCard" },
@@ -93,6 +94,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "screen-investor", label: "투자자 앱 종목" },
       { id: "screen-console", label: "콘솔 STAR Score" },
       { id: "screen-settle", label: "콘솔 S8 · S9" },
+      { id: "screen-start", label: "투자자 앱 시작" },
       { id: "screen-login", label: "투자자 로그인 · 지갑" },
       { id: "screen-subscribe", label: "투자자 KYC · 청약" },
       { id: "screen-wallet", label: "투자자 내 지갑 · 보내기" },
@@ -148,7 +150,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-06 (2차)
+            @bustar/ui 0.1.0 · design.md 2026-12-06 (3차)
           </span>
           <button
             type="button"
