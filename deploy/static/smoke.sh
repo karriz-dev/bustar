@@ -4,6 +4,7 @@
 #   smoke.sh https://bustar.carl-lee.dev https://bustar-admin.carl-lee.dev   → 데모 주소(전환 뒤, 터널 경유)
 # 상태를 바꾸는 호출은 POST /api/v1/auth/login(투자자 데모 · 백오피스 데모)뿐. 결과 · 화면: /var/tmp/bustar-smoke/<시각>/. 실패면 종료 코드 1.
 #   MANIFEST_MIME=warn smoke.sh …  → manifest Content-Type 이 application/manifest+json 이 아니어도 실패 대신 "주의"(기본 strict)
+# 로그인 뒤에는 실시간 스트림(GET /api/v1/me/stream · /admin/stream)이 늘 열려 있어 networkidle 을 쓰지 않는다 — 기다리는 법 · 스트림 판정은 smoke.mjs 머리말.
 set -euo pipefail
 WEB=${1:-http://127.0.0.1:3071}
 ADM=${2:-http://127.0.0.1:3072}
