@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/store"
+	"github.com/karriz-dev/bustar/backend/seed"
 )
 
 // sseEvent 는 시험용으로 읽은 SSE 한 건(주석이면 comment).
@@ -204,5 +206,57 @@ func TestSSEFrameFormat(t *testing.T) {
 	}
 	if string(pingFrame) != ": ping\n\n" {
 		t.Errorf("ping = %q", pingFrame)
+	}
+}
+
+// 연결이 닫히면(프록시가 끊음) ping 을 기다리지 않고 바로 구독을 뺀다 — 닫힌 연결에는 bye 도 쓰지 않는다.
+func TestSSEStreamClientGone(t *testing.T) {
+	hub := notify.NewHub(5, 10, 8)
+	sub, _ := hub.Subscribe("u1", notify.KindInvestor)
+	other, _ := hub.Subscribe("u1", notify.KindInvestor) // 살아 있는 다른 탭 — 건드리지 않는다
+	serverSide, clientSide := net.Pipe()
+	st := &sseStream{hub: hub, sub: sub, frames: [][]byte{sseFrame(0, "ready", []byte(`{}`))}, ping: time.Hour,
+		lifetime: time.Hour, log: slog.New(slog.NewTextHandler(io.Discard, nil)), conn: serverSide}
+	ch := runStream(t, st)
+	if e := nextSSE(t, ch, time.Second); e.event != "ready" {
+		t.Fatalf("ready = %+v", e)
+	}
+	start := time.Now()
+	_ = clientSide.Close()
+	var last sseEvent
+	for e := range ch {
+		last = e
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("닫힘을 늦게 알아챔: %s", took)
+	}
+	if last.event == "bye" {
+		t.Errorf("닫힌 연결에 bye: %+v", last)
+	}
+	if sub.Reason() != notify.ReasonGone || hub.Count("u1") != 1 {
+		t.Errorf("reason=%s count=%d", sub.Reason(), hub.Count("u1"))
+	}
+	select {
+	case <-other.Done():
+		t.Error("살아 있는 연결이 끊김")
+	default:
+	}
+}
+
+// 계정당 상한: 공개 데모 계정(시드)은 크게, Google 계정은 기본값. 전체 상한은 같다.
+func TestStreamUserLimit(t *testing.T) {
+	s := &server{hub: notify.NewHub(5, 500, 64)}
+	s.Config.Stream.PerDemo = 50
+	for _, id := range seed.SeedUserIDs() {
+		if got := s.streamUserLimit(id); got != 50 {
+			t.Errorf("데모 계정 %s = %d", id, got)
+		}
+	}
+	if got := s.streamUserLimit("7f9c2b1e-0000-4000-8000-0000000000aa"); got != 5 {
+		t.Errorf("Google 계정 = %d", got)
+	}
+	s.Config.Stream.PerDemo = 0 // 설정이 없으면 기본값
+	if got := s.streamUserLimit(seed.UserInvestorA); got != 5 {
+		t.Errorf("설정 없음 = %d", got)
 	}
 }

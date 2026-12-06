@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +18,7 @@ import (
 
 	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/store"
+	"github.com/karriz-dev/bustar/backend/seed"
 )
 
 // ── 실시간 스트림(SSE, api.md §5.8) — GET /me/stream(투자자) · GET /admin/stream(콘솔) ──
@@ -71,9 +74,19 @@ func (s *server) streamTimes() (ping, lifetime time.Duration) {
 	return ping, lifetime
 }
 
+// streamUserLimit 은 그 계정의 동시 연결 상한이다: 공개 데모 계정(시드 — 투자자 A · B · X, 콘솔 데모 계정)은 여럿이 같은
+// 계정을 쓰므로 크게(BUSTAR_STREAM_PER_DEMO_USER, 기본 50), Google 계정은 BUSTAR_STREAM_PER_USER(기본 5).
+func (s *server) streamUserLimit(userID string) int {
+	perUser, _ := s.hub.Limits()
+	if slices.Contains(seed.SeedUserIDs(), userID) && s.Config.Stream.PerDemo > 0 {
+		return s.Config.Stream.PerDemo
+	}
+	return perUser
+}
+
 // streamErr 는 구독 실패를 오류 꼴(§1.5)로 바꾼다 — 상한은 429 STREAM_LIMIT.
-func (s *server) streamErr(c fiber.Ctx, err error) error {
-	perUser, total := s.hub.Limits()
+func (s *server) streamErr(c fiber.Ctx, err error, perUser int) error {
+	_, total := s.hub.Limits()
 	switch {
 	case errors.Is(err, notify.ErrUserLimit):
 		c.Set(fiber.HeaderRetryAfter, streamRetryAfter)
@@ -108,9 +121,10 @@ func lastEventID(c fiber.Ctx) (int64, bool) {
 func (s *server) openStream(kind notify.Kind) fiber.Handler {
 	return func(c fiber.Ctx) error {
 		p := PrincipalFrom(c)
-		sub, err := s.hub.Subscribe(p.UserID, kind)
+		limit := s.streamUserLimit(p.UserID)
+		sub, err := s.hub.SubscribeLimit(p.UserID, kind, limit)
 		if err != nil {
-			return s.streamErr(c, err)
+			return s.streamErr(c, err, limit)
 		}
 		started := false
 		defer func() {
@@ -147,8 +161,16 @@ func (s *server) openStream(kind notify.Kind) fiber.Handler {
 		// 서버 WriteTimeout(30초)이 스트림을 끊지 않게 이 연결의 쓰기 마감을 수명 + 여유로 둔다(처리기가 정하면 fasthttp 가
 		// 덮어쓰지 않는다). 읽지 않는 클라이언트도 이 시각에는 끊긴다.
 		_ = c.RequestCtx().SetWriteDeadline(time.Now().Add(lifetime + 2*ping))
+		// 끊김을 바로 알아채기: 스트림 응답은 Connection: close 라 이 연결에서 다음 요청을 읽지 않는다 — 그동안 연결을 한
+		// 바이트씩 읽어 EOF(프록시 · 클라이언트가 닫음)면 구독을 바로 뺀다(쓰기 실패를 기다리면 ping 두세 번 ≈ 60초).
+		// 서버 ReadTimeout(15초)이 읽기를 끊지 않게 읽기 마감을 푼다. 스트림이 끝나면 fasthttp 가 연결을 닫아 읽기도 끝난다.
+		c.RequestCtx().SetConnectionClose()
+		var conn net.Conn
+		if c.RequestCtx().SetReadDeadline(time.Time{}) == nil {
+			conn = c.RequestCtx().Conn()
+		}
 		st := &sseStream{hub: s.hub, sub: sub, frames: frames, after: after, ping: ping, lifetime: lifetime, log: s.Log,
-			requestID: requestid.FromContext(c), replayed: len(frames) - 1}
+			requestID: requestid.FromContext(c), replayed: len(frames) - 1, conn: conn}
 		s.Log.Info("stream open", "kind", kind.String(), "user", p.UserID, "requestId", st.requestID,
 			"replayed", st.replayed, "active", s.hub.Total())
 		started = true
@@ -167,6 +189,19 @@ type sseStream struct {
 	log       *slog.Logger
 	requestID string
 	replayed  int
+	conn      net.Conn // 닫힘 감지용(없으면 쓰기 실패로만 안다)
+}
+
+// watchClose 는 연결이 닫히면(EOF · 오류) 구독을 허브에서 바로 뺀다 — 자리를 돌려주고 쓰기 고루틴을 깨운다.
+// 클라이언트가 보낸 바이트(있을 수 없지만)는 버린다. 살아 있는 연결은 건드리지 않는다.
+func (st *sseStream) watchClose() {
+	buf := make([]byte, 1)
+	for {
+		if _, err := st.conn.Read(buf); err != nil {
+			st.hub.Drop(st.sub, notify.ReasonGone)
+			return
+		}
+	}
 }
 
 func (st *sseStream) run(w *bufio.Writer) {
@@ -181,6 +216,9 @@ func (st *sseStream) run(w *bufio.Writer) {
 		st.log.Info("stream closed", "kind", st.sub.Kind.String(), "user", st.sub.UserID, "requestId", st.requestID,
 			"reason", reason, "sent", sent, "seconds", int(time.Since(start).Seconds()))
 	}()
+	if st.conn != nil {
+		go st.watchClose()
+	}
 	write := func(b []byte) bool {
 		if _, err := w.Write(b); err != nil {
 			return false
@@ -217,7 +255,9 @@ func (st *sseStream) run(w *bufio.Writer) {
 			return
 		case <-st.sub.Done():
 			reason = st.sub.Reason()
-			write(byeFrame(reason))
+			if reason != notify.ReasonGone { // 닫힌 연결에는 쓰지 않는다
+				write(byeFrame(reason))
+			}
 			return
 		}
 	}

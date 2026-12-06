@@ -43,7 +43,8 @@ type Config struct {
 
 // StreamConfig 는 실시간 스트림(SSE — /me/stream · /admin/stream, api.md §5.8) 설정이다. 0 이면 기본값.
 type StreamConfig struct {
-	PerUser   int           // 계정당 동시 연결(기본 5)
+	PerUser   int           // 계정당 동시 연결(기본 5) — Google 계정
+	PerDemo   int           // 공개 데모 계정(시드 계정 — 여럿이 같이 씀)당 동시 연결(기본 50)
 	Total     int           // 전체 동시 연결(기본 500 — 두 종류 합)
 	Ping      time.Duration // 주석 줄 간격(기본 20초 — Cloudflare 125초 · nginx 180초보다 짧게)
 	Lifetime  time.Duration // 연결 수명(기본 15분 — 끝나면 event: bye, 클라이언트가 Last-Event-ID 로 다시 붙음)
@@ -118,6 +119,7 @@ func Load() (Config, error) {
 		},
 		Stream: StreamConfig{
 			PerUser:   intEnv("BUSTAR_STREAM_PER_USER", 5),
+			PerDemo:   intEnv("BUSTAR_STREAM_PER_DEMO_USER", 50),
 			Total:     intEnv("BUSTAR_STREAM_TOTAL", 500),
 			Ping:      durationEnv("BUSTAR_STREAM_PING", 20*time.Second),
 			Lifetime:  durationEnv("BUSTAR_STREAM_LIFETIME", 15*time.Minute),
@@ -186,7 +188,7 @@ func (c Config) Summary() map[string]any {
 			"walletDaily": c.Investor.WalletDailyLimit, "userTransferDaily": c.Investor.UserTransferDaily,
 			"transferDaily": c.Investor.GlobalTransferDaily,
 		},
-		"stream": map[string]any{"perUser": c.Stream.PerUser, "total": c.Stream.Total, "ping": c.Stream.Ping.String(),
+		"stream": map[string]any{"perUser": c.Stream.PerUser, "perDemoUser": c.Stream.PerDemo, "total": c.Stream.Total, "ping": c.Stream.Ping.String(),
 			"lifetime": c.Stream.Lifetime.String(), "perMinute": c.Stream.PerMinute},
 		"corsOrigins":     c.CORSOrigins,
 		"loginPerMinute":  c.LoginPerMinute,

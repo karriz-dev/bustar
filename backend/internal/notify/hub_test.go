@@ -186,3 +186,39 @@ func TestRenderCatalog(t *testing.T) {
 		t.Error("Comma")
 	}
 }
+
+// SubscribeLimit 은 그 계정만 상한을 바꾼다(전체 상한은 그대로). Drop 은 그 구독만 빼고 두 번 불러도 된다.
+func TestHubSubscribeLimitAndDrop(t *testing.T) {
+	h := NewHub(2, 4, 8)
+	var demo []*Sub
+	for range 3 {
+		s, err := h.SubscribeLimit("demo", KindInvestor, 3)
+		if err != nil {
+			t.Fatal(err)
+		}
+		demo = append(demo, s)
+	}
+	if _, err := h.SubscribeLimit("demo", KindInvestor, 3); !errors.Is(err, ErrUserLimit) {
+		t.Errorf("데모 4번째 = %v", err)
+	}
+	if _, err := h.Subscribe("google", KindInvestor); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.SubscribeLimit("other", KindOps, 10); !errors.Is(err, ErrGlobalLimit) {
+		t.Errorf("전체 상한 = %v", err)
+	}
+	h.Drop(demo[0], ReasonGone)
+	h.Drop(demo[0], ReasonGone)
+	if h.Count("demo") != 2 || h.Total() != 3 || demo[0].Reason() != ReasonGone {
+		t.Errorf("Drop 뒤 count=%d total=%d reason=%s", h.Count("demo"), h.Total(), demo[0].Reason())
+	}
+	select {
+	case <-demo[1].Done():
+		t.Error("다른 구독이 끊김")
+	default:
+	}
+	h.Unsubscribe(demo[0]) // 이미 빠진 구독 — 아무 일 없음
+	if h.Total() != 3 {
+		t.Errorf("total = %d", h.Total())
+	}
+}

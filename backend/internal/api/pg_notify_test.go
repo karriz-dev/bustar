@@ -129,6 +129,7 @@ func TestPGNotificationsAndStream(t *testing.T) {
 		d.Hub = hub
 		d.Config.Stream.Ping = 150 * time.Millisecond
 		d.Config.Stream.Lifetime = 30 * time.Second
+		d.Config.Stream.PerDemo = 7 // 공개 데모 계정 상한(운영 기본 50)
 	})
 	l := listenLive(t, a)
 	defer func() { _ = l.app.ShutdownWithTimeout(3 * time.Second) }()
@@ -295,30 +296,35 @@ func TestPGNotificationsAndStream(t *testing.T) {
 		t.Errorf("토큰 없이 스트림 = %d", st)
 	}
 
-	// 동시 연결 한도: B 는 지금 2개 → 3개 더 = 5 → 6번째 429 STREAM_LIMIT(오류 꼴 그대로, Retry-After).
-	for range 3 {
+	// 동시 연결 한도: 데모 계정 B 는 PerDemo(7) — 지금 2개 → 5개 더 = 7 → 8번째 429 STREAM_LIMIT(오류 꼴 그대로, Retry-After).
+	for range 5 {
 		if r, _, _ := l.stream("/api/v1/me/stream", b, ""); r.StatusCode != 200 {
 			t.Fatalf("한도 안 = %d", r.StatusCode)
 		}
 	}
-	if hub.Count(bID) != 5 {
+	if hub.Count(bID) != 7 {
 		t.Fatalf("B 연결 = %d", hub.Count(bID))
 	}
 	st, m, h := l.do("GET", "/api/v1/me/stream", "", b)
 	if st != 429 || errorOf(t, m) != "STREAM_LIMIT" || h.Get("Retry-After") == "" {
-		t.Fatalf("6번째 = %d %v", st, m)
+		t.Fatalf("8번째 = %d %v", st, m)
 	}
-	if d := mapOf(mapOf(m["error"])["details"]); d["scope"] != "user" || d["limit"] != float64(5) {
+	if d := mapOf(mapOf(m["error"])["details"]); d["scope"] != "user" || d["limit"] != float64(7) {
 		t.Errorf("details = %v", d)
 	}
-	// 끊으면 자리가 난다(다음 쓰기 — ping — 에서 알아챈다).
+	// 끊으면 자리가 바로 난다(연결 닫힘 감지 — ping 쓰기 실패를 기다리지 않는다: ping 150ms 두 번보다 빨리).
+	closed := time.Now()
 	closeInv()
-	deadline := time.Now().Add(3 * time.Second)
-	for hub.Count(bID) > 4 && time.Now().Before(deadline) {
-		time.Sleep(50 * time.Millisecond)
+	for hub.Count(bID) > 6 && time.Since(closed) < 3*time.Second {
+		time.Sleep(5 * time.Millisecond)
 	}
-	if hub.Count(bID) != 4 {
+	if hub.Count(bID) != 6 {
 		t.Errorf("끊은 뒤 연결 = %d", hub.Count(bID))
+	} else if took := time.Since(closed); took > 250*time.Millisecond {
+		t.Errorf("끊김을 늦게 알아챔: %s", took)
+	}
+	if r, _, _ := l.stream("/api/v1/me/stream", b, ""); r.StatusCode != 200 { // 난 자리에 바로 다시 붙는다
+		t.Errorf("다시 붙기 = %d", r.StatusCode)
 	}
 
 	// 리셋: 데모 투자자 알림은 지운다.

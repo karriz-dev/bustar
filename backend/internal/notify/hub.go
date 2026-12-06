@@ -38,9 +38,10 @@ var (
 
 // 끊는 까닭(Sub.Reason).
 const (
-	ReasonClosed   = "closed"   // 구독자가 스스로 끝냄
-	ReasonSlow     = "slow"     // 버퍼가 차서 허브가 끊음 — 클라이언트는 Last-Event-ID 로 다시 붙는다
-	ReasonShutdown = "shutdown" // 서버 종료
+	ReasonClosed   = "closed"      // 구독자가 스스로 끝냄
+	ReasonSlow     = "slow"        // 버퍼가 차서 허브가 끊음 — 클라이언트는 Last-Event-ID 로 다시 붙는다
+	ReasonShutdown = "shutdown"    // 서버 종료
+	ReasonGone     = "client_gone" // 연결이 닫힌 것을 알아챔(프록시가 끊음) — 자리를 바로 돌려준다
 )
 
 // Sub 는 구독자 하나(스트림 연결 하나)다. 메시지는 C 로, 허브가 끊으면 Done 이 닫힌다(C 는 닫지 않는다).
@@ -100,12 +101,21 @@ func (h *Hub) Limits() (int, int) { return h.perUser, h.max }
 
 // Subscribe 는 구독을 더한다. 상한을 넘으면 ErrUserLimit · ErrGlobalLimit, 종료 중이면 ErrClosed.
 func (h *Hub) Subscribe(userID string, kind Kind) (*Sub, error) {
+	return h.SubscribeLimit(userID, kind, 0)
+}
+
+// SubscribeLimit 은 계정당 상한을 perUser 로 바꿔 구독한다(0 이하면 허브 기본값). 공개 데모 계정은 여럿이 함께 써서
+// 상한을 크게 둔다(api 가 정한다). 전체 상한은 그대로.
+func (h *Hub) SubscribeLimit(userID string, kind Kind, perUser int) (*Sub, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.closed {
 		return nil, ErrClosed
 	}
-	if len(h.users[userID]) >= h.perUser {
+	if perUser <= 0 {
+		perUser = h.perUser
+	}
+	if len(h.users[userID]) >= perUser {
 		return nil, ErrUserLimit
 	}
 	if h.total >= h.max {
@@ -147,6 +157,17 @@ func (h *Hub) Unsubscribe(s *Sub) {
 	h.removeLocked(s)
 	h.mu.Unlock()
 	s.finish(ReasonClosed)
+}
+
+// Drop 은 연결이 이미 닫힌 구독을 바로 뺀다(쓰기 고루틴은 Done 으로 알고 끝난다). 이미 빠졌으면 아무것도 하지 않는다.
+// 살아 있는 연결을 밀어내는 데 쓰지 않는다 — 닫힌 것을 알아챘을 때만.
+func (h *Hub) Drop(s *Sub, reason string) {
+	h.mu.Lock()
+	removed := h.removeLocked(s)
+	h.mu.Unlock()
+	if removed {
+		s.finish(reason)
+	}
 }
 
 // sendLocked 는 막지 않고 보낸다. 버퍼가 차면 그 구독자를 끊는다.

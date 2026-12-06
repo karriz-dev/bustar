@@ -104,7 +104,7 @@
 | 429 | `SIGNUP_LIMIT_REACHED` | 오늘(KST) 새 계정 상한(§5.3.1) | `limit` · `resetAt` |
 | 429 | `WALLET_LIMIT_REACHED` | 오늘(KST) 지갑 생성 상한(§5.3.2) | `limit` · `resetAt` |
 | 429 | `TRANSFER_LIMIT_REACHED` | 오늘(KST) 내 지갑 보내기 상한(§5.3.6) | `scope`(`user` · `global`) · `limit` · `resetAt` |
-| 429 | `STREAM_LIMIT` | (2026-12-06) 실시간 스트림 동시 연결 상한 — 계정당 5 · 전체 500(§5.8). 머리 `Retry-After: 60` | `scope`(`user` · `global`) · `limit` |
+| 429 | `STREAM_LIMIT` | (2026-12-06) 실시간 스트림 동시 연결 상한 — 공개 데모 계정 50 · Google 계정 5 · 전체 500(§5.8). 머리 `Retry-After: 60` | `scope`(`user` · `global`) · `limit` |
 | 503 | `UNAVAILABLE` | (2026-12-06) 서버 재시작 중이라 스트림을 열지 못함(§5.8) — 잠시 뒤 다시 | — |
 | 404 | `FILING_NOT_FOUND` | 아직 신고서 초안 없음(§6.5) | — |
 | 502 | `CHAIN_FAILED` | 체인 게이트웨이가 요청을 거절(4xx). **체인 거부(Hook 등)는 오류가 아니라 200 + `chain.ok: false`**(§5.4) | `layer` · `code` · `message` · `gatewayStatus` · `requestKey` |
@@ -1430,7 +1430,7 @@ data: {"topic":"kyc","action":"applied","eventCode":null,"summary":"홍** 님이
   `summary` 는 화면에 그대로 보여도 되는 한 줄이다. Google 계정의 이름은 콘솔 규칙대로 가린다(`홍**`), 메일은 싣지 않는다. 데모 계정 이름은 그대로.
 - **20초마다** 주석 줄 `: ping`(빈 줄 포함, `": ping\n\n"`) — Cloudflare 엣지 125초 · nginx `proxy_read_timeout` 180초보다 짧게.
 - **수명 15분**: 지나면 `event: bye` + `data: {"reason":"lifetime"}` 을 쓰고 닫는다 → 클라이언트는 마지막 id 를 `Last-Event-ID` 로 다시 붙는다. 그 밖의 `reason`: `shutdown`(서버 재시작 — 몇 초 뒤 다시 붙기) · `slow`(클라이언트가 못 따라와 서버 버퍼(64건)가 참 — 다시 붙으면 `Last-Event-ID` 로 빠진 것을 받는다).
-- **한도(공개 데모)**: 계정당 동시 5개, 전체 500개(두 스트림 합) → 넘으면 **429 `STREAM_LIMIT`**(오류 꼴 §1.5, `details: { scope: "user" | "global", limit }`, 머리 `Retry-After: 60`). 연결 시도도 클라이언트 IP 당 분당 120회(넘으면 429 `RATE_LIMITED` — 다시 붙기 폭주 막기). 서버 재시작 중이면 503 `UNAVAILABLE`.
+- **한도**: 계정당 동시 연결 — **공개 데모 계정(투자자 A · B · X, 콘솔 데모 계정 — 여럿이 같은 계정을 씀) 50개**(`BUSTAR_STREAM_PER_DEMO_USER`), **Google 계정 5개**(`BUSTAR_STREAM_PER_USER`), 전체 500개(두 스트림 합) → 넘으면 **429 `STREAM_LIMIT`**(오류 꼴 §1.5, `details: { scope: "user" | "global", limit }` — `limit` 은 그 계정에 걸린 값, 머리 `Retry-After: 60`). 탭을 닫거나 fetch 를 끊으면 서버가 **연결 닫힘을 바로 알아채 자리를 돌려준다**(ping 을 기다리지 않음 — 2026-12-06 고침, 전에는 약 60초 붙잡음). 살아 있는 연결을 밀어내지는 않는다. 스트림 응답은 `Connection: close`(한 연결 = 한 스트림). 연결 시도도 클라이언트 IP 당 분당 120회(넘으면 429 `RATE_LIMITED` — 다시 붙기 폭주 막기). 서버 재시작 중이면 503 `UNAVAILABLE`.
 - 투자자 스트림은 투자자만(콘솔 역할 403), 콘솔 스트림은 콘솔 역할만(투자자 403). 토큰이 없거나 만료면 401(스트림이 열려 있는 동안 토큰이 만료돼도 수명까지는 이어진다).
 - 데모 리셋(§7)은 **데모 투자자(A · B · X)의 알림을 지운다**. Google 계정의 알림은 계정 · 지갑 · KYC 처럼 남긴다(그 회차 종목은 사라져도 `eventCode` 는 글로 남음). 열린 스트림은 리셋에 끊기지 않는다 — 화면은 리셋 뒤 목록을 다시 읽는다.
 
@@ -1799,3 +1799,4 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 2026-12-06 | §5.9 | **더함(구현)** 내 계좌 `GET /me/portfolio`(투자자): 총자산 · 예수금(vKRW, `/me/wallet` 과 같은 읽기) · 원금 · 평가 · 미실현/실현 손익 · 수익률(% 숫자) · 청약 중, 종목별 평가(`principal` · `projected` · `settled`) · 구간 · 손익분기. `cash.source` 더함 |
 | 2026-12-06 | §5.1.1 · §5.2.1 | **더함(구현)** 공개 신고서 `GET /public/events/{code}/filing`(로그인 없음, 승인 뒤 · 승인된 판 하나 · 허용 칸만) · 승인 기록 `GET /events/{id}/approval`(콘솔, 판 · 승인 시각 · Maker/Checker 역할만 — 이름 없음) |
 | 2026-12-06 | §5.8 | **바뀜(문구)** 알림 문구를 design.md 8.6 에 맞춤(`kyc.rejected` · `kyc.revoked` · `subscription.allocated`(0주 문장 포함) · `distribution.paid` · `holding.burned` 제목 "토큰 소각"). 종류 · 꼴은 그대로 |
+| 2026-12-06 | §5.8 · §1.5 | **바뀜(한도)** 스트림 계정당 상한: 공개 데모 계정 50(설정 `BUSTAR_STREAM_PER_DEMO_USER`) · Google 계정 5 그대로 · 전체 500 그대로. 끊긴 연결을 바로 정리(연결 닫힘 감지), 스트림 응답 `Connection: close` |
