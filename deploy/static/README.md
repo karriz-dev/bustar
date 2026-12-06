@@ -1,15 +1,15 @@
 # BUSTAR 빌드본 서빙 — 데모 주소 고정(T19, D-21 기본안)
 
-갱신: 2026-12-06 01:00 KST — cws-manager. **준비 · 시험만 했다. 데모 주소 두 개는 아직 Vite 개발 서버다(전환 안 함).**
-터널 · DNS · 개발 서버 · bustar-api · bustar-chain 은 건드리지 않았다. 비밀값은 이 폴더에 없다(이름 · 포트 · 이미지 태그뿐).
+갱신: 2026-12-06 19:50 KST — cws-manager. **전환 끝: 데모 주소 두 개는 빌드본 `bustar-static:20261206-1030-7b4661b`(커밋 7b4661b, 깨끗한 트리)다.**
+Vite 3061 · 3062 는 꺼졌다. 3063(디자인 갤러리)만 아직 Vite. 터널 · DNS · bustar-api · bustar-chain 은 건드리지 않았다. 비밀값은 이 폴더에 없다(이름 · 포트 · 이미지 태그뿐).
 
 ## 1. 구조
 
 ```
-터널(그대로, config v31)                      지금                     전환 뒤
+터널(그대로, config v31)                      전환 전(~12-06 19:44 KST)  지금(12-06 19:44 KST~)
 bustar.carl-lee.dev       → 172.19.0.1:3061 → Vite 개발 서버(web)   → bustar-static :8061 (apps/web/dist)
 bustar-admin.carl-lee.dev → 172.19.0.1:3062 → Vite 개발 서버(admin) → bustar-static :8062 (apps/admin/dist)
-bustar-design.carl-lee.dev → :3063          → Vite(design) 그대로 — 이번 전환 대상 아님
+bustar-design.carl-lee.dev → :3063          → Vite(design) 그대로 — 전환 대상 아님(11절 평가)
 
 bustar-static (nginx 1.30.6, cws-shared 망)
   /api/     → http://bustar-api:8080   (요청 때 Docker DNS 로 찾음 — 백엔드를 다시 만들어도 따라감, 백엔드보다 먼저 떠도 됨)
@@ -26,13 +26,13 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 | 파일 | 무엇 |
 |---|---|
 | `Dockerfile` | 2단계: node 24(glibc)에서 `npm ci` → `npm run build -w apps/web -w apps/admin` → nginx 이미지. 베이스는 이 PC 에 있는 이미지를 다이제스트로 고정 |
-| `nginx/nginx.conf` · `nginx/app.conf` | 서빙 규칙(위 1절). 이미지에 구워 넣음 — 실행 중 바꾸지 않는다 |
+| `nginx/nginx.conf` · `nginx/app.conf` | 서빙 규칙(위 1절). 이미지에 구워 넣음 — 실행 중 바꾸지 않는다. `nginx.conf` 의 webmanifest mime 은 12-06 전환 뒤 추가(아직 이미지에 없음 — 3-1절) |
 | `build.sh` | 작업 폴더를 스냅숏(`/var/tmp/bustar-static-build/<태그>/`, node_modules · dist · _shots · .env 류 제외)으로 복사해 그것으로 빌드. 태그 `bustar-static:<UTC yyyymmdd-HHMM>-<git 7자>[-dirty]` 출력. 지금 도는 Vite · `frontend/node_modules` 에 영향 없음 |
 | `docker-compose.yml` | 서빙 컨테이너. `--env-file` 로 묶음을 고른다(없으면 멈춤). `restart: unless-stopped`, read-only, cap 최소, healthcheck, 로그 10 MB × 3 |
-| `trial.vars` | 시험 묶음: `bustar-static-trial`, 3071(web) · 3072(admin), 터널 없음 |
-| `demo.vars` | 데모 묶음: `bustar-static`, 3061 · 3062. `BUSTAR_STATIC_TAG` 는 전환 직전에 채운다(비어 있으면 compose 가 멈춤) |
+| `trial.vars` | 시험 묶음: `bustar-static-trial`, 3071(web) · 3072(admin), 터널 없음. 태그 `20261206-1030-7b4661b`(컨테이너는 전환 뒤 지움 — 8절에서 다시) |
+| `demo.vars` | 데모 묶음: `bustar-static`, 3061 · 3062. **지금 태그 `20261206-1030-7b4661b`**(바꾸는 건 8절 재배포 때만) |
 | `cutover.sh` | 전환 · 되돌리기 · 확인(`status` · `check` 읽기만, `to-static` · `to-vite` 는 `--apply` 없으면 할 일만 보여 줌) |
-| `smoke.sh` · `smoke.mjs` | 화면 시험(Playwright 컨테이너): 깊은 주소 첫 로드 · 새로고침, 투자자 앱 모바일 2종, 백오피스 로그인 뒤 깊은 주소, `/api` 상태, 실패 요청 · 콘솔 오류. 상태를 바꾸는 호출은 데모 로그인 하나뿐. 실패면 종료 코드 1 |
+| `smoke.sh` · `smoke.mjs` | 화면 시험(Playwright 컨테이너, 약 2분 20초): 투자자 앱 모바일 2종 — 스플래시가 걷힌 뒤 판정, 로그아웃 상태 `/` → `/login` · `/wallet` → `/login?next=%2Fwallet` · `/portfolio` → `/login?next=%2Fportfolio` · `/events/WAVE-27` 그대로, 데모 투자자 A 로그인 → `/wallet` 새로고침 유지, manifest · 아이콘 머리 + Chrome manifest 해석. 백오피스 로그인 뒤 깊은 주소. `/api` 상태, 실패 요청 · 콘솔 오류(알려진 Google 항목은 따로 적고 실패로 안 셈 — 아래). 쓰기 호출은 데모 로그인(투자자 1 · 백오피스 1)뿐이어야 통과. 마지막 줄 `전부 통과 (통과/전체)`, 실패면 종료 코드 1. `MANIFEST_MIME=warn` 이면 manifest Content-Type 을 실패 대신 "주의"로 |
 
 ## 3. 시험 결과 (2026-12-06 00:40~00:55 KST, 태그 `20261205-1544-36d64d9-dirty`)
 
@@ -43,24 +43,49 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 - 캐시 머리: `/assets/index-*.js` → `public, max-age=31536000, immutable` + gzip, index → `no-cache` + ETag, 없는 asset → 404.
 - `/api/v1/health`: web · admin 모두 200(`status: ok`, db up). cloudflared 와 같은 경로(cws-shared 컨테이너 → `172.19.0.1:3071/3072`)로도 200.
 - 로그인: 백오피스 `/issue/score`(로그인 전) → `/login` → 미리 채운 데모 계정으로 로그인 → `/issue/score` 로 돌아옴 → 깊은 주소 3개 새로고침해도 로그인 유지. 실패 요청 0, 콘솔 오류 0.
-  (투자자 앱 로그인 화면은 아직 없다 — `apps/web` 에 화면이 생기면 smoke.mjs 에 더한다.)
+  (이때는 투자자 앱 로그인 화면이 없었다. 7b4661b(D-32 시작 흐름)부터 smoke.mjs 가 투자자 로그인 · `?next=` · 로그인 뒤 깊은 주소까지 본다 — 3-1절.)
 - 모바일: 투자자 앱 iPhone 13(390px) · Pixel 7(412px) 네 화면 가로넘침 없음, 실패 요청 · 콘솔 오류 0. 백오피스는 390px 에서 가로 665px(개발 서버도 같음 — 앱 성질, 빌드 탓 아님).
 - 개발 서버와 비교: 같은 화면 4개(web 2 · admin 2) 화면 캡처가 **픽셀 단위로 같음**(다른 픽셀 0).
 - 백엔드 없이 기동: 백엔드가 없는 망에서도 nginx 는 뜨고 정적 파일 200, `/api` 만 502 → 재부팅 때 기동 순서에 안 묶인다.
 - 재시작: 컨테이너 안 nginx 를 멈추면 정책대로 다시 뜸(RestartCount 0 → 1, healthy, 200).
 - 전환 스크립트 리허설(남는 포트 3081 · 3082 + Vite 대역 프로세스): `to-static` 6초(끊김 포함), `to-vite` 2초(대역 기준 — 실제 Vite 는 기동 몇 초 더), 다시 `to-static` 6초, **헬스 실패 시 스스로 되돌림** 확인(40초 대기 뒤 대역 복구, 종료 코드 1). 리허설 컨테이너 · 대역 · 임시 태그는 지움.
 
+### 3-1. 전환 기록 (2026-12-06 19:30~19:50 KST, 태그 `20261206-1030-7b4661b`)
+
+- 빌드: `build.sh` → `bustar-static:20261206-1030-7b4661b`(git 7b4661b, `GIT-STATUS.txt` 비어 있음 = 깨끗, source `acaca091cd8d5c3c`). 기록 `/var/tmp/bustar-static-build/20261206-1030-7b4661b/`.
+- 시험 포트(3071 · 3072): `cutover.sh check` 200 · static. `smoke.sh` → 처음 실패 4건(68/72) = GSI 403 을 Chrome 이 콘솔에 "Failed to load resource … 403" 로 한 번 더 적는 줄(3건 — 알려진 항목으로 추가) + manifest Content-Type(아래). 고친 뒤 `MANIFEST_MIME=warn` 으로 **전부 통과 (71/71) · 주의 1건**.
+- 전환: `cutover.sh to-static --apply` 6초(19:44:22 → 19:44:28). 0.7초 간격 탐침으로 잰 실제 끊김은 **약 1초**(19:44:22.83 한 번 로컬 000 · 외부 web 502, 19:44:23.57 부터 전부 200). 외부 두 줄 static, 깊은 주소 · health 200.
+- 외부 smoke(`MANIFEST_MIME=warn smoke.sh https://bustar.carl-lee.dev https://bustar-admin.carl-lee.dev`): **전부 통과 (71/71) · 주의 1건**(manifest Content-Type). 등록 원본이라 GSI 403 · 콘솔 오류 없음, 로그인 뒤 화면을 떠날 때 `play.google.com/log` · `accounts.google.com/gsi/button` ERR_ABORTED 2건(알려진 항목). 결과 `/var/tmp/bustar-smoke/20261206-104433/`.
+- 재시작: `docker restart bustar-static` → 6초 뒤 healthy, `cutover.sh check` 전부 200. 탐침상 끊김 약 1초.
+- 보관: `bustar-api:r1-20261206`(= 도는 컨테이너 이미지 4a681c1dc69b) · `bustar-chain:r1-20261206`(a3f70b432fe7). 컨테이너는 다시 만들지 않음. 시험 컨테이너 `bustar-static-trial` 은 지움(`down`, 데이터 없음 — 8절에서 다시 만든다).
+- **manifest Content-Type**: 이 이미지는 `/manifest.webmanifest` 를 `application/octet-stream` 으로 낸다(nginx 1.30 기본 mime.types 에 webmanifest 없음). Chrome 은 형식을 안 따지고 읽는다(CDP `Page.getAppManifest` 오류 0, 설치 가능성 오류 0) → 화면 · 홈 화면 추가 영향 없음. 고침은 `nginx/nginx.conf` 의 `types { application/manifest+json webmanifest; }` — 이 이미지엔 없다(넣으면 빌드가 `-dirty` 가 되어 이번엔 깨끗한 커밋 빌드를 택함). 커밋 뒤 8절 재배포로 들어가고, 그때부터 `smoke.sh` 를 `MANIFEST_MIME` 없이(strict) 돌린다.
+
 ## 4. 재부팅 · 재시작
 
-- `docker.service` · `containerd.service` 는 enabled. `bustar-static(-trial)` · `bustar-api` · `bustar-chain` · `cws-postgres` · `cws-cloudflared` 모두 `restart: unless-stopped` → 사람 손 없이 다시 뜬다(compose 를 다시 부를 필요 없음).
-- `172.19.0.1` 포트 바인드: docker 가 cws-shared 브리지를 만든 뒤 컨테이너를 켜므로 되는 방식이고 `cws-sl-blog`(172.19.0.1:18300)도 같다. 다만 이 PC 는 98일째 켜져 있어 재부팅으로 확인한 적은 없다 → 12-08 03:00 재부팅 시험 때 `bustar-static-trial`(3071 · 3072)로 확인한다.
-- **Vite 개발 서버 세 개(3061 · 3062 · 3063)는 재부팅 뒤 다시 뜨지 않는다**(로그인 세션에서 nohup 으로 띄운 프로세스, systemd 없음). 전환 전에 재부팅하면 데모 주소가 502 → 다시 켜기:
+- `docker.service` · `containerd.service` · `docker.socket` 은 enabled. 아래 컨테이너는 모두 `restart: unless-stopped` → 사람 손 없이 다시 뜬다(compose 를 다시 부를 필요 없음).
+
+| 무엇 | 재부팅 뒤 | 메모 |
+|---|---|---|
+| `bustar-static`(3061 · 3062, 데모 두 주소) | **뜬다** | 백엔드보다 먼저 떠도 됨(정적 200, `/api` 만 잠깐 502) |
+| `bustar-api`(127.0.0.1:18400) | **뜬다** | DB 가 늦게 떠도 스스로 다시 붙음(`db: 연결 · 준비 실패, 다시 시도합니다`, 2초부터 backoff) |
+| `bustar-chain`(127.0.0.1:18410) | **뜬다** | 키는 `/root/.config/bustar/solana`(로컬 디스크) 읽기 전용 마운트, 환경은 컨테이너에 들어 있음 |
+| `cws-postgres` · `cws-cloudflared` | **뜬다** | 터널 · DNS 그대로 |
+| 디자인 갤러리 Vite :3063(`bustar-design.carl-lee.dev`) | **안 뜬다** | nohup 프로세스(systemd 없음) → 외부 502. 아래 명령으로 다시 켠다. 빌드본화는 11절(평가만) |
+| Vite 3061 · 3062 | 없음(전환으로 끔) | 되돌릴 때만 `cutover.sh to-vite --apply` 가 다시 켠다 |
+| (bustar 밖) 이 PC 의 다른 Vite 개발 서버들(stp · mint · mmf 등 30xx) | 안 뜬다 | bustar 와 무관 — 각 담당 |
+
+- `172.19.0.1` 포트 바인드: docker 가 cws-shared 브리지를 만든 뒤 컨테이너를 켜므로 되는 방식이고 `cws-sl-blog`(172.19.0.1:18300)도 같다. 재부팅으로 확인한 적은 아직 없다(이 PC 99일째) → 첫 재부팅 때 아래 점검으로 확인(이제 `bustar-static` 자체가 확인 대상).
+- 3063 다시 켜기(재부팅 뒤):
   ```
-  /workspace/bustar/deploy/static/cutover.sh to-vite --apply          # 3061 · 3062 (약 10초)
-  cd /workspace/bustar/frontend/apps/design && VITE_ALLOWED_HOSTS=bustar-design.carl-lee.dev VITE_HMR_CLIENT_PORT=443 \
+  mkdir -p /var/tmp/bustar-vite && cd /workspace/bustar/frontend/apps/design && VITE_ALLOWED_HOSTS=bustar-design.carl-lee.dev VITE_HMR_CLIENT_PORT=443 \
     setsid -f nohup npm run dev -- --host 0.0.0.0 --port 3063 --strictPort >/var/tmp/bustar-vite/design-3063.log 2>&1 </dev/null
   ```
-- `docker compose stop` 한 컨테이너는 재부팅 뒤에도 꺼진 채다 → 되돌린 뒤 재부팅해도 빌드본이 데모 포트를 다시 잡지 않는다.
+- **재부팅 뒤 한 번 돌릴 점검**(한 줄, 결과 `/var/tmp/bustar-reboot-check-<시각>.txt`. 기대: 컨테이너 5개 Up(healthy), 로컬 · 외부 네 줄 `static` · 200, design 두 줄은 3063 을 다시 켜기 전엔 000 · 502):
+  ```
+  { date -Is; echo "booted $(uptime -s)"; echo "docker $(systemctl is-active docker)"; docker ps -a --filter name=bustar --filter name=cws-postgres --filter name=cws-cloudflared --format '{{.Names}}  {{.Status}}'; /workspace/bustar/deploy/static/cutover.sh check; for u in http://127.0.0.1:3063/ https://bustar-design.carl-lee.dev/; do curl -s -o /dev/null -m 15 -w "design %{http_code} $u\n" "$u"; done; } 2>&1 | tee /var/tmp/bustar-reboot-check-$(date +%Y%m%d-%H%M%S).txt
+  ```
+  기준값(재부팅 전 2026-12-06 19:49 KST): `/var/tmp/bustar-reboot-check-20261206-104930.txt`. 화면까지 보려면 이어서 `smoke.sh https://bustar.carl-lee.dev https://bustar-admin.carl-lee.dev`(약 2분 20초).
+- `docker compose stop` 한 컨테이너는 재부팅 뒤에도 꺼진 채다 → `to-vite` 로 되돌린 뒤 재부팅하면 빌드본은 안 뜨고 Vite 도 안 뜬다(그땐 `to-vite --apply` 다시).
 
 ## 5. 터널 응답 시간 제한 (확인만, 바꾸지 않음)
 
@@ -73,7 +98,9 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 - 걸릴 수 있는 경우: 백엔드 체인 클라이언트 한 번 제한 150초 + 재시도 2번(2 · 8초), devnet RPC 가 느려 blockhash 만료(60~90초)까지 기다릴 때, `finalized` 를 요청하면 +45초. 이때 브라우저는 524 를 받지만 서버 처리는 계속된다(멱등 키 · DB 기록 — 새로고침하면 결과가 보이는지는 be 확인).
 - 줄이는 방법(be · fe 판단, 이번에 안 바꿈): ① 백엔드의 체인 호출 총 시간(재시도 포함)을 120초 아래로, ② 오래 걸리는 쓰기는 202 + 상태 조회(폴링)로.
 
-## 6. 전환 절차 — 데모 주소 두 개를 빌드본으로 (12-08 08:00, 메인 세션이 "개발 끝" 알린 뒤)
+## 6. 전환 절차 — 데모 주소 두 개를 빌드본으로 (**2026-12-06 19:44 KST 실행 끝** — 결과 3-1절)
+
+(실행 때 달라진 점: 4번 smoke 는 `MANIFEST_MIME=warn` 으로 돌림(3-1절), 7번 실제 끊김은 약 1초, 10번 태그 이름은 `r1-20261206`.)
 
 미리 확인: fe · des 가 `frontend/` 수정을 멈췄고 be · sol 확정 재기동이 끝났다(pmo 동결 시점). 전환 뒤에는 `frontend/` 를 고쳐도 데모 주소에 반영되지 않는다(의도).
 
@@ -107,9 +134,10 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 
 ## 8. 재배포(제출 뒤 — 검증된 것만, 예 12-11)
 
-1. `build.sh` → 새 태그 → `trial.vars` 에 넣고 `docker compose --env-file trial.vars up -d` → `smoke.sh` 통과.
-2. `demo.vars` 의 태그를 새 태그로 → `cd /workspace/bustar/deploy/static && docker compose --env-file demo.vars up -d`(컨테이너 다시 만듦, 끊김 2~3초) → `cutover.sh check` · `smoke.sh <https 두 주소>`.
-3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다.
+0. 먼저 `deploy/static` 변경을 커밋한다(`build.sh` 는 `frontend` · `deploy/static` 에 커밋 안 된 변경이 있으면 태그에 `-dirty` 를 붙인다 — README · smoke 만 바뀌어도). 다음 재배포에는 manifest mime 고침(`nginx/nginx.conf`)이 들어간다.
+1. `build.sh` → 새 태그 → `trial.vars` 에 넣고 `docker compose --env-file trial.vars up -d` → `smoke.sh` 통과(mime 고침이 든 이미지부터는 `MANIFEST_MIME` 없이 strict).
+2. `demo.vars` 의 태그를 새 태그로 → `cd /workspace/bustar/deploy/static && docker compose --env-file demo.vars up -d`(컨테이너 다시 만듦, 끊김 1~3초 — `docker restart` 실측 약 1초) → `cutover.sh check` · `smoke.sh <https 두 주소>`.
+3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261206-1030-7b4661b`).
 
 배포 사이에 열려 있던 탭은 옛 index.html 을 들고 있어, 다음 화면 이동 때 옛 청크(`/assets/…`)를 못 찾을 수 있다(새로고침하면 해결). index.html 은 `no-cache` 라 Cloudflare · 브라우저가 붙잡지 않는다(지금 외부 머리 `cache-control: no-cache` · `cf-cache-status: DYNAMIC` 확인).
 
@@ -131,6 +159,15 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 
 ## 10. 남은 확인
 
-- 데모 주소 전환(6절)과 2차 개발 주소의 터널 · DNS 추가는 사용자 확인 뒤.
-- 12-08 03:00 재부팅 시험: 그때 데모 주소는 아직 Vite → 재부팅 뒤 4절 명령으로 Vite 를 다시 켜야 한다(아니면 전환을 재부팅 시험 앞으로 당기는 안 — pmo · 사용자 판단).
+- manifest mime 고침(`nginx/nginx.conf`, 3-1절)은 커밋 뒤 8절 재배포 때 들어간다(재배포 = 데모 주소 약 1~3초 끊김 — 사용자 · pmo 판단).
+- 첫 재부팅 때 4절 점검 한 줄로 `bustar-static` 의 `172.19.0.1` 바인드 자동 복구를 확인한다. 3063 은 그때 손으로 다시 켠다(또는 11절).
+- 2차 개발 주소의 터널 · DNS 추가는 사용자 확인 뒤.
 - `cws status` 는 `cws-` 이름 컨테이너만 보여 준다 — bustar 컨테이너는 `docker ps --filter name=bustar` 로 본다.
+
+## 11. 3063(디자인 갤러리)도 빌드본으로? — 평가만(실행 안 함, 사용자 확인 대상)
+
+- **가능성: 높음.** `apps/design` 은 `/api` 를 안 쓰고 화면 이동도 `#해시`뿐(`import.meta.glob` · `?raw` 없음) → 정적 파일 그대로 서빙된다. 호스트에서 이미 `vite build` 가 된다(`apps/design/dist` 3.6 MB, 파일 94개).
+- 바꿀 것: Dockerfile `npm run build … -w apps/design` + `COPY … apps/design/dist /srv/design`, nginx 에 `listen 8063; root /srv/design;` server 하나, 컨테이너는 **따로**(`bustar-design-static` — 같은 이미지, 3063 만, healthcheck 8063). `bustar-static` 에 포트를 더하면 데모 컨테이너를 다시 만들어야 해서(끊김 1~3초) 따로 두는 쪽이 낫다. `cutover.sh` 는 3061 · 3062 만 다루므로 3063 용 끄기/켜기 몇 줄이 필요.
+- 위험: ① **갤러리가 얼어붙는다** — des 가 `packages/ui` · `apps/design` 을 고쳐도 반영 안 됨(HMR 없음), 고칠 때마다 빌드 · 재배포. 동결 뒤라면 문제 아님, 아직 des 작업 중이면 손해. ② Vite 3063 은 지금 `0.0.0.0`(LAN 에서도 열림) — 컨테이너는 관례대로 `127.0.0.1` · `172.19.0.1` 만 → LAN 주소로 보던 사람은 못 봄. ③ Dockerfile · nginx · compose 변경 → 커밋 뒤 빌드해야 `-dirty` 아님. 같은 커밋이면 web · admin 결과물은 지금과 같아 데모 컨테이너는 그대로 둬도 된다. ④ 전환 때 bustar-design 주소 몇 초 끊김.
+- 시간: 약 30~40분(파일 고침 10 · 빌드 1 · 시험 포트 기동 · 갤러리 화면 시험(해시 이동 · 콘솔 오류) 10~15 · 전환 2 · 기록 5). 커밋은 메인 세션.
+- 더 싼 대안: 재부팅 뒤 4절 명령으로 Vite 3063 을 손으로 다시 켜기(1분). systemd 로 Vite 를 자동 기동하는 안도 있으나 호스트 개발 서버를 상시화하는 것이라 CWS 원칙(배포 전용)과 어긋남.
