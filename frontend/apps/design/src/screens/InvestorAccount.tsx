@@ -26,7 +26,7 @@ const LOGIN_NOTICE = [
   "원금 비보장",
   "예시 · 주최 측과 협의된 상품 아님",
 ];
-const TAGLINE = "부산의 무대를 금융으로, 투자자를 관객으로";
+const TAGLINE = "부산의 축제를 금융으로, 투자자를 관객으로";
 
 export type LoginSheet = "none" | "demo" | "about";
 

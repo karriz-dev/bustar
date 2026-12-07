@@ -42,7 +42,7 @@ import { useGoogleButton } from "./google";
  */
 
 /** 스플래시와 같은 한 줄(덱 v2 표지 · concept.md) — 새 주장을 만들지 않는다 */
-const TAGLINE = "부산의 무대를 금융으로, 투자자를 관객으로";
+const TAGLINE = "부산의 축제를 금융으로, 투자자를 관객으로";
 
 /** 데모 투자자 설명(design.md 12.8 — 이 계정으로 볼 수 있는 것) */
 const demoText: Record<string, { name: string; description: string }> = {

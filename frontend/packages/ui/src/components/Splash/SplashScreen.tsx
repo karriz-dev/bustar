@@ -16,7 +16,7 @@ export const SPLASH_ERROR_TEXT = "서버에 연결하지 못했습니다. 잠시
 /** 이만큼 넘게 불러오면 글자 "불러오는 중"을 보인다(11장 — 3초 넘으면 글자 안내) */
 const SLOW_MS = 3000;
 /** 덱 v2 표지 · concept.md 의 한 줄 — 새 주장을 만들지 않는다 */
-const TAGLINE = "부산의 무대를 금융으로, 투자자를 관객으로";
+const TAGLINE = "부산의 축제를 금융으로, 투자자를 관객으로";
 
 export interface SplashScreenProps {
   /** loading(기본): 앱이 세션 · 서버를 확인하는 중 · error: 서버에 못 닿음(스스로 사라지지 않는다) */

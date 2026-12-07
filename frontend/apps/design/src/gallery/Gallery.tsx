@@ -261,7 +261,7 @@ export function Gallery() {
         <main className="min-w-0 flex-1 py-8">
           <h1 className="m-0 text-h1 font-bold tracking-tight text-fg">BUSTAR 디자인 시스템</h1>
           <p className="m-0 mt-2 max-w-3xl text-md text-fg-body">
-            부산의 무대를 금융으로, 투자자를 관객으로 — 행사의 설렘과 금융의 단정함이 한 화면에서
+            부산의 축제를 금융으로, 투자자를 관객으로 — 행사의 설렘과 금융의 단정함이 한 화면에서
             부딪히지 않게.
           </p>
           <Alert
