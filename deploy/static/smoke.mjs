@@ -235,9 +235,13 @@ try {
     const tag = "web[iPhone 13] 로그인 뒤";
     const a = await openApp(page, () => page.goto(WEB + "/wallet", { waitUntil: "domcontentloaded" }));
     check(`${tag} 시작 /wallet → /login?next=%2Fwallet`, here(page) === "/login?next=%2Fwallet", `${a.status} ${here(page)}`);
+    // 로그인 화면(12-07 다시 그림): "데모 계정으로 둘러보기" → 하단 시트 → 데모 투자자 A
+    const sheetOpen = page.getByRole("button", { name: "데모 계정으로 둘러보기" });
     const card = page.getByRole("button", { name: /데모 투자자 A/ });
     let ok = false;
     try {
+      await sheetOpen.waitFor({ timeout: 15000 });
+      await sheetOpen.click();
       await card.waitFor({ timeout: 15000 });
       await card.click();
       await page.waitForURL((u) => u.pathname === "/wallet", { timeout: 20000 });

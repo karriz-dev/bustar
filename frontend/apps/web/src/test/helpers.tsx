@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentType } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { vi } from "vitest";
@@ -63,4 +63,24 @@ export function signIn(user: User = investorA) {
 
 export function signOutAll() {
   useSession.setState({ token: null, user: null, expiresAt: null, loggedOut: false });
+}
+
+/** jsdom 에는 <dialog>.showModal 이 없다 — 열림 속성만 붙인다(하단 시트 · 확인 창) */
+export function polyfillDialog() {
+  if (!HTMLDialogElement.prototype.showModal) {
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+      this.dispatchEvent(new Event("close"));
+    };
+  }
+}
+
+/** 로그인 화면에서 "데모 계정으로 둘러보기" 시트를 열고 그 계정 단추를 돌려준다 */
+export async function pickDemoAccount(name: RegExp) {
+  polyfillDialog();
+  fireEvent.click(await screen.findByRole("button", { name: "데모 계정으로 둘러보기" }));
+  return screen.findByRole("button", { name });
 }

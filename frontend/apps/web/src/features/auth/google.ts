@@ -65,7 +65,11 @@ export type GoogleButtonState = "loading" | "ready" | "error";
 export function useGoogleButton(
   clientId: string | undefined,
   onCredential: (idToken: string) => void,
+  /** GIS renderButton 값 바꾸기(예: text "continue_with" — "Google 계정으로 계속하기"). 그림 · 색은 Google 이 그린다 */
+  overrides?: Partial<Record<keyof typeof GOOGLE_BUTTON_OPTIONS, string>>,
 ) {
+  const options = useRef(overrides);
+  options.current = overrides;
   const slotRef = useRef<HTMLDivElement>(null);
   const callback = useRef(onCredential);
   callback.current = onCredential;
@@ -92,6 +96,7 @@ export function useGoogleButton(
         activeCallback = mine;
         gis.renderButton(el, {
           ...GOOGLE_BUTTON_OPTIONS,
+          ...options.current,
           width: Math.min(400, el.clientWidth || 320),
         });
         setState("ready");

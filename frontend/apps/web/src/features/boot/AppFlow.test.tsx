@@ -6,7 +6,7 @@ import { configureApi } from "../../api/client";
 import type { User } from "../../api/types";
 import { routes } from "../../routes";
 import { useSession } from "../../stores/session";
-import { investorA, json, signIn, signOutAll, stubApi } from "../../test/helpers";
+import { investorA, json, pickDemoAccount, signIn, signOutAll, stubApi } from "../../test/helpers";
 import { BootSplash } from "./BootSplash";
 import { configureBootTiming, resetBoot, startBoot, useBoot } from "./boot";
 
@@ -76,10 +76,10 @@ describe("부팅(스플래시)", () => {
     const { where } = renderApp("/login");
     await new Promise((r) => setTimeout(r, 60));
     expect(useBoot.getState().phase).toBe("booting");
-    expect(screen.queryByRole("button", { name: /데모 투자자 A/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "데모 계정으로 둘러보기" })).toBeNull();
     expect(fetchMock.mock.calls.some(([u]) => String(u).endsWith("/public/config"))).toBe(true);
     await booted();
-    expect(await screen.findByRole("button", { name: /데모 투자자 A/ })).toBeTruthy();
+    expect(await pickDemoAccount(/데모 투자자 A/)).toBeTruthy();
     expect(where()).toBe("/login");
   });
 
@@ -94,11 +94,11 @@ describe("부팅(스플래시)", () => {
     });
     renderApp("/");
     await waitFor(() => expect(useBoot.getState().phase).toBe("error"));
-    expect(screen.queryByRole("button", { name: /데모 투자자 A/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "데모 계정으로 둘러보기" })).toBeNull();
     down = false;
     fireEvent.click(await screen.findByRole("button", { name: /다시 시도/ }));
     await booted();
-    expect(await screen.findByRole("button", { name: /데모 투자자 A/ })).toBeTruthy();
+    expect(await pickDemoAccount(/데모 투자자 A/)).toBeTruthy();
   });
 
   it("남은 세션은 GET /auth/me 로 확인하고(살아 있으면) 같은 화면을 연다", async () => {
@@ -142,7 +142,7 @@ describe("로그인 관문 · next", () => {
     await booted();
     await waitFor(() => expect(where()).toBe("/login"));
     expect(router.state.historyAction).toBe("REPLACE");
-    fireEvent.click(await screen.findByRole("button", { name: /데모 투자자 A/ }));
+    fireEvent.click(await pickDemoAccount(/데모 투자자 A/));
     await waitFor(() => expect(where()).toBe("/"));
     expect(router.state.historyAction).toBe("REPLACE");
     expect(useSession.getState().token).toBe("new-token");
@@ -156,7 +156,7 @@ describe("로그인 관문 · next", () => {
     const { where } = renderApp("/wallet");
     await booted();
     await waitFor(() => expect(where()).toBe("/login?next=%2Fwallet"));
-    fireEvent.click(await screen.findByRole("button", { name: /데모 투자자 A/ }));
+    fireEvent.click(await pickDemoAccount(/데모 투자자 A/));
     await waitFor(() => expect(where()).toBe("/wallet"));
   });
 
@@ -175,7 +175,7 @@ describe("로그인 관문 · next", () => {
     stubApi({ ...baseApi, "/auth/login": loginOk });
     const { where } = renderApp("/login?next=https%3A%2F%2Fevil.example");
     await booted();
-    fireEvent.click(await screen.findByRole("button", { name: /데모 투자자 A/ }));
+    fireEvent.click(await pickDemoAccount(/데모 투자자 A/));
     await waitFor(() => expect(where()).toBe("/"));
   });
 
