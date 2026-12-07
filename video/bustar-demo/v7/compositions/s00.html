@@ -15,16 +15,17 @@
 #root .tap { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(244,244,246,0.35); border: 2px solid rgba(244,244,246,0.85); opacity: 0; box-sizing: border-box; }
 </style>
 <div id="root" data-composition-id="s00" data-width="1920" data-height="1080">
-<div class="fr" id="s00-f0" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s00-m0" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s00-v0" class="clip" src="assets/rec/t1-console.mp4" data-start="1.5" data-duration="5.8" data-media-start="0.8" data-track-index="1" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="bx" id="s00-b0-0" style="left:250px;top:632px;width:1164px;height:116px"></div><div class="cur" id="s00-c0"><div class="cur-b" id="s00-c0b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div></div></div></div>
+<div class="fr" id="s00-f0" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s00-m0" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s00-v0" class="clip" src="assets/rec/t1-console.mp4" data-start="1.5" data-duration="5.95" data-media-start="0.8" data-track-index="1" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="bx" id="s00-b0-0" style="left:250px;top:632px;width:1164px;height:116px"></div><div class="cur" id="s00-c0"><div class="cur-b" id="s00-c0b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div></div></div></div>
 </div>
 <script>
 (function(){
 const tl = gsap.timeline({ paused: true });
-tl.set("#s00-f0",{visibility:"visible"},1.5);tl.set("#s00-f0",{visibility:"hidden"},7.3);
+tl.set("#s00-f0",{visibility:"visible"},1.5);tl.set("#s00-f0",{visibility:"hidden"},7.45);
 tl.set("#s00-m0",{transformOrigin:"1504px 720.667px"},4.2989999999999995);tl.fromTo("#s00-m0",{scale:1},{scale:1.163,duration:0.45,ease:"power2.inOut",immediateRender:false},4.3);tl.to("#s00-m0",{scale:1,duration:0.45,ease:"power2.inOut"},6.75);
 tl.fromTo("#s00-b0-0",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},4.45);tl.to("#s00-b0-0",{opacity:0,duration:0.16,ease:"power1.in"},6.49);
 tl.set("#s00-c0",{x:893,y:502},1.5);
-tl.set({}, {}, 7.3);
+tl.fromTo("#s00-c0",{x:893,y:502},{x:623.095,y:387.716,duration:0.132,ease:"power1.inOut",immediateRender:false},7.318);
+tl.set({}, {}, 7.45);
 window.__timelines = window.__timelines || {};
 window.__timelines["s00"] = tl;
 })();

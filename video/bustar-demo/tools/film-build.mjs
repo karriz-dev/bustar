@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { SCENES, SENTENCES, TAKES } from "./film-plan.mjs";
+import { SCENES, SENTENCES, TAKES, ADJ, MUSIC } from "./film-plan.mjs";
 
 const HERE = new URL("..", import.meta.url).pathname;
 const V7 = path.join(HERE, "v7");
@@ -79,7 +79,74 @@ for (const [ch, take] of Object.entries(TAKES)) {
   loudnorm(`${take}.mp3`, `${take}.wav`);
   AUD[ch] = { file: `assets/audio/${take}.wav`, dur: Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(A_AUD, `${take}.wav`)]).toString().trim()) };
 }
+// ---------- 내레이션 경계: 실제로 잰 무음으로 자른다(v1.1) ----------
+// ElevenLabs 낱말 시각(SENTENCES t0/t1)은 실제 소리보다 0.04~0.2초 늦다. 그 시각으로 자르면 다음 문장의 첫 음절이 앞 클립 끝에 붙는다(v1.0 "증권입니다. 스, / 스타 스코어").
+// 그래서 장 파일의 소리 크기(20ms 창 · 5ms 간격 RMS)를 재서 무음(< -50 dBFS) 구간을 찾고, 문장 경계를 그 무음에 맞춘다.
+const HOP = 0.005, WIN = 0.02, SIL_DB = -50;
+function levels(file) {
+  const buf = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-f", "f32le", "-ac", "1", "-ar", "48000", "-"], { maxBuffer: 1 << 30 });
+  const x = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
+  const H = Math.round(48000 * HOP), W = Math.round(48000 * WIN), db = [];
+  for (let i = 0; i + W <= x.length; i += H) { let e = 0; for (let j = 0; j < W; j++) e += x[i + j] * x[i + j]; db.push(10 * Math.log10(e / W + 1e-12)); }
+  return { db, dur: x.length / 48000, x };
+}
+// 구간 [a, b) 의 RMS(dB)
+function rmsDb(L, a, b) {
+  const i0 = Math.max(0, Math.round(a * 48000)), i1 = Math.min(L.x.length, Math.round(b * 48000));
+  let e = 0; for (let i = i0; i < i1; i++) e += L.x[i] * L.x[i];
+  return 10 * Math.log10(e / Math.max(1, i1 - i0) + 1e-12);
+}
+// 무음 구간들 [시작, 끝] (창의 가운데 기준 초)
+function silences(L, minLen) {
+  const out = []; let st = null;
+  L.db.forEach((v, i) => {
+    const t = i * HOP + WIN / 2;
+    if (v < SIL_DB) { if (st === null) st = t; } else if (st !== null) { if (t - st >= minLen) out.push([st, t]); st = null; }
+  });
+  if (st !== null && L.dur - st >= minLen) out.push([st, L.dur]);
+  return out;
+}
+const LV = {};
+const BOUND = {}; // sid → { se: 말 시작, ss: 말 끝, mS, mE, cutsReal[] } (장 파일 안의 초)
+const seamRows = [];
 const CLICK = path.join(A_AUD, "click.wav");
+for (const [ch, take] of Object.entries(TAKES)) {
+  const L = (LV[ch] = levels(path.join(A_AUD, `${take}.wav`)));
+  const runs = silences(L, 0.1), inner = silences(L, 0.04);
+  const list = Object.entries(SENTENCES).filter(([, x]) => x.ch === ch).sort((a, b) => a[1].t0 - b[1].t0);
+  const onset = L.db.findIndex((v) => v >= SIL_DB) * HOP + WIN / 2;
+  let lastLoud = L.db.length - 1; while (lastLoud > 0 && L.db[lastLoud] < SIL_DB) lastLoud--;
+  const offset = lastLoud * HOP + WIN / 2;
+  for (const [k, [sid, S]] of list.entries()) {
+    // 말 시작: t0 바로 앞(0.6초 안)에서 끝나는 무음의 끝. 장 맨 앞이면 첫 소리
+    const pre = runs.filter(([, e]) => e <= S.t0 + 0.05 && e >= S.t0 - 0.6).sort((a, b) => b[1] - a[1])[0];
+    const se = pre ? pre[1] : k === 0 ? onset : null;
+    // 말 끝: t1 근처(0.8초 앞 ~ 0.1초 뒤)에서 시작하는 무음 가운데 가장 늦은 것의 시작. 장 맨 끝이면 마지막 소리
+    const post = runs.filter(([st]) => st >= S.t1 - 0.8 && st <= S.t1 + 0.1).sort((a, b) => b[0] - a[0])[0];
+    const ss = post ? post[0] : offset;
+    if (se === null) throw new Error(`${sid}: 말 시작 앞 무음을 찾지 못함`);
+    if (!post && k !== list.length - 1 && sid !== "s13a") warn(`${sid}: 말 끝 뒤 무음을 찾지 못해 장 끝 소리로 둠`);
+    const nextRun = post ? post : null;
+    // 클립: 말 시작 0.03초 앞부터, 말 끝 0.09초 뒤까지(다음 문장 머리 0.03초 앞을 넘지 않게)
+    const mS = Math.max(0, se - 0.03);
+    let mE = Math.min(L.dur, ss + 0.09);
+    if (nextRun && mE > nextRun[1] - 0.03) mE = (ss + nextRun[1]) / 2;
+    // 자막 나눔: 문장 안 낱말 시각(cut)을 실제 쉼(0.04초 이상)의 끝으로 옮긴다. 없으면 말 시작 기준으로 옮긴다
+    const cutsReal = (S.cut || []).map((c) => {
+      const w = S.t0 + c;
+      const r = inner.filter(([st, e]) => e <= w + 0.05 && e >= w - 0.45 && st > se + 0.2).sort((a, b) => b[1] - a[1])[0];
+      return r ? r[1] - se : c;
+    });
+    BOUND[sid] = { se, ss, mS, mE, cutsReal };
+    const tail = rmsDb(L, mE - 0.08, mE), head = rmsDb(L, mS, mS + 0.02);
+    const oldS = Math.max(0, S.t0 - 0.04);
+    const nxt = list[k + 1];
+    const oldE = Math.min(L.dur, S.t1 + 0.12, nxt ? nxt[1].t0 - 0.03 : Infinity);
+    seamRows.push({ sid, take, old: [f3(oldS), f3(oldE)], new: [f3(mS), f3(mE)], speech: [f3(se), f3(ss)], silBefore: pre ? f3(pre[1] - pre[0]) : null, silAfter: post ? f3(post[1] - post[0]) : null, headDb: Number(head.toFixed(1)), tailDb: Number(tail.toFixed(1)) });
+    if (head > -45 || tail > -45) warn(`${sid}: 이음매 소리가 큼(머리 ${head.toFixed(1)} dB · 꼬리 ${tail.toFixed(1)} dB)`);
+    if ((pre && pre[1] - pre[0] < 0.08) || (post && post[1] - post[0] < 0.08)) warn(`${sid}: 이음매 무음이 80ms 보다 짧음 — 이 문장만 다시 생성할 것`);
+  }
+}
 if (!fs.existsSync(CLICK)) {
   // 직접 합성한 짧은 클릭(외부 음원 아님): 2.2 kHz 감쇠 사인 + 아주 짧은 잡음
   execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i",
@@ -112,7 +179,11 @@ function buildScene(sc) {
   const js = [];
   let vi = 0;
   const rowItems = [];
-  for (const it of sc.items) {
+  const origStart = [], newStart = []; // 박 맞춤(ADJ) 전후 항목 시작(장면 안의 초) — 내레이션 자리를 옮기는 데 쓴다
+  let tOrig = 0;
+  for (const [ki, it] of sc.items.entries()) {
+    origStart.push(tOrig); newStart.push(t);
+    tOrig += it.mg ? it.dur : it.to - it.from;
     if (it.mg) {
       mgHosts.push({ id: it.mg, start: S0 + t, dur: it.dur });
       const kind = it.mg === "mg0" ? "bar-hidden" : it.mg === "mge" ? "all-hidden" : "insert";
@@ -121,7 +192,9 @@ function buildScene(sc) {
       t += it.dur;
       continue;
     }
-    const dur = f3(it.to - it.from);
+    const adj = ADJ[`${sc.id}:${ki}`] || 0;
+    const itTo = it.to + adj; // 박 맞춤으로 늘이거나 줄인 구간 끝
+    const dur = f3(itTo - it.from);
     const segT0 = t;
     const panes = sc.layout === "S" ? [["Sc", it.shot], ["Sp", it.phone]] : [[sc.layout, it.shot]];
     for (const [gk, shotName] of panes) {
@@ -129,7 +202,7 @@ function buildScene(sc) {
       const g = GEO[gk];
       const s = g.w / g.cssW;
       const off = gk === "Sp" ? shot(it.shot).start - sh.start : 0; // 콘솔 시각 → 휴대폰 녹화 시각
-      const from = f3(it.from + off), to = f3(it.to + off);
+      const from = f3(it.from + off), to = f3(itTo + off);
       if (from < 0 || to > sh.dur + 0.01) warn(`${sc.id} ${shotName}: 구간 ${from}~${to} 이 녹화 길이 ${sh.dur} 밖`);
       const k = vi++;
       const fid = `${sc.id}-f${k}`, mid = `${sc.id}-m${k}`, vid = `${sc.id}-v${k}`, cid = `${sc.id}-c${k}`;
@@ -217,10 +290,14 @@ function buildScene(sc) {
         `</div></div>`);
     }
     windows.push({ t0: S0 + segT0, t1: S0 + segT0 + dur, step: sc.step, kind: "seg", layout: sc.layout, role: it.role, role2: it.role2 || null, tags: it.tags || [], guard: sc.guard || null });
-    rowItems.push({ kind: "seg", shot: it.shot, phone: it.phone || null, from: it.from, to: it.to, t0: f3(S0 + segT0), dur });
+    rowItems.push({ kind: "seg", shot: it.shot, phone: it.phone || null, from: it.from, to: f3(itTo), adj, t0: f3(S0 + segT0), dur });
     t += dur;
   }
-  for (const n of sc.narr || []) narr.push({ sid: n.sid, at: f3(S0 + n.at), scene: sc.id });
+  // 내레이션 자리: 계획의 at 이 든 항목을 찾아 그 항목의 새 시작 + 같은 거리로 옮긴다
+  for (const n of sc.narr || []) {
+    let i = origStart.length - 1; while (i > 0 && origStart[i] > n.at + 1e-9) i--;
+    narr.push({ sid: n.sid, at: f3(S0 + newStart[i] + (n.at - origStart[i])), planAt: n.at, scene: sc.id });
+  }
   timeline.push({ id: sc.id, name: sc.name, start: f3(S0), end: f3(S0 + t), dur: f3(t), items: rowItems });
   if (frames.length) {
     const html = `<template>
@@ -278,36 +355,97 @@ const captions = [];
 narr.sort((a, b) => a.at - b.at);
 let prevEnd = -1;
 for (const [i, n] of narr.entries()) {
+  // n.at = 실제 말 시작(무음이 끝나는 자리)이 놓이는 시각. 클립은 그 0.03초 앞에서 시작한다
   const S = SENTENCES[n.sid];
   const A = AUD[S.ch];
-  const pad = 0.04;
-  // 같은 장 파일에서 다음 문장 시작까지(겹치지 않게)
-  const nextInFile = Object.values(SENTENCES).filter((x) => x.ch === S.ch && x.t0 > S.t0).map((x) => x.t0).sort((a, b) => a - b)[0];
-  const mStart = Math.max(0, S.t0 - pad);
-  const mEnd = Math.min(A.dur, S.t1 + 0.12, nextInFile !== undefined ? nextInFile - 0.03 : Infinity);
-  const start = f3(n.at - (S.t0 - mStart));
-  const dur = f3(mEnd - mStart);
-  // 앞 문장의 꼬리(말이 끝난 뒤 0.12초 여유)가 이 문장 머리와 겹치면 앞 꼬리를 줄인다. 말소리가 겹치면 멈춘다
+  const B = BOUND[n.sid];
+  const start = f3(n.at - (B.se - B.mS));
+  const dur = f3(B.mE - B.mS);
+  // 클립끼리 겹치면 멈추지 않고 앞 클립의 무음 꼬리만 줄인다. 말소리(실제 말 끝까지)가 겹치면 알린다
   if (start < prevEnd - 1e-6) {
     const last = narrClips[narrClips.length - 1];
-    const cut = f3(start - last.start - 0.005);
-    if (last.start + (SENTENCES[last.sid].t1 - SENTENCES[last.sid].t0) > start + 0.01) warn(`내레이션 ${n.sid} 가 앞 문장 ${last.sid} 의 말소리와 겹침`);
-    last.dur = cut;
+    const LB = BOUND[last.sid];
+    if (last.start + (LB.ss - LB.mS) > start - 0.005) warn(`내레이션 ${n.sid} 가 앞 문장 ${last.sid} 의 말소리와 겹침`);
+    last.dur = f3(start - last.start - 0.005);
   }
   prevEnd = start + dur;
-  narrClips.push({ sid: n.sid, file: A.file, start, dur, mStart: f3(mStart), track: 20 + (i % 2) });
-  n.end = f3(n.at + (S.t1 - S.t0));
-  const cuts = [0, ...(S.cut || [])];
+  narrClips.push({ sid: n.sid, file: A.file, start, dur, mStart: f3(B.mS), track: 20 + (i % 2), speech: [f3(n.at), f3(n.at + B.ss - B.se)] });
+  n.end = f3(n.at + (B.ss - B.se));
+  const cuts = [0, ...B.cutsReal];
   S.cap.forEach((text, k) => {
     const c0 = n.at + cuts[k] - 0.05;
-    const c1 = k + 1 < cuts.length ? n.at + cuts[k + 1] - 0.05 : n.at + (S.t1 - S.t0) + 0.35;
+    const c1 = k + 1 < cuts.length ? n.at + cuts[k + 1] - 0.05 : n.end + 0.35;
     captions.push({ text, t0: f3(c0), t1: f3(c1), sid: n.sid });
   });
 }
-for (const c of narrClips) audioTags.push(`<audio id="n-${c.sid}" class="clip" src="${c.file}" data-start="${c.start}" data-duration="${c.dur}" data-media-start="${c.mStart}" data-volume="0.708" data-fade-in="0.02" data-fade-out="0.03" data-track-index="${c.track}"></audio>`);
+// 내레이션 크기: 장마다 −16 LUFS mono 를 stereo 로 놓으면 +3 LU 라 0.708(−3 dB). v1.1 은 배경음이 쉼을 채워 통합 음량이 0.8 LU 내려가므로 +0.8 dB(×1.1)
+const NARR_VOL = MUSIC && fs.existsSync(path.join(A_AUD, MUSIC.raw)) ? 0.779 : 0.708;
+for (const c of narrClips) audioTags.push(`<audio id="n-${c.sid}" class="clip" src="${c.file}" data-start="${c.start}" data-duration="${c.dur}" data-media-start="${c.mStart}" data-volume="${NARR_VOL}" data-fade-in="0.02" data-fade-out="0.03" data-track-index="${c.track}"></audio>`);
 captions.sort((a, b) => a.t0 - b.t0);
 for (let i = 0; i + 1 < captions.length; i++) if (captions[i].t1 > captions[i + 1].t0 - 0.04) captions[i].t1 = f3(captions[i + 1].t0 - 0.04);
 for (const c of captions) if ([...c.text].length > 36) warn(`자막이 깁니다(${[...c.text].length}자): ${c.text}`);
+// ---------- 배경음 바닥(v1.1): 박 맞춘 음악을 영상 길이로 잘라 붙이고, 말소리 아래에서 낮추고 모션그래픽에서 살짝 올린다 ----------
+let bgmInfo = null;
+if (MUSIC && fs.existsSync(path.join(A_AUD, MUSIC.raw))) {
+  const SR = 48000;
+  const buf = execFileSync("ffmpeg", ["-v", "error", "-i", path.join(A_AUD, MUSIC.raw), "-f", "f32le", "-ac", "2", "-ar", String(SR), "-"], { maxBuffer: 2 ** 31 });
+  const raw = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
+  const rawN = raw.length / 2;
+  const N = Math.round(TOTAL * SR);
+  const out = new Float32Array(N * 2);
+  const { at: cutAt, len: cutLen, xfade } = MUSIC.cut;
+  const filmCut = cutAt - MUSIC.offset; // 본편에서 이음매 자리
+  const sampleAt = (m, ch) => { const i = Math.round(m * SR); return i >= 0 && i < rawN ? raw[i * 2 + ch] : 0; };
+  // 고르기: 말소리 구간(겹치거나 hold 보다 가까우면 합침)
+  const speech = narrClips.map((c) => [...c.speech]).sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const sp of speech) { const l = merged[merged.length - 1]; if (l && sp[0] - l[1] < MUSIC.hold) l[1] = Math.max(l[1], sp[1]); else merged.push([...sp]); }
+  const mgWin = mgHosts.map((m) => ({ t0: m.start, t1: m.start + m.dur, lift: /^mgc|^mg0$|^mge$/.test(m.id) ? MUSIC.lift.chapter : MUSIC.lift.insert }));
+  const CR = 100; // 제어 신호 100Hz
+  const gdb = new Float32Array(Math.ceil(TOTAL * CR) + 2);
+  for (let k = 0; k < gdb.length; k++) {
+    const t = k / CR;
+    let duck = 0;
+    for (const [a, b] of merged) {
+      if (t >= a - 0.05 && t <= b + 0.2) { duck = 1; break; }
+      if (t >= a - 0.05 - MUSIC.attack && t < a - 0.05) duck = Math.max(duck, (t - (a - 0.05 - MUSIC.attack)) / MUSIC.attack);
+      if (t > b + 0.2 && t <= b + 0.2 + MUSIC.release) duck = Math.max(duck, 1 - (t - b - 0.2) / MUSIC.release);
+    }
+    let lift = 0;
+    for (const w of mgWin) {
+      if (t >= w.t0 && t < w.t1) lift = Math.max(lift, w.lift);
+      else if (t >= w.t0 - 0.25 && t < w.t0) lift = Math.max(lift, w.lift * (t - (w.t0 - 0.25)) / 0.25);
+      else if (t >= w.t1 && t < w.t1 + 0.4) lift = Math.max(lift, w.lift * (1 - (t - w.t1) / 0.4));
+    }
+    gdb[k] = MUSIC.base + MUSIC.duck * duck + lift;
+  }
+  for (let i = 0; i < N; i++) {
+    const t = i / SR;
+    const kf = t * CR, k0 = Math.floor(kf), fr = kf - k0;
+    const fade = t > TOTAL - MUSIC.fadeOut ? Math.cos((Math.min(1, (t - (TOTAL - MUSIC.fadeOut)) / MUSIC.fadeOut) * Math.PI) / 2) : 1;
+    const g = fade * Math.pow(10, (gdb[k0] * (1 - fr) + gdb[Math.min(gdb.length - 1, k0 + 1)] * fr) / 20);
+    for (let ch = 0; ch < 2; ch++) {
+      let v;
+      const m1 = t + MUSIC.offset;
+      if (t < filmCut - xfade / 2) v = sampleAt(m1, ch);
+      else if (t >= filmCut + xfade / 2) v = sampleAt(m1 + cutLen, ch);
+      else { const x = (t - (filmCut - xfade / 2)) / xfade; v = Math.cos(x * Math.PI / 2) * sampleAt(m1, ch) + Math.sin(x * Math.PI / 2) * sampleAt(m1 + cutLen, ch); }
+      out[i * 2 + ch] = v * g;
+    }
+  }
+  // WAV(float32) 쓰기
+  const data = Buffer.from(out.buffer);
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + data.length, 4); h.write("WAVE", 8); h.write("fmt ", 12); h.writeUInt32LE(16, 16);
+  h.writeUInt16LE(3, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(SR, 24); h.writeUInt32LE(SR * 8, 28); h.writeUInt16LE(8, 32); h.writeUInt16LE(32, 34);
+  h.write("data", 36); h.writeUInt32LE(data.length, 40);
+  const tmp = path.join(A_AUD, "bgm-bed.f32.wav");
+  fs.writeFileSync(tmp, Buffer.concat([h, data]));
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", tmp, "-c:a", "pcm_s24le", path.join(A_AUD, "bgm-bed.wav")]);
+  fs.rmSync(tmp);
+  audioTags.push(`<audio id="bgm" class="clip" src="assets/audio/bgm-bed.wav" data-start="0" data-duration="${TOTAL}" data-volume="1" data-track-index="23"></audio>`);
+  bgmInfo = { filmCut, ducked: merged.length, mg: mgWin.length };
+}
 clicks.sort((a, b) => a - b);
 clicks.forEach((c, i) => audioTags.push(`<audio id="k-${i}" class="clip" src="assets/audio/click.wav" data-start="${c}" data-duration="0.07" data-volume="0.5" data-track-index="22"></audio>`));
 
@@ -447,7 +585,9 @@ ${audioTags.map((a) => "      " + a).join("\n")}
 
 // ---------- 시각표 ----------
 fs.mkdirSync(path.join(V7, "out"), { recursive: true });
-fs.writeFileSync(path.join(V7, "out/film-timeline.json"), JSON.stringify({ total: TOTAL, scenes: timeline, narration: narr, captions, clicks: clicks.length, warns }, null, 1));
+fs.writeFileSync(path.join(V7, "out/film-timeline.json"), JSON.stringify({ total: TOTAL, scenes: timeline, narration: narr, narrClips, captions, clicks: clicks.length, bgm: bgmInfo, warns }, null, 1));
+fs.writeFileSync(path.join(V7, "out/narration-seams.tsv"), ["sid\ttake\told(media)\tnew(media)\tspeech\tsil_before\tsil_after\thead_dB\ttail_dB",
+  ...seamRows.map((r) => [r.sid, r.take, r.old.join("~"), r.new.join("~"), r.speech.join("~"), r.silBefore ?? "-", r.silAfter ?? "-", r.headDb, r.tailDb].join("\t"))].join("\n") + "\n");
 const mmss = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 for (const s of timeline) console.log(`${s.id.padEnd(4)} ${mmss(s.start)}~${mmss(s.end)} (${s.dur.toFixed(1)}) ${s.name}`);
 console.log(`합계 ${mmss(TOTAL)} (${TOTAL}초) · 장면 파일 ${sceneFiles.length} · 인서트 ${mgHosts.length} · 내레이션 ${narr.length} · 자막 ${captions.length} · 클릭 ${clicks.length} · 주의 ${warns.length}`);
