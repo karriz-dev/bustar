@@ -1,5 +1,6 @@
 # BUSTAR 구조 (네 개발 에이전트의 공용 정본)
 
+갱신: 2026-12-07 — 덱 v7 정본(D-36), 리서치 담당 bustar-busan-research 추가(D-37).
 갱신: 2026-12-03 — 최초 작성. 사용자 결정: 스택(React · TS · Tailwind · Zustand · lucide / Go · Fiber v3 · GORM · PostgreSQL · JWT / Solana devnet), 주소 세 개, 인프라는 cws-manager. 나머지는 기본안(사용자 확인 전) — 바꾸면 이 줄에 적는다.
 
 이 문서는 폴더 · 주소 · 포트 · 담당 · 연결 방식의 정본이다. 에이전트는 자기 칸만 고치고, 다른 칸을 바꿔야 하면 보고에 적는다. 일정 · 범위는 `pmo/plan.md`, 상품의 사실은 `docs/concept.md`, 화면의 기준은 `design.md`.
@@ -41,6 +42,7 @@
 | `docs/chain-api.md` | 백엔드 ↔ 체인 게이트웨이 계약, 배포된 주소(프로그램 ID · mint · 지갑 공개키) | **bustar-solanadev** |
 | `deploy/dev/` | 개발용 docker compose(bustar-api · bustar-chain 서비스) | 각 서비스 담당이 자기 서비스 블록만. 운영 배포는 cws-manager |
 | `docs/concept.md`, `pmo/` | 상품 정리 · 계획 | bustar-pmo |
+| `docs/research/<주제>/` · `frontend/apps/web/public/media/` | 부산 현지 리서치(사실표 · 덱 대조 · 데모 데이터 제안 · 이미지 출처 표)와 행사 이미지(재사용 허락 사진 · codex 생성 예시 이미지). 원본은 `_orig/`(gitignore) | **bustar-busan-research**(2026-12-07 추가, D-37) — 화면 반영은 bustar-frontend |
 | `video/<작업>/` | 시연 영상(HyperFrames 구성 · 스토리보드 · 대본 · 녹화 스크립트). 녹화 · 소리 · 렌더 결과는 `.gitignore`(저장소에 안 올림), 사본은 NAS `/mnt/nas/bustar/video/<작업>/` | **bustar-marketer**(2026-12-05 추가) |
 | 터널 · DNS · 공용 DB 생성 · 운영 배포 · 백업 | `/opt/cws/` | **cws-manager** |
 

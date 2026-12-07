@@ -48,6 +48,11 @@ service-account*.json
 # 피치덱 원본 사본 · 추출본. 로컬에서만 쓴다.
 docs/source/
 
+# ── 부산 현지 리서치 원본 (bustar-busan-research, 2026-12-07 D-37) ─────────
+# 내려받은 원본 · 생성 원본 이미지는 올리지 않는다. 다듬은 웹용 파일만
+# frontend/apps/web/public/media/ 에 두고 출처 · 라이선스는 docs/research/<주제>/credits.md.
+docs/research/**/_orig/
+
 # ── 시연 영상 재료 · 결과 (bustar-marketer, 2026-12-05) ─────────────────
 # 녹화 · 내레이션 · 음악 · 렌더 결과는 올리지 않는다(용량, 비밀번호 입력 장면 같은 노출 위험).
 # 올리는 것: video/<작업>/ 의 글(STORYLINES · SPEC · STORYBOARD · 대본 · REVIEW), 구성 HTML, tools/ 스크립트.
