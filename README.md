@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="frontend/packages/ui/src/assets/brand/bustar-logo-dark-bg-216.png">
-    <source media="(prefers-color-scheme: light)" srcset="frontend/packages/ui/src/assets/brand/bustar-logo-light-bg-216.png">
-    <img alt="BUSTAR" src="frontend/packages/ui/src/assets/brand/bustar-logo-light-bg-216.png" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/karriz-dev/bustar/main/frontend/packages/ui/src/assets/brand/bustar-logo-dark-bg-216.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/karriz-dev/bustar/main/frontend/packages/ui/src/assets/brand/bustar-logo-light-bg-216.png">
+    <img alt="BUSTAR" src="https://raw.githubusercontent.com/karriz-dev/bustar/main/frontend/packages/ui/src/assets/brand/bustar-logo-light-bg-216.png" width="420">
   </picture>
 </p>
 
