@@ -3,9 +3,14 @@ import {
   AlertTriangle,
   Bot,
   CalendarClock,
+  CalendarX2,
+  CheckCircle2,
+  CircleDot,
   Database,
+  FileClock,
   FlaskConical,
   History,
+  Info,
   ListChecks,
   type LucideIcon,
   PlugZap,
@@ -104,32 +109,88 @@ export function SceneBadge({ scene, place, className, ...rest }: SceneBadgeProps
 
 /* ---------- 모집 단계 · D-day ---------- */
 
-export type RecruitPhase = "upcoming" | "open" | "closed";
+/**
+ * 모집 단계. open 만 채움 핑크(지금 청약할 수 있음), 나머지는 테두리.
+ * v7 축제 종목 단계(design.md 7.2): preparing 준비 중 · subscription-soon 청약 예정 · operating 운영 중 · settled 정산 · ended 종료
+ */
+export type RecruitPhase =
+  | "preparing"
+  | "upcoming"
+  | "subscription-soon"
+  | "open"
+  | "operating"
+  | "settled"
+  | "closed"
+  | "ended";
+
+const phaseText: Record<Exclude<RecruitPhase, "open">, { label: string; Icon: LucideIcon }> = {
+  preparing: { label: "준비 중", Icon: FileClock },
+  upcoming: { label: "오픈 예정", Icon: CalendarClock },
+  "subscription-soon": { label: "청약 예정", Icon: CalendarClock },
+  operating: { label: "운영 중", Icon: CircleDot },
+  settled: { label: "정산", Icon: CheckCircle2 },
+  closed: { label: "모집 마감", Icon: CalendarClock },
+  ended: { label: "종료", Icon: CalendarX2 },
+};
+
+/**
+ * 서버 festival.phase.code(api.md §0.4) → RecruitPhase.
+ * opening_soon → upcoming · recruiting → open · closed → ended, 모르는 값은 upcoming
+ */
+export function recruitPhaseFromCode(code: string | null | undefined): RecruitPhase {
+  switch (code) {
+    case "preparing":
+      return "preparing";
+    case "opening_soon":
+      return "upcoming";
+    case "subscription_soon":
+      return "subscription-soon";
+    case "recruiting":
+      return "open";
+    case "operating":
+      return "operating";
+    case "settled":
+      return "settled";
+    case "closed":
+      return "ended";
+    default:
+      return "upcoming";
+  }
+}
 
 export interface DdayBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   phase: RecruitPhase;
   /** 모집 마감까지(open) 또는 오픈까지(upcoming) 남은 날 */
   daysLeft?: number;
+  /** 단계 이름을 바꿀 때(예: 서버 phase.label). D-day 는 뒤에 그대로 붙는다 */
+  label?: string;
 }
 
-/** "모집중 D-12" · "오픈 예정" · "모집 마감" */
-export function DdayBadge({ phase, daysLeft, className, ...rest }: DdayBadgeProps) {
-  const dday = daysLeft === undefined ? "" : ` ${formatDday(daysLeft)}`;
-  const text =
-    phase === "open" ? `모집중${dday}` : phase === "upcoming" ? `오픈 예정${dday}` : "모집 마감";
+/** "모집중 D-12" · "준비 중" · "오픈 예정" · "모집 마감" … */
+export function DdayBadge({ phase, daysLeft, label, className, ...rest }: DdayBadgeProps) {
+  const counts =
+    phase === "open" ||
+    phase === "upcoming" ||
+    phase === "preparing" ||
+    phase === "subscription-soon";
+  const dday = daysLeft === undefined || !counts ? "" : ` ${formatDday(daysLeft)}`;
+  const open = phase === "open";
+  const p = open ? null : (phaseText[phase] ?? phaseText.upcoming);
+  const name = label ?? (open ? "모집중" : (p?.label ?? ""));
+  const Icon = p?.Icon;
   return (
     <span
       className={cx(
         "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-2xs font-bold tabular-nums",
-        phase === "open"
-          ? "bg-accent-fill text-on-accent"
-          : "border border-line-strong bg-bg text-fg",
+        open ? "bg-accent-fill text-on-accent" : "border border-line-strong bg-bg text-fg",
         className,
       )}
+      data-phase={phase}
       {...rest}
     >
-      {phase !== "open" && <CalendarClock aria-hidden className="size-3" />}
-      {text}
+      {Icon && <Icon aria-hidden className="size-3" />}
+      {name}
+      {dday}
     </span>
   );
 }
@@ -140,7 +201,17 @@ export function DdayBadge({ phase, daysLeft, className, ...rest }: DdayBadgeProp
  * 규제 · 대체 경로 표시 종류. STAR Agent 출처(agent.source)와 짝:
  * live → ai-draft · cache → ai-draft + cached · fallback → fallback 하나(규칙 문장, AI 초안 아님)
  */
-export type FlagKind = "virtual" | "mock" | "ai-draft" | "cached" | "fallback" | "pre-executed";
+export type FlagKind =
+  | "virtual"
+  | "mock"
+  | "ai-draft"
+  | "cached"
+  | "fallback"
+  | "pre-executed"
+  | "example";
+
+/** 실제 행사명(부락페 · BIFF) 옆 — design.md 9장 "실제 행사명"(D-36) */
+export const EXAMPLE_EVENT_TEXT = "예시 · 주최 측과 협의된 상품 아님";
 
 const flags: Record<FlagKind, { label: string; Icon: LucideIcon }> = {
   virtual: { label: "가상 데이터", Icon: Database },
@@ -149,6 +220,7 @@ const flags: Record<FlagKind, { label: string; Icon: LucideIcon }> = {
   cached: { label: "캐시 응답", Icon: FlaskConical },
   fallback: { label: "대체 응답", Icon: ListChecks },
   "pre-executed": { label: "사전 실행", Icon: History },
+  example: { label: EXAMPLE_EVENT_TEXT, Icon: Info },
 };
 
 export interface FlagBadgeProps extends HTMLAttributes<HTMLSpanElement> {
@@ -194,15 +266,29 @@ export const sellThroughZone: Record<
   loss: { label: "원금 손실 구간", tone: "danger", Icon: AlertOctagon },
 };
 
+/**
+ * v7 트랜치 구조(관객 선순위 · 금융사 후순위)의 구간 이름 — SellThroughRiskBar 띠 이름과 같은 말(design.md 7.2 · 7.8)
+ */
+export const trancheZone: Record<
+  SellThroughZone,
+  { label: string; tone: BadgeTone; Icon: LucideIcon }
+> = {
+  profit: { label: "이익 분배 구간", tone: "neutral", Icon: TrendingUp },
+  absorbed: { label: "금융사 흡수 구간 · 이익 없음", tone: "warning", Icon: AlertTriangle },
+  loss: { label: "관객 원금 손실 구간", tone: "danger", Icon: AlertOctagon },
+};
+
 export interface ZoneBadgeProps extends HTMLAttributes<HTMLSpanElement> {
   /** 백엔드 zone 그대로(모르는 값이면 그리지 않는다) */
   zone: SellThroughZone | (string & {});
   size?: "sm" | "md";
+  /** issuer(기본 — 발행인 후순위 구조) · tranche(v7 — 관객 선순위 · 금융사 후순위) */
+  structure?: "issuer" | "tranche";
 }
 
 /** 판매율 구간 배지 — 판단은 백엔드 zone, 화면은 이름만 붙인다 */
-export function ZoneBadge({ zone, size = "sm", ...rest }: ZoneBadgeProps) {
-  const z = sellThroughZone[zone as SellThroughZone];
+export function ZoneBadge({ zone, size = "sm", structure = "issuer", ...rest }: ZoneBadgeProps) {
+  const z = (structure === "tranche" ? trancheZone : sellThroughZone)[zone as SellThroughZone];
   if (!z) return null;
   return (
     <Badge tone={z.tone} size={size} icon={<z.Icon />} {...rest}>

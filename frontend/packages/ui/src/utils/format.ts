@@ -94,3 +94,32 @@ export function formatVkrw(value: number | string, options: { unit?: boolean } =
   const body = /^\d+$/.test(digits) ? digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : digits;
   return `${negative ? MINUS : ""}${body}${unit ? " vKRW" : ""}`;
 }
+
+export interface EokOptions {
+  /** 손익처럼 + 를 붙여야 할 때 */
+  signed?: boolean;
+  /** 소수 자리(기본 1 — 표는 자리를 맞춘다) */
+  digits?: number;
+}
+
+/**
+ * 억 원 표 칸 — 24.3 · +7.5 · −5.6 · 0.0 (design.md 4.5 "억 원 표").
+ * 받은 원 값을 1억으로 나눠 적기만 한다(단위는 열 머리 · 표 위에). 반올림해 0 이면 부호 없이 0.0
+ */
+export function formatEok(value: number, options: EokOptions = {}): string {
+  const { signed = false, digits = 1 } = options;
+  const eok = value / 100_000_000;
+  const body = Math.abs(eok).toFixed(digits);
+  if (Number(body) === 0) return (0).toFixed(digits);
+  const sign = eok < 0 ? MINUS : signed ? "+" : "";
+  return `${sign}${body}`;
+}
+
+/**
+ * 표 안 수익률 — +18.5% · −67.6% · 0.0% (design.md 4.5 "표 안 수익률"). 부호 + 소수 자리 고정, 반올림해 0 이면 부호 없이
+ */
+export function formatSignedPercent(value: number, digits = 1): string {
+  const body = Math.abs(value).toFixed(digits);
+  if (Number(body) === 0) return `${(0).toFixed(digits)}%`;
+  return `${value < 0 ? MINUS : "+"}${body}%`;
+}

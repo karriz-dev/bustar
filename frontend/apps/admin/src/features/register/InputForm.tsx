@@ -1,6 +1,5 @@
 import { Card, CardHeader, Checkbox, Field, formatWon, Input, Select } from "@bustar/ui";
-import type { ScoreInput } from "../../api/types";
-import { type FieldDef, fieldGroups, type InputDraft } from "./fields";
+import { type FieldDef, type FormKey, fieldGroups, type InputDraft } from "./fields";
 
 export type FieldErrors = Partial<Record<string, string>>;
 
@@ -65,18 +64,23 @@ export function InputForm({
   draft,
   errors,
   disabled = false,
+  labels,
   onChange,
 }: {
   draft: InputDraft;
   errors: FieldErrors;
   disabled?: boolean;
-  onChange: (key: keyof ScoreInput, value: string | boolean) => void;
+  /** 칸 이름 바꿔 달기(축제 종목 — FESTIVAL_LABELS). 값 · 키는 그대로 */
+  labels?: Partial<Record<FormKey, string>> | undefined;
+  onChange: (key: FormKey, value: string | boolean) => void;
 }) {
+  const relabel = (f: FieldDef): FieldDef =>
+    labels?.[f.key] ? { ...f, label: labels[f.key] ?? f.label } : f;
   return (
     <>
       {fieldGroups.map((g) => {
-        const values = g.fields.filter((f) => f.kind !== "bool");
-        const flags = g.fields.filter((f) => f.kind === "bool");
+        const values = g.fields.filter((f) => f.kind !== "bool").map(relabel);
+        const flags = g.fields.filter((f) => f.kind === "bool").map(relabel);
         return (
           <Card key={g.title} padding="lg" className="col-span-12">
             <CardHeader title={g.title} level={2} />

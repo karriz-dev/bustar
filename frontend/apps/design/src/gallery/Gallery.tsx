@@ -7,6 +7,7 @@ import { ComponentsEngine } from "./ComponentsEngine";
 import { ComponentsFrame } from "./ComponentsFrame";
 import { ComponentsInvestor } from "./ComponentsInvestor";
 import { ComponentsNotification } from "./ComponentsNotification";
+import { ComponentsStructure } from "./ComponentsStructure";
 import { Principles, Tokens } from "./Foundations";
 import { Screens } from "./Screens";
 
@@ -20,6 +21,22 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "tokens-contrast", label: "대비" },
       { id: "tokens-type", label: "글자" },
       { id: "tokens-space", label: "간격 · 반경" },
+    ],
+  },
+  {
+    id: "c-structure",
+    label: "상품 구조 (덱 v7)",
+    sub: [
+      { id: "c-baseline-upside", label: "BaselineUpside" },
+      { id: "c-tranche", label: "TrancheBar · TrancheCard" },
+      { id: "c-waterfall", label: "WaterfallBar" },
+      { id: "c-riskbar", label: "SellThroughRiskBar" },
+      { id: "c-gate", label: "IssueGateCard" },
+      { id: "c-sensitivity", label: "SensitivityTable" },
+      { id: "c-return", label: "FestivalReturnCard" },
+      { id: "c-event-image", label: "행사 이미지 (7.9)" },
+      { id: "c-risk-tranche", label: "RiskSummary tranche" },
+      { id: "c-financial", label: "FinancialStatement" },
     ],
   },
   {
@@ -103,6 +120,8 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     id: "screens",
     label: "화면 조합 예",
     sub: [
+      { id: "screen-investor-brf", label: "투자자 앱 BRF-27 (v7)" },
+      { id: "screen-console-structure", label: "콘솔 구조 설계 (v7)" },
       { id: "screen-investor", label: "투자자 앱 종목" },
       { id: "screen-console", label: "콘솔 STAR Score" },
       { id: "screen-settle", label: "콘솔 S8 · S9" },
@@ -121,6 +140,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
 const groups: Record<string, () => JSX.Element> = {
   principles: Principles,
   tokens: Tokens,
+  "c-structure": ComponentsStructure,
   "c-basic": ComponentsBasic,
   "c-display": ComponentsDisplay,
   "c-engine": ComponentsEngine,
@@ -165,7 +185,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-06 (6차)
+            @bustar/ui 0.1.0 · design.md 2026-12-07 (7차 · 덱 v7)
           </span>
           <button
             type="button"
@@ -248,6 +268,7 @@ export function Gallery() {
               <>
                 <Principles />
                 <Tokens />
+                <ComponentsStructure />
                 <ComponentsBasic />
                 <ComponentsDisplay />
                 <ComponentsEngine />

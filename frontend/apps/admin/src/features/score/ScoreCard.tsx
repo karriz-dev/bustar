@@ -14,7 +14,7 @@ import {
   Toggle,
 } from "@bustar/ui";
 import { ChevronDown, ChevronUp, Gauge, Lock, Scale } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { ApiError, errorMessage } from "../../api/client";
 import { useEvidence } from "../../api/queries/agent";
 import { useLatestScore, useReinforce, useScoreEvent } from "../../api/queries/events";
@@ -280,25 +280,33 @@ export function ScoreCard({
   userRole: role,
   sel,
   onSelChange,
+  festivalPanel,
 }: {
   event: Event;
   userRole: Role | undefined;
   sel: BoostSelection;
   onSelChange: (next: BoostSelection) => void;
+  /** 덱 v7 축제 종목(§0.6): 보강 토글 대신 프리셋 구조 설계 확정 칸. 주면 보강 비교 · 힌트를 부르지 않는다 */
+  festivalPanel?: ReactNode;
 }) {
+  const festival = festivalPanel !== undefined;
   const [showEvidence, setShowEvidence] = useState(false);
   const latest = useLatestScore(event.id, event.latestScore !== null);
   const saved = event.input ? savedSelection(event.input) : sel;
   const changed = !sameSelection(sel, saved);
   const record = latest.data;
   // 토글을 바꿨으면 그 선택으로 비교(저장 안 함). 이전 선택의 결과는 새 결과가 올 때까지 유지
-  const compare = useReinforce(event.id, event.inputVersion, record && changed ? sel : null);
+  const compare = useReinforce(
+    event.id,
+    event.inputVersion,
+    record && changed && !festival ? sel : null,
+  );
   const structured = statusRank(event.status.code) >= statusRank("structured");
   // 바꾸지 않았을 때의 "보강 시 78점" — 본문 없이 불러 서버의 덱 기본 보강으로 비교. 확정 뒤에는 부르지 않는다
   const hint = useReinforce(
     event.id,
     event.inputVersion,
-    record && !changed && !structured ? "default" : null,
+    record && !changed && !structured && !festival ? "default" : null,
   );
 
   const evidence = useEvidence(event.id, record);
@@ -420,14 +428,18 @@ export function ScoreCard({
             evidence={evidenceMap}
             aiDraft={Boolean(ev && ev.agent.source !== "fallback")}
           />
-          <ReinforcePanel
-            event={event}
-            userRole={role}
-            sel={sel}
-            onSelChange={onSelChange}
-            compare={compare.data}
-            changed={changed}
-          />
+          {festival ? (
+            festivalPanel
+          ) : (
+            <ReinforcePanel
+              event={event}
+              userRole={role}
+              sel={sel}
+              onSelChange={onSelChange}
+              compare={compare.data}
+              changed={changed}
+            />
+          )}
         </>
       )}
     </Card>

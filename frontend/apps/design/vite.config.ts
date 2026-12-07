@@ -11,6 +11,8 @@ const hmrClientPort = Number(process.env.VITE_HMR_CLIENT_PORT) || undefined;
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // 행사 이미지(/media/events/…)는 투자자 앱과 같은 파일을 쓴다 — 갤러리에 복사하지 않는다
+  publicDir: "../web/public",
   server: {
     allowedHosts: allowedHosts.length > 0 ? allowedHosts : undefined,
     hmr: hmrClientPort ? { clientPort: hmrClientPort } : undefined,

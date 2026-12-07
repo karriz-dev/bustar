@@ -78,6 +78,46 @@ export function Screens() {
       title="화면 조합 예"
       lead="design.md 12.2 · 12.4 · 12.6~12.15 의 화면 명세를 라이브러리 컴포넌트로 조립한 예시. 수치는 docs/concept.md · api.md 의 가상 값, 주소 · 서명은 모양만 맞춘 가짜(DEMo…). 투자자 앱에는 STAR Score 가 없다(D-25)."
     >
+      <MobileSet
+        id="screen-investor-brf"
+        title="투자자 앱 · BRF-27 종목 페이지 (덱 v7 · 12.2)"
+        note="위험 먼저(관객 손실 시작 42.8% 미만 · 손익분기 65.1% · 금융사 후순위 8.3억) → 두 층 → 판매율 위험 막대 → 공시 일정 · 지난 축제 · 하단 청약하기 · 1만 원부터"
+        frames={[
+          { src: "?screen=investor-brf", title: "공시 뒤 · 이미지 · 390" },
+          { src: "?screen=investor-brf", title: "공시 뒤 · 360", small: true },
+          { src: "?screen=investor-brf&risk=pending", title: "승인 전(D-24) · 390" },
+          {
+            src: "?screen=investor-brf&image=off",
+            title: "이미지 못 불러옴 → 자리 표시 · 360",
+            small: true,
+          },
+        ]}
+      />
+      <article id="screen-console-structure" className="scroll-mt-20">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="m-0 text-h3 font-bold text-fg">콘솔 · ② 구조 설계 (덱 v7 · 12.17)</h3>
+            <p className="m-0 text-xs text-fg-muted">
+              데스크톱 1440 × 900 축소 · 두 층 · 트랜치 · 워터폴 · 위험 구간 · 발행 게이트 · 민감도
+            </p>
+          </div>
+          <ButtonLink
+            href="?screen=console-structure"
+            external
+            size="sm"
+            iconEnd={<ExternalLink />}
+          >
+            전체 화면으로 열기
+          </ButtonLink>
+        </div>
+        <Frame
+          src="?screen=console-structure"
+          title="콘솔 구조 설계 — 1440 폭"
+          width={1440}
+          height={900}
+          scale={0.6}
+        />
+      </article>
       <article id="screen-investor" className="scroll-mt-20">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>

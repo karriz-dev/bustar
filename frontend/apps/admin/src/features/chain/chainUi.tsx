@@ -38,6 +38,9 @@ export function ChainWriteError({
   const e = error instanceof ApiError ? error : undefined;
   const layer = typeof e?.details?.layer === "string" ? e.details.layer : undefined;
   const code = typeof e?.details?.code === "string" ? e.details.code : undefined;
+  // 프로그램 오류 번호(502 CHAIN_FAILED details.customCode — §5.4). 서버 값 그대로, 없으면 빼기
+  const customCode =
+    typeof e?.details?.customCode === "number" ? String(e.details.customCode) : undefined;
   // 응답을 받지 못함(터널 시간 초과 · 끊김) — 서버는 끝까지 처리한다. 다시 보내기 전에 기록부터
   const noAnswer = !e || e.status === 0 || e.status === 504 || e.status === 524;
   const chainDown = e?.code === "CHAIN_FAILED" || e?.code === "CHAIN_UNAVAILABLE";
@@ -83,9 +86,9 @@ export function ChainWriteError({
           ? "서버는 요청을 끝까지 처리합니다. 아래 체인 호출 기록이 새로 읽힐 때 결과가 보이면 다시 보내지 마세요."
           : errorMessage(error)}
       </p>
-      {(layer || code) && (
+      {(layer || code || customCode) && (
         <p className="m-0 mt-1 font-mono text-xs text-fg-muted">
-          {[layer, code].filter(Boolean).join(" · ")}
+          {[layer, code, customCode].filter(Boolean).join(" · ")}
         </p>
       )}
       {onReplay && (

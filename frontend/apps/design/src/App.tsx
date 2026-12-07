@@ -3,7 +3,9 @@ import { Gallery } from "./gallery/Gallery";
 import { ConsoleAllocation, ConsoleKyc } from "./screens/ConsoleInvestors";
 import { ConsoleScore } from "./screens/ConsoleScore";
 import { ConsoleSettle } from "./screens/ConsoleSettle";
+import { ConsoleStructure } from "./screens/ConsoleStructure";
 import { InvestorLogin, InvestorOnboard } from "./screens/InvestorAccount";
+import { InvestorBrf27 } from "./screens/InvestorBrf27";
 import {
   type ArrivalDemo,
   InvestorArrival,
@@ -20,6 +22,7 @@ function pick<T extends string>(value: string | null, allowed: readonly T[], fal
 }
 
 /** ?screen=… 은 화면 조합 예를 전체 화면으로, 그 밖은 갤러리.
+ *  investor-brf(&risk=pending · &image=off — BRF-27 덱 v7, 12.2) · console-structure(12.17)
  *  splash(&state=boot|loading|error — 앱 시작 12.15)
  *  investor(&risk=pending · &sheet=form|applied) · investor-login(&google=off) · investor-onboard(&state=creating|ready|failed|limited)
  *  investor-wallet(&kyc=none|pending|verified|rejected|revoked · &sheet=form|rejected|frozen|success)
@@ -33,6 +36,15 @@ export function App() {
   const screen = params.get("screen");
   const get = (k: string) => params.get(k);
   switch (screen) {
+    case "investor-brf":
+      return (
+        <InvestorBrf27
+          riskState={get("risk") === "pending" ? "pending" : "disclosed"}
+          image={get("image") === "off" ? "off" : "on"}
+        />
+      );
+    case "console-structure":
+      return <ConsoleStructure />;
     case "investor":
       return (
         <InvestorWave27

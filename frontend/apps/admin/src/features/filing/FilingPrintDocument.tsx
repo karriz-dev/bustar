@@ -13,6 +13,7 @@ import type {
 import { formatDateTime } from "../../lib/format";
 import { statusRank } from "../../lib/permissions";
 import { agentMeta } from "../agent/AgentSource";
+import { AnnexStatement } from "../festival/AnnexStatement";
 import { thresholdText, zoneView } from "../score/view";
 import { PRINT_NOTICE, VIRTUAL_MARK } from "./printStyles";
 
@@ -183,6 +184,14 @@ function Cover({
   const writer = original
     ? "발행사 원안 — 발행사가 낸 문단(AI 아님)"
     : `STAR Agent — ${agentMeta(res.agent)}`;
+  // 덱 v7 S3 "첫 장에 손실 시작 · 손익분기" — 요약정보 첫 문단(계약: 늘 규칙 문장 · 저장된 채점 값)을 그대로 옮긴다
+  const keyRisk = f.sections.find((s) => s.key === "summaryRisk")?.paragraphs?.[0] ?? null;
+  // 발행인 — 부록 1 발행인(SPC) 개요의 상호(서버 값). 없으면(예전 판) 예전 문구
+  const issuerTable = f.annex?.tables.find((t) => t.key === "issuerOverview");
+  const issuerName =
+    issuerTable?.kind === "keyValue"
+      ? issuerTable.items.find((i) => i.label === "상호")?.value
+      : undefined;
   return (
     <section aria-labelledby="fp-title" className="fp-cover flex flex-col gap-7">
       <div className="flex items-center justify-between text-xs text-fg-muted">
@@ -216,7 +225,7 @@ function Cover({
       <KeyTable
         label="표지 정보"
         rows={[
-          ["발행인", "행사 기획사(발행사) — 가상"],
+          ["발행인", issuerName ?? "행사 기획사(발행사) — 가상"],
           [
             "모집 총액",
             `${formatWon(event.offering.amount, { style: "exact" })}(${formatWon(event.offering.amount)}) · 1주 ${formatWon(event.offering.unitPrice, { style: "exact" })} × ${formatShares(event.offering.units)}`,
@@ -241,6 +250,15 @@ function Cover({
           ["출력 일시", `${printedAt}(KST)`],
         ]}
       />
+      {keyRisk && (
+        <div className="fp-keep rounded-md border-2 border-fg p-4">
+          <p className="m-0 mb-1 flex flex-wrap items-center gap-2 text-sm font-bold text-fg">
+            핵심 투자위험
+            <Tag>요약정보 첫 문단 · 규칙 문장</Tag>
+          </p>
+          <p className="m-0 text-sm text-fg">{keyRisk}</p>
+        </div>
+      )}
       <div className="fp-keep rounded-md border border-line-strong p-4">
         <p className="m-0 mb-1 text-xs font-bold text-fg">규제 표시</p>
         <ul className="m-0 list-disc pl-5 text-xs text-fg">
@@ -310,26 +328,30 @@ function overviewTitle(metrics: MetricsDisclosed | null): string {
 function Overview({ event, metrics }: { event: Event; metrics: MetricsDisclosed | null }) {
   return (
     <section aria-labelledby="fp-overview" className="flex flex-col gap-3">
-      <Heading id="fp-overview">개요 — {overviewTitle(metrics)}</Heading>
-      <KeyTable
-        label="모집 개요"
-        rows={[
-          ["종목", `${event.code} · ${event.name}`],
-          ["분야 · 장소", `${sceneLabel[event.scene] ?? event.scene} · ${event.venueName}`],
-          ["행사 기간", `${dotDate(event.startsOn)} ~ ${dotDate(event.endsOn)}`],
-          ["청산 예정일", dotDate(event.liquidationOn)],
-          ["1주 가격", formatWon(event.offering.unitPrice, { style: "exact" })],
-          [
-            "모집 주수",
-            `${formatShares(event.offering.units)}(${formatShares(event.offering.units, "short")})`,
-          ],
-          [
-            "모집 총액",
-            `${formatWon(event.offering.amount, { style: "exact" })}(${formatWon(event.offering.amount)})`,
-          ],
-          ["사업 개요", event.summary],
-        ]}
-      />
+      {/* 머리와 개요 표를 한 쪽에(표 끝 한 줄만 다음 쪽으로 넘어가지 않게) */}
+      <div className="fp-keep flex flex-col gap-3">
+        <Heading id="fp-overview">개요 — {overviewTitle(metrics)}</Heading>
+        <KeyTable
+          label="모집 개요"
+          rows={[
+            ["종목", `${event.code} · ${event.name}`],
+            ["분야 · 장소", `${sceneLabel[event.scene] ?? event.scene} · ${event.venueName}`],
+            ["행사 기간", `${dotDate(event.startsOn)} ~ ${dotDate(event.endsOn)}`],
+            ["청산 예정일", dotDate(event.liquidationOn)],
+            ["1주 가격", formatWon(event.offering.unitPrice, { style: "exact" })],
+            [
+              "모집 주수",
+              `${formatShares(event.offering.units)}(${formatShares(event.offering.units, "short")})`,
+            ],
+            [
+              "모집 총액",
+              `${formatWon(event.offering.amount, { style: "exact" })}(${formatWon(event.offering.amount)})`,
+            ],
+            ["사업 개요", event.summary],
+            ...festivalRows(event),
+          ]}
+        />
+      </div>
       {!metrics && (
         <p className="m-0 text-xs text-fg-body">
           투자 정보(손익분기 · 원금 손실 시작 판매율 · 민감도)는 승인된 최신 판에만 싣습니다. 이
@@ -351,13 +373,22 @@ function Overview({ event, metrics }: { event: Event; metrics: MetricsDisclosed 
               rows={[
                 ["기본 판매율 가정", formatPercent(metrics.baseSellThrough.pct)],
                 [
-                  "투자자 수익률(기본 가정)",
+                  event.festival ? "관객 선순위 수익률(기본 가정)" : "투자자 수익률(기본 가정)",
                   formatPercent(metrics.baseReturn.pct, { signed: true }),
                 ],
                 ["손익분기 판매율", thresholdText(metrics.breakEven)],
                 ["원금 손실 시작 판매율", `${thresholdText(metrics.lossStart)} 미만`],
-                ["발행인 후순위 자기투자", formatWon(metrics.subordinatedAmount)],
-                ["이익 중 투자자 몫", formatPercent(metrics.investorProfitShare.pct)],
+                ...(event.festival
+                  ? ([
+                      [
+                        "금융사 후순위 출자",
+                        `${formatWon(metrics.subordinatedAmount)} — 손실을 먼저 흡수 · 보증 아님`,
+                      ],
+                    ] as [string, string][])
+                  : ([
+                      ["발행인 후순위 자기투자", formatWon(metrics.subordinatedAmount)],
+                      ["이익 중 투자자 몫", formatPercent(metrics.investorProfitShare.pct)],
+                    ] as [string, string][])),
               ]}
             />
           </div>
@@ -402,6 +433,61 @@ function Overview({ event, metrics }: { event: Event; metrics: MetricsDisclosed 
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+/** 덱 v7 축제 종목(§0.4): 무엇이 증권인지(Upside 층만) · 조달 트랜치 — 서버 festival 값 그대로 */
+function festivalRows(event: Event): [string, string][] {
+  const f = event.festival;
+  if (!f) return [];
+  const rows: [string, string][] = [];
+  if (f.example?.isExample) rows.push(["행사 이름", f.example.notice]);
+  if (f.upside)
+    rows.push([
+      "증권이 되는 층",
+      `${f.upside.label} — ${f.upside.what.join(" · ")}${f.upside.revenue?.length ? ` / 수익: ${f.upside.revenue.join(" · ")}` : ""}`,
+    ]);
+  if (f.baseline)
+    rows.push([
+      "증권이 아닌 층",
+      `${f.baseline.label} — ${f.baseline.what.join(" · ")} / ${f.baseline.fundedBy.join(" · ")}`,
+    ]);
+  if (f.capex !== undefined) rows.push(["Upside 사업비", formatWon(f.capex, { style: "exact" })]);
+  for (const t of f.tranches ?? []) {
+    rows.push([
+      t.label,
+      `${formatWon(t.amount, { style: "exact" })} · ${t.holder} · 목표 원금의 ${formatPercent(t.targetReturn.pct)}까지 · ${t.record} — ${t.note}`,
+    ]);
+  }
+  if (f.waterfall?.length)
+    rows.push(["회수재원 배분 순서", f.waterfall.map((w) => `${w.no} ${w.label}`).join(" → ")]);
+  if (f.publicSupport)
+    rows.push([
+      f.publicSupport.label,
+      `${f.publicSupport.items.join(" · ")} — ${f.publicSupport.note}`,
+    ]);
+  return rows;
+}
+
+/* ---------- 부록 — 가상 발행인 · 재무제표(§0.12, D-38) ---------- */
+
+function AnnexAppendix({ res }: { res: FilingResponse }) {
+  const a = res.filing.annex;
+  if (!a) return null;
+  return (
+    <section aria-labelledby="fp-annex" className="flex flex-col gap-5">
+      <Heading id="fp-annex">제2부 발행인에 관한 사항 — 가상 발행인 · 재무 정보</Heading>
+      <p className="fp-keep m-0 rounded-sm border-2 border-fg px-3 py-2 text-xs font-semibold text-fg">
+        {a.notice} · 기준일 {dotDate(a.asOf)}. 표의 금액 단위는 백만 원(서버 원 단위 값을 줄여
+        적음).
+      </p>
+      {a.tables.map((t) => (
+        // 표 하나가 쪽에서 갈라지지 않게(한 쪽보다 긴 표는 줄 단위로 넘어가고 머리 줄이 반복된다)
+        <div key={t.key} className="fp-keep">
+          <AnnexStatement table={t} />
+        </div>
+      ))}
     </section>
   );
 }
@@ -470,11 +556,13 @@ function ChecksTable({ res }: { res: FilingResponse }) {
   const passed = f.checks.filter((c) => c.ok).length;
   return (
     <section aria-labelledby="fp-checks" className="flex flex-col gap-2">
-      <Heading id="fp-checks">첨부 1. 필수 기재 점검 결과</Heading>
-      <p className="m-0 text-xs text-fg-body">
-        {f.checks.length}건 중 통과 {passed} · 실패 {f.checks.length - passed}. 점검 결과는 서버
-        규칙이 정합니다(AI 아님). 승인은 사람이 합니다.
-      </p>
+      <div className="fp-keep fp-lead flex flex-col gap-2">
+        <Heading id="fp-checks">첨부 1. 필수 기재 점검 결과</Heading>
+        <p className="m-0 text-xs text-fg-body">
+          {f.checks.length}건 중 통과 {passed} · 실패 {f.checks.length - passed}. 점검 결과는 서버
+          규칙이 정합니다(AI 아님). 승인은 사람이 합니다.
+        </p>
+      </div>
       <table className="w-full border-collapse" aria-label="필수 기재 점검 결과">
         <thead>
           <tr>
@@ -529,10 +617,12 @@ function StatementsTable({ res }: { res: FilingResponse }) {
   const noOf = new Map(res.filing.sections.map((s) => [s.key, s.no]));
   return (
     <section aria-labelledby="fp-statements" className="flex flex-col gap-2">
-      <Heading id="fp-statements">첨부 2. 기재 사항</Heading>
-      <p className="m-0 text-xs text-fg-body">
-        정정 대비의 기준이 되는 기재 사항 줄입니다. 숫자는 이 판의 근거 기록에서 읽은 값입니다.
-      </p>
+      <div className="fp-keep fp-lead flex flex-col gap-2">
+        <Heading id="fp-statements">첨부 2. 기재 사항</Heading>
+        <p className="m-0 text-xs text-fg-body">
+          정정 대비의 기준이 되는 기재 사항 줄입니다. 숫자는 이 판의 근거 기록에서 읽은 값입니다.
+        </p>
+      </div>
       <table className="w-full border-collapse" aria-label="기재 사항">
         <thead>
           <tr>
@@ -580,18 +670,20 @@ function DiffAppendix({ diff }: { diff: FilingDiffResponse }) {
   const s = diff.summary;
   return (
     <section aria-labelledby="fp-diff" className="flex flex-col gap-2">
-      <Heading id="fp-diff">
-        부록. 정정 대비표 — v{diff.from.version} {diff.from.kindLabel} → v{diff.to.version}{" "}
-        {diff.to.kindLabel}
-      </Heading>
-      <p className="m-0 text-xs text-fg-body">
-        기재 사항 변경 {s.changed} · 추가 {s.added} · 삭제 {s.removed} · 문단이 바뀐 목차{" "}
-        {s.sectionsChanged}개. 근거 기록(구조 설계 확정): 기본 판매율{" "}
-        {formatPercent(diff.basis.baseSellThrough.pct)} · 전년 동급 행사 판매율{" "}
-        {formatPercent(diff.basis.prevYearSellThrough.pct)} · 손익분기{" "}
-        {thresholdText(diff.basis.breakEven)} · 원금 손실 시작 {thresholdText(diff.basis.lossStart)}
-        .
-      </p>
+      <div className="fp-keep fp-lead flex flex-col gap-2">
+        <Heading id="fp-diff">
+          부록. 정정 대비표 — v{diff.from.version} {diff.from.kindLabel} → v{diff.to.version}{" "}
+          {diff.to.kindLabel}
+        </Heading>
+        <p className="m-0 text-xs text-fg-body">
+          기재 사항 변경 {s.changed} · 추가 {s.added} · 삭제 {s.removed} · 문단이 바뀐 목차{" "}
+          {s.sectionsChanged}개. 근거 기록(구조 설계 확정): 기본 판매율{" "}
+          {formatPercent(diff.basis.baseSellThrough.pct)} · 전년 동급 행사 판매율{" "}
+          {formatPercent(diff.basis.prevYearSellThrough.pct)} · 손익분기{" "}
+          {thresholdText(diff.basis.breakEven)} · 원금 손실 시작{" "}
+          {thresholdText(diff.basis.lossStart)}.
+        </p>
+      </div>
       {diff.changes.length > 0 && (
         <table className="w-full border-collapse" aria-label="기재 사항 정정">
           <thead>
@@ -697,6 +789,9 @@ export function FilingPrintDocument({
   const sections = [...f.sections].sort((a, b) => a.no - b.no);
   const hasStatements = (f.statements?.length ?? 0) > 0;
   const extras = [
+    ...(f.annex
+      ? [{ id: "fp-annex", label: "제2부. 발행인에 관한 사항(가상 발행인 · 재무 정보)" }]
+      : []),
     { id: "fp-checks", label: "첨부 1. 필수 기재 점검 결과" },
     ...(hasStatements ? [{ id: "fp-statements", label: "첨부 2. 기재 사항" }] : []),
     ...(diff
@@ -729,6 +824,7 @@ export function FilingPrintDocument({
           <SectionBlock key={s.key} section={s} res={res} approved={approval.approved} />
         ))}
       </div>
+      <AnnexAppendix res={res} />
       <ChecksTable res={res} />
       {hasStatements && <StatementsTable res={res} />}
       {diff && <DiffAppendix diff={diff} />}

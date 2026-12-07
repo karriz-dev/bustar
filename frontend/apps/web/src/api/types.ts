@@ -74,6 +74,10 @@ export interface PublicSales {
   ticketsSold: number;
   ticketCapacity: number;
   breakEven: Threshold;
+  /** §0.8(v7) 관객 원금 손실 시작 — 막대 위 두 번째 기준선. 옛 응답 · 예전 종목에는 없다 */
+  lossStart?: Threshold | null;
+  /** §0.8(v7) 판매 대상 — 축제 종목은 upgrade_pass "업그레이드권", 예전 종목 ticket "티켓" */
+  product?: { code: string; label: string } | null;
   sponsor: { confirmed: number; target: number };
 }
 
@@ -93,6 +97,197 @@ export interface PublicSettlement {
     perUnitPayout: number;
   };
   zone: "profit" | "absorbed" | "loss";
+  /** §0.9(v7) 공개 워터폴 요약 — 축제 종목만. 금액은 서버 값 그대로 */
+  waterfall?: PublicSettlementWaterfall | null;
+}
+
+/** §0.9 공개 settlement.waterfall — senior · junior · city · businessProfit · recoveryPool · nextRound(운영사 금액 포함) */
+export interface PublicSettlementWaterfall {
+  businessProfit?: number;
+  recoveryPool?: number;
+  senior?: {
+    label?: string;
+    return?: Rate;
+    payout?: number;
+    perUnitPayout?: number;
+    channel?: CodeLabel;
+  } | null;
+  junior?: {
+    label?: string;
+    holder?: string;
+    return?: Rate;
+    payout?: number;
+    channel?: CodeLabel;
+  } | null;
+  operator?: { label?: string; holder?: string; amount?: number } | null;
+  city?: {
+    label?: string;
+    holder?: string;
+    royalty: number;
+    fund: number;
+    total: number;
+    note?: string;
+  } | null;
+  nextRound?: FestivalNextRound | null;
+}
+
+/* ---------- 덱 v7 축제 종목(§0.4 PublicEvent.festival) — 예전 종목은 null ---------- */
+
+export interface FestivalExample {
+  isExample: boolean;
+  notice: string;
+  realEventName?: string;
+}
+
+/** 이미지 경로(같은 출처 정적 파일). 파일이 없을 수 있다 — 화면은 자리 표시로 대신한다 */
+/** §0.4 media.past — 종목 페이지 보조 자리 "지난 축제"(실제 사진 · CC BY-SA, 출처를 사진 바로 아래에) */
+export interface FestivalPastMedia {
+  label: string;
+  src: string;
+  fallback?: string | null;
+  alt: string;
+  caption: string;
+  credit: string;
+  aiGenerated: boolean;
+}
+
+export interface FestivalMedia {
+  /** WebP */
+  card?: string | null;
+  hero?: string | null;
+  /** 같은 이름 JPG(§0.4 구현판) */
+  cardFallback?: string | null;
+  heroFallback?: string | null;
+  alt?: string;
+  credit?: string;
+  aiGenerated?: boolean;
+  past?: FestivalPastMedia | null;
+}
+
+/** §0.4 phase — 카드 · 종목 머리의 단계 이름(서버가 상태로 정함) */
+export interface FestivalPhase {
+  code:
+    | "opening_soon"
+    | "preparing"
+    | "subscription_soon"
+    | "recruiting"
+    | "operating"
+    | "settled"
+    | "closed"
+    | (string & {});
+  label: string;
+}
+
+export interface FestivalZone {
+  label: string;
+  parts: { key: string; label: string; items: string[]; rule: string }[];
+  note?: string;
+}
+
+export interface FestivalRiskCase {
+  key: string;
+  title: string;
+  /** fact 실제 있었던 일(source 에 출처) · general 일반 위험(실제 사례 아님) */
+  kind: "fact" | "general" | (string & {});
+  source: string;
+  text: string;
+}
+
+export interface FestivalLayer {
+  label: string;
+  summary: string;
+  what: string[];
+  fundedBy: string[];
+  revenue?: string[];
+  note?: string;
+}
+
+/** 승인 전 공개 응답(D-24 · investmentInfo.disclosed false)이면 share · targetReturn · 금융사 amount 가 null */
+export interface FestivalTranche {
+  key: "senior" | "junior" | (string & {});
+  label: string;
+  holder: string;
+  amount: number | null;
+  share: Rate | null;
+  unitPrice: number | null;
+  units: number | null;
+  targetReturn: Rate | null;
+  rank: number;
+  absorbsLossFirst: boolean;
+  onChain: boolean;
+  record: string;
+  note: string;
+}
+
+export interface FestivalScheduleItem {
+  key: string;
+  dday: string;
+  date: string;
+  label: string;
+  kind: "offering" | "disclosure" | "event" | "settlement" | (string & {});
+}
+
+export interface FestivalNextRound {
+  code: string;
+  label: string;
+  eligibility: string;
+  displayOnly: boolean;
+  note?: string;
+}
+
+export interface PublicFestival {
+  model: string;
+  shortName?: string;
+  area?: string;
+  subtitle?: string;
+  example?: FestivalExample | null;
+  media?: FestivalMedia | null;
+  openingSoon?: boolean;
+  phase?: FestivalPhase | null;
+  /** 승인 전 공개(D-24)면 disclosed false — null 칸은 notice 로 그린다 */
+  investmentInfo?: { disclosed: boolean; notice: string } | null;
+  intro?: string;
+  cardLine?: string;
+  zone?: FestivalZone | null;
+  riskCases?: FestivalRiskCase[];
+  baseline?: FestivalLayer | null;
+  upside?: FestivalLayer | null;
+  capex?: number | null;
+  tranches?: FestivalTranche[];
+  upgradePass?: {
+    name: string;
+    price: number;
+    vatIncluded: boolean;
+    days: number;
+    dailyCapacity: number;
+    maxTickets: number;
+    includes?: string;
+    baseTicketNote?: string;
+  } | null;
+  revenueSources?: { key: string; label: string }[];
+  deductions?: string[];
+  waterfall?: { no: number; key: string; label: string; detail: string }[];
+  schedule?: FestivalScheduleItem[];
+  perks?: { outsideSecurity: boolean; items: string[]; note: string } | null;
+  publicSupport?: { label: string; items: string[]; note: string } | null;
+  nextRound?: FestivalNextRound | null;
+  /** 청약 · 배정 상태에서만 — 덱 10장 "모집률 가상 62%"(고정 표시값) */
+  /**
+   * §0.4 청약 · 배정 상태에서만. opensOn ~ dday · badge · clockNote 는 데모 시계 기준 고정 표시값(실제 달력 아님 — 계산하지 않는다).
+   * 남은 날을 모르면 daysLeft · closesOn · asOf 가 null, dday "", badge "모집중"
+   */
+  recruit?: {
+    rate: Rate;
+    virtual: boolean;
+    label: string;
+    opensOn?: string | null;
+    closesOn?: string | null;
+    asOf?: string | null;
+    daysLeft?: number | null;
+    dday?: string;
+    badge?: string;
+    clockNote?: string;
+  } | null;
 }
 
 /** §5.1 PublicEvent */
@@ -116,6 +311,8 @@ export interface PublicEvent {
   settlement?: PublicSettlement | null;
   /** §5.3.7 가상 예매처(늘 싣는다 — 옛 응답에는 없을 수 있다) */
   booking?: PublicBooking;
+  /** §0.4(v7) 축제 종목만 객체 — 예전 종목 · 옛 응답은 null/없음 */
+  festival?: PublicFestival | null;
   /** §1.6 — 늘 싣는다 */
   disclosure: Disclosure;
   createdAt: string;
@@ -138,6 +335,8 @@ export interface PublicBooking {
   maxQuantity: number;
   open: boolean;
   notice: string;
+  /** §0.8(v7) 판매 대상 — 축제 종목 upgrade_pass(이름표는 festival.upgradePass.name). 예전 응답엔 없다 */
+  product?: { code: string; label: string } | null;
 }
 
 /* ---------- 인증 · 계정(§3 · §5.3.1) ---------- */

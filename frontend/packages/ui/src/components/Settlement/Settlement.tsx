@@ -209,7 +209,7 @@ function AmountTable({ caption, rows }: { caption: string; rows: SettlementRow[]
               <TD strong={strong}>
                 <span className="block">{r.label}</span>
                 {r.note && (
-                  <span className="block text-xs font-normal text-fg-muted">{r.note}</span>
+                  <span className="block text-xs font-regular text-fg-muted">{r.note}</span>
                 )}
               </TD>
               <TD numeric strong={strong} className={cx(r.kind === "total" && "text-fg")}>
@@ -344,7 +344,7 @@ export function SettlementSummary({
                         {p.wallet && (
                           <code
                             title={p.wallet}
-                            className="block font-mono text-2xs font-normal whitespace-nowrap text-fg-muted"
+                            className="block font-mono text-2xs font-regular whitespace-nowrap text-fg-muted"
                           >
                             <span aria-hidden>{shortenAddress(p.wallet)}</span>
                             <span className="sr-only">지갑 {p.wallet}</span>

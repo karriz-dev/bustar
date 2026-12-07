@@ -150,6 +150,37 @@ export interface ScoreInput {
   // 시장 · 확장
   recurring: boolean;
   localTourismLinked: boolean;
+  /** §0.5(v7) 축제 종목의 덱 11장 가정값 — 있으면 서버가 예전 칸 일부를 덮어쓴다 */
+  festival?: FestivalInput | null;
+}
+
+/** §0.5 input.festival — 원 · bp · 명 단위 */
+export interface FestivalInput {
+  headlinerFee: number;
+  headlinerCount: number;
+  subHeadlinerFee: number;
+  subHeadlinerCount: number;
+  upgradePrice: number;
+  dailyCapacity: number;
+  days: number;
+  seniorAmount: number;
+  seniorTargetBp: number;
+  juniorTargetBp: number;
+  cityFundBp: number;
+  royaltyBp: number;
+  fnbSpendPerHead: number;
+  fnbCommissionBp: number;
+  mdSpendPerHead: number;
+  mdMarginBp: number;
+  travelRiderBp: number;
+  insuranceBp: number;
+  stageCost: number;
+  zoneOpsCost: number;
+  marketingCost: number;
+  issuanceCost: number;
+  platformFeeBp: number;
+  operatorShareBp: number;
+  operatorCap: number;
 }
 
 /* ---------- 종목 (§4.3) ---------- */
@@ -191,6 +222,8 @@ export interface Event {
   latestScore: LatestScore | null;
   /** 상세 · 등록 · 입력 수정 응답에만 */
   input?: ScoreInput;
+  /** §0.4(v7) 축제 종목만 객체 — 예전 종목 · 옛 응답은 null/없음 */
+  festival?: Festival | null;
   disclosure: Disclosure;
   createdAt: string;
   updatedAt: string;
@@ -223,6 +256,102 @@ export interface EventRef {
   status: EventStatus;
   inputVersion: number;
   allowedActions: EventAction[];
+}
+
+/* ---------- 덱 v7 축제 종목 꼴(§0.4 Event.festival) ---------- */
+
+export interface FestivalLayer {
+  label: string;
+  summary: string;
+  what: string[];
+  fundedBy: string[];
+  revenue?: string[];
+  note?: string;
+}
+
+export interface FestivalTranche {
+  key: "senior" | "junior" | (string & {});
+  label: string;
+  holder: string;
+  amount: number;
+  share: Rate;
+  unitPrice: number | null;
+  units: number | null;
+  targetReturn: Rate;
+  rank: number;
+  absorbsLossFirst: boolean;
+  onChain: boolean;
+  record: string;
+  note: string;
+}
+
+export interface FestivalNextRound {
+  code: string;
+  label: string;
+  eligibility: string;
+  displayOnly: boolean;
+  note?: string;
+}
+
+export interface Festival {
+  model: string;
+  shortName?: string;
+  area?: string;
+  subtitle?: string;
+  example?: { isExample: boolean; notice: string; realEventName?: string } | null;
+  media?: {
+    card?: string | null;
+    hero?: string | null;
+    cardFallback?: string | null;
+    heroFallback?: string | null;
+    alt?: string;
+    credit?: string;
+    aiGenerated?: boolean;
+    past?: {
+      label: string;
+      src: string;
+      fallback?: string | null;
+      alt: string;
+      caption: string;
+      credit: string;
+      aiGenerated: boolean;
+    } | null;
+  } | null;
+  openingSoon?: boolean;
+  /** §0.4 단계 이름(서버가 상태로 정함) — opening_soon · preparing · subscription_soon · recruiting · operating · settled · closed */
+  phase?: CodeLabel | null;
+  /** 콘솔 역할은 늘 disclosed true(승인 전 공개 응답만 숫자를 지운다) */
+  investmentInfo?: { disclosed: boolean; notice: string } | null;
+  intro?: string;
+  cardLine?: string;
+  zone?: {
+    label: string;
+    parts: { key: string; label: string; items: string[]; rule: string }[];
+    note?: string;
+  } | null;
+  riskCases?: { key: string; title: string; kind: string; source: string; text: string }[];
+  baseline?: FestivalLayer | null;
+  upside?: FestivalLayer | null;
+  capex?: number;
+  tranches?: FestivalTranche[];
+  upgradePass?: {
+    name: string;
+    price: number;
+    vatIncluded: boolean;
+    days: number;
+    dailyCapacity: number;
+    maxTickets: number;
+    includes?: string;
+    baseTicketNote?: string;
+  } | null;
+  revenueSources?: { key: string; label: string }[];
+  deductions?: string[];
+  waterfall?: { no: number; key: string; label: string; detail: string }[];
+  schedule?: { key: string; dday: string; date: string; label: string; kind: string }[];
+  perks?: { outsideSecurity: boolean; items: string[]; note: string } | null;
+  publicSupport?: { label: string; items: string[]; note: string } | null;
+  nextRound?: FestivalNextRound | null;
+  recruit?: { rate: Rate; virtual: boolean; label: string } | null;
 }
 
 /* ---------- 채점 (§4.2 · §4.8) ---------- */
@@ -271,10 +400,29 @@ export interface Threshold {
 
 export interface KeyFigures {
   baseSellThrough: Rate;
+  /** v7 축제 종목은 관객 선순위 수익률 */
   baseReturn: Rate;
   breakEven: Threshold;
-  /** 이 판매율 미만에서 원금 손실 */
+  /** 이 판매율 미만에서 원금 손실(v7: 관객 원금 손실 시작) */
   lossStart: Threshold;
+  /** §0.6(v7) — 예전 종목은 null/없음 */
+  juniorReturn?: Rate | null;
+  cityReturn?: number | null;
+  businessProfit?: number | null;
+  capex?: number | null;
+  senior?: number | null;
+  junior?: number | null;
+}
+
+/** §0.6 발행 게이트 — 손익분기 ≤ 80% 일 때만 발행 */
+export interface IssueGate {
+  passed: boolean;
+  code: "issue" | "no_issue" | (string & {});
+  label: string;
+  breakEven: Threshold;
+  limit: Rate;
+  rule: string;
+  reason: string;
 }
 
 export interface ScoreResult {
@@ -285,6 +433,10 @@ export interface ScoreResult {
   bands: number[];
   groups: ScoreGroup[];
   keyFigures: KeyFigures;
+  /** §0.6(v7) 모든 채점 결과에 — 옛 응답에는 없을 수 있다 */
+  gate?: IssueGate | null;
+  /** §0.6 festival_v7 · legacy */
+  model?: string;
 }
 
 /** §4.10 · §4.11 보강 토글(빠진 칸은 저장된 입력값, 본문이 비면 덱 기본 보강) */
@@ -332,6 +484,8 @@ export interface ReinforceResponse {
     totalDelta: number;
     /** 바뀐 지표만 */
     deltas: ScoreDelta[];
+    /** §0.6(v7) 프리셋 비교면 그 코드 */
+    preset?: string;
   };
   source: "rules";
   disclosure: Disclosure;
@@ -356,7 +510,85 @@ export interface SimRow {
   investorPayout: number;
   investorReturn: Rate;
   zone: SimZone;
-  markers: SimMarker[];
+  /** v7: "current"(at 쿼리 행)도 온다 */
+  markers: (SimMarker | "current" | (string & {}))[];
+  /** §0.7(v7) 축제 종목만 — 예전 종목 null */
+  festival?: SimRowFestival | null;
+}
+
+/** §0.7 Row.festival — 원 단위 정수, 서버 계산 */
+export interface SimRowFestival {
+  upgradeSold: number;
+  grossSales: number;
+  vat: number;
+  netSales: number;
+  platformFee: number;
+  royalty: number;
+  fnbIncome: number;
+  mdIncome: number;
+  recoveryPool: number;
+  capex: number;
+  businessProfit: number;
+  waterfall: {
+    seniorPrincipal: number;
+    juniorPrincipal: number;
+    operatorBonus: number;
+    seniorTarget: number;
+    juniorTarget: number;
+    cityFund: number;
+    seniorExcess: number;
+    juniorExcess: number;
+    unrecovered: number;
+  };
+  senior: {
+    principal: number;
+    payout: number;
+    profit: number;
+    return: Rate;
+    perUnitPayout: number;
+  };
+  junior: { principal: number; payout: number; profit: number; return: Rate };
+  operator: { bonus: number };
+  city: { royalty: number; fund: number; total: number };
+}
+
+export type PresetCode = "base" | "conservative" | "optimistic";
+
+/** §0.7 simulation.festival.presets[] — 점수 없는 요약 */
+export interface PresetSummary {
+  code: PresetCode | (string & {});
+  label: string;
+  breakEven: Threshold;
+  lossStart: Threshold;
+  gate: IssueGate;
+  capex: number;
+}
+
+/** §0.7 simulation.festival */
+export interface SimulationFestival {
+  model: string;
+  preset: { code: string; label: string } | null;
+  costs: { key: string; label: string; amount: number }[];
+  capex: number;
+  senior: number;
+  junior: number;
+  seniorUnits: number;
+  unitPrice: number;
+  upgradePrice: number;
+  maxTickets: number;
+  terms: {
+    seniorTarget: Rate;
+    juniorTarget: Rate;
+    cityFund: Rate;
+    royalty: Rate;
+    platformFee: Rate;
+    operatorShare: Rate;
+    operatorCap: number;
+  };
+  gate: IssueGate;
+  presets: PresetSummary[];
+  waterfallOrder: string;
+  notes: string[];
 }
 
 export interface Simulation {
@@ -377,6 +609,26 @@ export interface Simulation {
   /** 오름차순, 기준선 행이 끼어 있다 */
   rows: SimRow[];
   assumptions: string[];
+  /** §0.7(v7) 축제 종목만 */
+  festival?: SimulationFestival | null;
+}
+
+/** §0.6 GET /events/{id}/presets 한 줄 */
+export interface PresetDetail extends PresetSummary {
+  description: string;
+  overrides: Partial<FestivalInput>;
+  senior: number;
+  junior: number;
+  score: { total: number; verdict: Verdict };
+  base: SimRow;
+}
+
+export interface PresetsResponse {
+  event: EventRef;
+  current: PresetCode | "custom" | (string & {});
+  presets: PresetDetail[];
+  source: "rules";
+  disclosure: Disclosure;
 }
 
 export interface SimulationResponse {
@@ -389,8 +641,8 @@ export interface SimulationResponse {
 /* ---------- 데모 리셋 (§7) ---------- */
 
 /**
- * §7 preset — default: WAVE-27 등록 · scored: 녹화용 72점 상태 · approved: WAVE-27 승인(78 판)
- * · subscription: 승인 + 청약 열림 + 시드 청약(투자자 A 52주), 배정 요청 전(2026-12-06 더함)
+ * §7 · §0.14 preset — default: BRF-27 등록 · BIFF-27 오픈 예정 · scored: BRF-27 채점(기본 프리셋) · approved: BRF-27 승인
+ * · subscription: 승인 + 청약 열림 + 시드 청약(투자자 A 65주), 배정 요청 전
  */
 export type DemoPreset = "default" | "scored" | "approved" | "subscription";
 
@@ -410,7 +662,7 @@ export type AgentSource = "live" | "cache" | "fallback";
 
 export interface AgentInfo {
   source: AgentSource;
-  /** fallback 일 때만: unconfigured · cache_only · limit_user · limit_global · timeout · upstream_error · invalid_output · refusal · not_generated */
+  /** fallback 일 때만: unconfigured · cache_only · limit_user · limit_global · timeout · upstream_error · invalid_output · refusal · not_generated · issuer_original · seed(데모 리셋 시드) */
   fallbackReason: string;
   task: string;
   /** 쓴 모델. fallback 이면 "rules" */
@@ -522,6 +774,52 @@ export interface Filing {
     missing: number;
     failedChecks?: number;
   };
+  /** §0.12(v7 · D-38) 가상 발행인 · 재무제표 부록 — 예전 종목 null */
+  annex?: FilingAnnex | null;
+}
+
+/** §0.12 annex 표 칸 값 — type 에 따라 text 문자열 · won/count 정수 · rate Rate · date 문자열 */
+export type AnnexCell = string | number | Rate | null;
+
+export interface AnnexColumn {
+  key: string;
+  label: string;
+  type: "text" | "won" | "rate" | "count" | "date" | (string & {});
+}
+
+export interface AnnexKeyValueTable {
+  key: string;
+  no: string;
+  title: string;
+  kind: "keyValue";
+  items: { label: string; value: string }[];
+  notes?: string[];
+}
+
+export interface AnnexGridTable {
+  key: string;
+  no: string;
+  title: string;
+  kind: "table";
+  unit?: string;
+  columns: AnnexColumn[];
+  rows: {
+    key: string;
+    cells: Record<string, AnnexCell>;
+    emphasis?: boolean;
+    /** 그 줄의 숫자 칸 꼴(열 type 보다 앞선다 — §0.12: upgradeSold count · seniorReturn · juniorReturn rate) */
+    type?: AnnexColumn["type"];
+  }[];
+  notes?: string[];
+}
+
+export type AnnexTable = AnnexKeyValueTable | AnnexGridTable;
+
+export interface FilingAnnex {
+  virtual: boolean;
+  notice: string;
+  asOf: string;
+  tables: AnnexTable[];
 }
 
 export interface FilingResponse {
@@ -653,6 +951,10 @@ export interface PublicSales {
   ticketsSold: number;
   ticketCapacity: number;
   breakEven: Threshold;
+  /** §0.8(v7) 관객 원금 손실 시작 — 두 번째 기준선 */
+  lossStart?: Threshold | null;
+  /** §0.8(v7) 판매 대상(upgrade_pass · ticket) */
+  product?: { code: string; label: string } | null;
   sponsor: { confirmed: number; target: number };
   history: { batchNo: number; label: string; at: string; sellThrough: Rate }[];
 }
@@ -821,7 +1123,14 @@ export interface ChainOp {
   explorerUrl: string | null;
   commitment: string | null;
   slot?: number;
-  error: Pick<ChainError, "layer" | "code" | "message"> | null;
+  /**
+   * 호출 응답의 chain.error 와 같은 칸(§5.4 — 2026-12-07 더함): reason · customCode(Hook 6001 · Token-2022 17) · hookLog · preflight.
+   * 게이트웨이에 닿지 못한 기록(UNREACHABLE · TIMEOUT)은 layer · code · message 만
+   */
+  error:
+    | (Pick<ChainError, "layer" | "code" | "message"> &
+        Partial<Pick<ChainError, "reason" | "customCode" | "hookLog" | "preflight" | "frozen">>)
+    | null;
   repeated: boolean;
   requestKey: string;
   attempts: number;
@@ -943,6 +1252,20 @@ export interface Sales {
   nextBatch: { batchNo: number; label: string; sellThrough: Rate } | null;
   complete: boolean;
   history: SalesHistoryRow[];
+  /** §0.8(v7) 판매 대상 — upgrade_pass "업그레이드권" · ticket "티켓" */
+  product?: { code: string; label: string } | null;
+  /** §0.8(v7) 축제 종목만 */
+  festival?: {
+    grossSales: number;
+    vat: number;
+    netSales: number;
+    platformFee: number;
+    royalty: number;
+    zoneIncome: number;
+    recoveryPool: number;
+    capex: number;
+    seniorCovered: Rate;
+  } | null;
 }
 
 export interface LedgerEntry {
@@ -1000,6 +1323,73 @@ export interface Settlement {
     simulationInvestorPayout: number;
     matchesSimulation: boolean;
   };
+  /** §0.9(v7) 축제 종목만 */
+  waterfall?: SettlementWaterfall | null;
+}
+
+export interface WaterfallStep {
+  no: number;
+  key: string;
+  label: string;
+  to: "senior" | "junior" | "operator" | "city" | (string & {});
+  cap: number | null;
+  amount: number;
+}
+
+export interface SettlementWaterfall {
+  model: string;
+  grossSales: number;
+  vat: number;
+  netSales: number;
+  platformFee: number;
+  royalty: number;
+  fnbIncome: number;
+  mdIncome: number;
+  recoveryPool: number;
+  capex: number;
+  businessProfit: number;
+  steps: WaterfallStep[];
+  unrecovered: number;
+  senior: {
+    label: string;
+    units: number;
+    principal: number;
+    payout: number;
+    profit: number;
+    return: Rate;
+    perUnitPayout: number;
+    dust: number;
+    channel: CodeLabel;
+  };
+  junior: {
+    label: string;
+    holder: string;
+    principal: number;
+    payout: number;
+    profit: number;
+    return: Rate;
+    channel: CodeLabel;
+  };
+  operator: { label: string; holder: string; amount: number; channel: CodeLabel };
+  city: {
+    label: string;
+    holder: string;
+    royalty: number;
+    fund: number;
+    total: number;
+    note: string;
+    channel: CodeLabel;
+  };
+  nextRound: FestivalNextRound | null;
+}
+
+/** §0.9 distribution.ledgerPayments — 체인 밖 지급 기록(모의) */
+export interface LedgerPayment {
+  key: string;
+  label: string;
+  holder: string;
+  amount: number;
+  status: CodeLabel;
 }
 
 export interface DistributionHolder {
@@ -1024,6 +1414,8 @@ export interface Distribution {
   source: ChainSource;
   /** 모든 보유자에게 지급했나(2026-12-06) */
   complete?: boolean;
+  /** §0.9(v7) 금융사 후순위 · 운영사 · 부산 축제기금 지급 기록(계좌부 · 신탁, 모의) */
+  ledgerPayments?: LedgerPayment[] | null;
 }
 
 export interface Supply {

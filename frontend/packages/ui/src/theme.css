@@ -34,6 +34,12 @@
   --color-sol-green: var(--bx-sol-green);
   --color-gain: var(--bx-gain);
   --color-loss: var(--bx-loss);
+  --color-fan: var(--bx-fan);
+  --color-fan-gain: var(--bx-fan-gain);
+  --color-fin: var(--bx-fin);
+  --color-fin-gain: var(--bx-fin-gain);
+  --color-city: var(--bx-city);
+  --color-ops: var(--bx-ops);
 
   --font-*: initial;
   --font-sans: var(--bx-font-sans);

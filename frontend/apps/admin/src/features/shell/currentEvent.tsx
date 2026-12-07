@@ -3,14 +3,15 @@ import { useEvent, useEvents } from "../../api/queries/events";
 import { useConsole } from "../../stores/console";
 
 /**
- * 지금 보는 종목. 고른 id(화면 상태)가 목록에 있으면 그것, 없으면 목록의 첫 종목(최근 것 — 시드에서는 WAVE-27).
- * 종목 내용은 서버 조회(TanStack Query)에서 읽는다.
+ * 지금 보는 종목. 고른 id(화면 상태)가 목록에 있으면 그것, 없으면 "오픈 예정"(§0.4 festival.openingSoon)이 아닌 첫 종목
+ * (시드에서는 BRF-27 — BIFF-27 은 오픈 예정), 그것도 없으면 목록의 첫 종목. 종목 내용은 서버 조회(TanStack Query)에서 읽는다.
  */
 export function useCurrentEvent() {
   const list = useEvents();
   const stored = useConsole((s) => s.eventId);
   const items = list.data?.items;
-  const id = items ? (items.find((e) => e.id === stored)?.id ?? items[0]?.id ?? null) : stored;
+  const fallback = items?.find((e) => e.festival?.openingSoon !== true) ?? items?.[0];
+  const id = items ? (items.find((e) => e.id === stored)?.id ?? fallback?.id ?? null) : stored;
   const detail = useEvent(id);
   return { list, id, detail, event: detail.data };
 }

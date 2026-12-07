@@ -18,6 +18,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { useId, useState } from "react";
+import { FestivalSettled, hasFestivalSettlement } from "./FestivalSettled";
 import type { Portfolio, PortfolioHolding } from "./types";
 import { isSortKey, type SortKey, sortHoldings, sortOptions, statusOf, toValuation } from "./view";
 
@@ -119,6 +120,9 @@ export function HoldingList({ data }: { data: Portfolio }) {
         ) : (
           <Rows items={holdings} />
         )}
+        {holdings.filter(hasFestivalSettlement).map((h) => (
+          <FestivalSettled key={h.eventId} h={h} />
+        ))}
         {/* 서버 문장은 360 폭에서 3~4줄 — 목록 머리에 두면 첫 줄이 첫 화면 끝에 걸려 바로 아래에 둔다.
             "원금 비보장 · 평가는 예상 · 시장 가격 아님"은 요약 카드 고지와 줄마다의 기준 줄이 이미 싣는다 */}
         {basisNote && <p className="m-0 text-xs text-fg-body">{basisNote}</p>}
@@ -133,6 +137,9 @@ export function HoldingList({ data }: { data: Portfolio }) {
             정산 · 소각이 끝난 종목입니다. 손익은 실제로 받은 분배금 기준(실현 손익)입니다.
           </p>
           <Rows items={closed} />
+          {closed.filter(hasFestivalSettlement).map((h) => (
+            <FestivalSettled key={h.eventId} h={h} />
+          ))}
           {/* 받은 분배(vKRW)가 보이는 묶음마다(design.md 4.5) */}
           <VirtualCurrencyNotice />
         </section>

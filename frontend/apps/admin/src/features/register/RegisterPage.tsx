@@ -18,17 +18,20 @@ import { type FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { ApiError, errorMessage } from "../../api/client";
 import { useCreateEvent, useUpdateInput } from "../../api/queries/events";
-import type { CreateEventRequest, Event, EventScene, ScoreInput } from "../../api/types";
+import type { CreateEventRequest, Event, EventScene } from "../../api/types";
 import { canDo, roleCan } from "../../lib/permissions";
 import { useConsole } from "../../stores/console";
 import { useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
+import { FestivalStructureCard } from "../festival/FestivalStructureCard";
 import { StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
 import {
   changedCount,
   emptyDraft,
+  FESTIVAL_LABELS,
+  type FormKey,
   fieldKeyOf,
   fromDraft,
   type InputDraft,
@@ -105,7 +108,11 @@ function EditInput({ event }: { event: Event }) {
       focusFirst(parsed.errors, Object.keys(base));
       return;
     }
-    update.mutate(parsed.input, {
+    // v7 축제 종목: 폼에 없는 input.festival(덱 11장 가정값)을 받은 그대로 함께 보낸다(빠뜨리면 축제 모델이 사라진다)
+    const body = event.input?.festival
+      ? { ...parsed.input, festival: event.input.festival }
+      : parsed.input;
+    update.mutate(body, {
       onSuccess: () => setSaved(true),
       onError: (err) => focusFirst(serverFieldErrors(err), Object.keys(base)),
     });
@@ -114,6 +121,7 @@ function EditInput({ event }: { event: Event }) {
   return (
     <form onSubmit={onSubmit} noValidate className="grid grid-cols-12 gap-5">
       <MetaSummary event={event} />
+      {event.festival && <FestivalStructureCard event={event} />}
       {!roleCan(role, "update_input") ? (
         <Alert variant="info" title="보기 전용" className="col-span-12">
           <p>
@@ -152,6 +160,7 @@ function EditInput({ event }: { event: Event }) {
       <InputForm
         draft={draft}
         errors={errors}
+        labels={event.festival ? FESTIVAL_LABELS : undefined}
         disabled={!allowed}
         onChange={(k, v) => {
           setSaved(false);
@@ -318,7 +327,7 @@ function NewEvent({ template }: { template: Event | undefined }) {
             label="종목 코드"
             required
             id={metaId("code")}
-            hint="영문 대문자 · 숫자 · 하이픈 2~32자(예: WAVE-28)"
+            hint="영문 대문자 · 숫자 · 하이픈 2~32자(예: BRF-28)"
             {...errProp("code")}
           >
             <Input
@@ -388,7 +397,7 @@ function NewEvent({ template }: { template: Event | undefined }) {
       <InputForm
         draft={draft}
         errors={errors}
-        onChange={(k: keyof ScoreInput, v) => setDraft((d) => ({ ...d, [k]: v }))}
+        onChange={(k: FormKey, v) => setDraft((d) => ({ ...d, [k]: v }))}
       />
       <div className="sticky bottom-0 z-(--bx-z-sticky) col-span-12 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-bg py-3">
         <p className="m-0 text-xs text-fg-body">

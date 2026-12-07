@@ -1,5 +1,8 @@
 import type { EventScene, ScoreInput } from "../../api/types";
 
+/** 폼이 다루는 입력 칸(§4.1) — v7 input.festival 은 빠진다 */
+export type FormKey = Exclude<keyof ScoreInput, "festival">;
+
 /*
  * 채점 입력 칸(docs/api.md §4.1) — 이름 · 단위 · 묶음을 계약 표 그대로 옮겼다.
  * 화면은 값의 꼴(숫자인가)만 본다. 범위 · 조건 검사는 서버(422 VALIDATION_FAILED)가 하고, 그 문장을 칸 옆에 보인다.
@@ -8,7 +11,7 @@ import type { EventScene, ScoreInput } from "../../api/types";
 export type FieldKind = "won" | "count" | "bp" | "int" | "bool" | "enum";
 
 export interface FieldDef {
-  key: keyof ScoreInput;
+  key: FormKey;
   label: string;
   kind: FieldKind;
   /** 입력 뒤 단위 글자 */
@@ -140,7 +143,8 @@ export const sceneOptions: { value: EventScene; label: string }[] = [
 /* ---------- 폼 값(화면 상태) ↔ 계약 값 ---------- */
 
 /** 숫자 칸은 적는 중인 글자 그대로, 켜기 · 고르기 칸은 값 그대로 */
-export type InputDraft = Record<keyof ScoreInput, string | boolean>;
+/** 폼 칸(§4.1). v7 축제 가정값(input.festival)은 폼 칸이 아니다 — 저장할 때 받은 값을 그대로 돌려보낸다 */
+export type InputDraft = Record<FormKey, string | boolean>;
 
 /** bp 는 % 로 적는다(8500 → "85"). 단위 바꿈일 뿐 계산이 아니다 */
 export function toDraft(input: ScoreInput): InputDraft {
@@ -176,9 +180,9 @@ function readNumber(text: string): number | null {
 /** 적은 글자를 계약 값으로. 숫자가 아닌 칸은 errors 에 담는다(범위 검사는 서버) */
 export function fromDraft(draft: InputDraft): {
   input: ScoreInput | null;
-  errors: Partial<Record<keyof ScoreInput, string>>;
+  errors: Partial<Record<FormKey, string>>;
 } {
-  const errors: Partial<Record<keyof ScoreInput, string>> = {};
+  const errors: Partial<Record<FormKey, string>> = {};
   const out: Record<string, number | string | boolean> = {};
   for (const f of allFields) {
     const v = draft[f.key];
@@ -213,3 +217,34 @@ export function fieldKeyOf(field: string): string {
 export function changedCount(a: InputDraft, b: InputDraft): number {
   return allFields.filter((f) => String(a[f.key]) !== String(b[f.key])).length;
 }
+
+/**
+ * 덱 v7 축제 종목(D-36 · D-38) — 같은 입력 칸을 서버가 축제 뜻으로 쓴다(api.md §0.5).
+ * 이름은 서버 "출처" 이름과 같게 둔다(정본 backend/internal/score/fields.go FestivalFieldLabels — 근거 문장 ·
+ * 신고서 점검의 출처가 이 칸을 가리키도록). 서버가 이름 목록을 주지 않아 화면에 옮겨 적었다 — 바뀌면 함께 고친다.
+ */
+export const FESTIVAL_LABELS: Partial<Record<FormKey, string>> = {
+  projectCost: "Upside 사업비(글로벌 스테이지 · 확장 존)",
+  ticketCapacity: "업그레이드권 판매 가능 수량",
+  ticketPrice: "업그레이드권 단가",
+  sponsorRevenue: "협찬 매출(Baseline — 증권 무관)",
+  fnbMdRevenue: "확장 존 F&B · MD 수익",
+  baseSellThroughBp: "업그레이드권 기본 판매율",
+  prevYearSellThroughBp: "전년 유료 관객 실적 기준 판매율",
+  units: "관객 선순위 발행 주수",
+  subordinatedAmount: "금융사 후순위 출자",
+  sponsorPrepayAmount: "협찬 선입금(Baseline — 증권 무관)",
+  sponsorPrepayConfirmed: "협찬 선입금 확정(Baseline — 증권 무관)",
+  investorProfitShareBp: "워터폴 배분(관객 선순위 몫)",
+  rainInsurance: "공연 취소보험",
+  principalFirst: "관객 원금 우선 회수(워터폴 1순위)",
+  salesDataLinked: "예매처 · 확장 존 POS 매출 연동 공시",
+  eventDays: "축제 일수",
+  headlinerConfirmed: "헤드라이너 출연 계약(D-45 수시공시)",
+  issuerPriorEditions: "운영사(위탁 기획사) 동급 축제 운영 실적",
+  artistContractSigned: "서브헤드라이너 · 무대 제작 계약",
+  venueContractSigned: "장소 사용 · 다년 개최 협약",
+  conflictDisclosed: "이해상충 3원칙 · 금융사 후순위 기재",
+  riskDisclosureWritten: "원금 비보장 · 관객 손실 시작 판매율 위험 고지",
+  refundOnUndersubscription: "모집 미달 시 청약금 전액 반환",
+};

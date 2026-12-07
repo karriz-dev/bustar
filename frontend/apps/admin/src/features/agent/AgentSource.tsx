@@ -7,6 +7,7 @@ import { formatDateTime } from "../../lib/format";
  *   live     → AI 초안(사람 승인 전)
  *   cache    → AI 초안 + 캐시 응답
  *   fallback → 대체 응답 · 규칙 문장(AI 가 쓰지 않음 — AI 초안 배지를 달지 않는다)
+ *   fallback + seed → "데모 시작 상태"(리셋 프리셋의 시드 — 경고가 아님, AI 초안으로 보이지 않게)
  *   대체 응답이면 FlagBadge kind="fallback" 하나만(규칙 문장) — AI 초안 배지와 함께 달지 않는다.
  */
 
@@ -21,7 +22,13 @@ const fallbackReasons: Record<string, string> = {
   refusal: "AI 가 답하지 않음",
   not_generated: "아직 AI 문장을 만들지 않음",
   mock: "서버 연결 전 목업",
+  seed: "데모 시작 상태(리셋 프리셋이 넣은 고정 본문 · 규칙 분류)",
 };
+
+/** 데모 리셋 프리셋이 넣은 시드(§6.1 fallbackReason "seed") — "대체 응답" 경고가 아니라 시작 상태로 */
+export function isSeed(agent: AgentInfo): boolean {
+  return agent.source === "fallback" && agent.fallbackReason === "seed";
+}
 
 export function fallbackReasonText(reason: string): string {
   return fallbackReasons[reason] ?? (reason || "사유 없음");
@@ -29,6 +36,7 @@ export function fallbackReasonText(reason: string): string {
 
 /** 출처 배지 묶음 */
 export function AgentSourceBadges({ agent }: { agent: AgentInfo }) {
+  if (isSeed(agent)) return <FlagBadge kind="pre-executed" label="데모 시작 상태" />;
   if (agent.source === "fallback")
     return <FlagBadge kind="fallback" label="대체 응답 · 규칙 문장" />;
   return (
@@ -41,6 +49,7 @@ export function AgentSourceBadges({ agent }: { agent: AgentInfo }) {
 
 /** 출처 한 줄 설명: 모델 · 시간 · 대체 사유 */
 export function agentMeta(agent: AgentInfo): string {
+  if (isSeed(agent)) return "데모 시작 상태 — 리셋 프리셋이 넣은 규칙 문장(AI 가 쓰지 않음)";
   if (agent.source === "fallback") {
     return `규칙 기반 대체 응답 — ${fallbackReasonText(agent.fallbackReason)}`;
   }

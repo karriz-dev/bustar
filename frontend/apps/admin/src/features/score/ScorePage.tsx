@@ -14,12 +14,20 @@ import {
 import { ArrowRight, FilePlus2 } from "lucide-react";
 import { useState } from "react";
 import { useFiling } from "../../api/queries/agent";
-import type { Event } from "../../api/types";
+import { usePresets } from "../../api/queries/events";
+import type { Event, PresetCode } from "../../api/types";
 import { statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
 import { AgentSourceBadges } from "../agent/AgentSource";
+import { isFestival } from "../festival/event";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
+import {
+  FestivalSimulation,
+  FestivalStructureConfirm,
+  GateSection,
+  isPresetCode,
+} from "./FestivalScore";
 import { ScoreCard } from "./ScoreCard";
 import { SimulationColumn } from "./SimulationColumn";
 import { type BoostSelection, LoadError, StatusBadge, sameSelection, savedSelection } from "./view";
@@ -96,6 +104,41 @@ function FilingSummary({ event }: { event: Event }) {
   );
 }
 
+/**
+ * 덱 v7 축제 종목(§0.6 · §0.7): 위 12단 발행 게이트(기본 · 보수 · 낙관) → 왼쪽 7단 점수 · 지표 · 프리셋 구조 설계 확정 /
+ * 오른쪽 5단 판매율 슬라이더 · 워터폴 → 아래 민감도 · 사업비와 조달 → 신고서 요약. 고른 프리셋은 화면 상태.
+ */
+function FestivalScoreBody({ event }: { event: Event }) {
+  const role = useSession((s) => s.user?.role);
+  const presets = usePresets(event.id);
+  const [picked, setPicked] = useState<PresetCode | null>(null);
+  const current = presets.data?.current;
+  const preset: PresetCode = picked ?? (isPresetCode(current) ? current : "base");
+  const saved: BoostSelection | null = event.input ? savedSelection(event.input) : null;
+  if (!saved) {
+    return (
+      <Alert variant="danger" title="채점 입력을 받지 못했습니다">
+        <p>종목 상세 응답에 입력(input)이 없습니다. 새로 고침한 뒤에도 같으면 알려 주세요.</p>
+      </Alert>
+    );
+  }
+  return (
+    <div className="grid grid-cols-12 gap-5">
+      <GateSection event={event} preset={preset} onPreset={setPicked} />
+      <ScoreCard
+        event={event}
+        userRole={role}
+        sel={saved}
+        onSelChange={() => {}}
+        festivalPanel={<FestivalStructureConfirm event={event} userRole={role} preset={preset} />}
+      />
+      <FestivalSimulation eventId={event.id} preset={preset} slot="slider" />
+      <FestivalSimulation eventId={event.id} preset={preset} slot="tables" />
+      <FilingSummary event={event} />
+    </div>
+  );
+}
+
 /** 종목 하나의 본문. 보강 선택은 화면 상태 — 종목 · 입력 버전이 바뀌면 처음(저장된 값)부터 */
 function ScoreBody({ event }: { event: Event }) {
   const role = useSession((s) => s.user?.role);
@@ -165,6 +208,8 @@ export function ScorePage() {
             종목을 불러오는 중
           </span>
         </div>
+      ) : isFestival(event) ? (
+        <FestivalScoreBody key={`${event.id}-${event.inputVersion}`} event={event} />
       ) : (
         <ScoreBody key={`${event.id}-${event.inputVersion}`} event={event} />
       )}

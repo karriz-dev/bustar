@@ -47,6 +47,7 @@ import { formatDateTime } from "../../lib/format";
 import { canCallAgent, canDo, statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
 import { AgentSourceBadges, agentMeta } from "../agent/AgentSource";
+import { AnnexStatement } from "../festival/AnnexStatement";
 import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
@@ -129,7 +130,10 @@ function ChecksCard({
   fixing,
   onFix,
   draftExists,
+  festival = false,
 }: {
+  /** 축제 종목이면 보완 칸 이름 · 설명을 서버 점검 문구(label · message)로 — 금융사 후순위(§0.5) */
+  festival?: boolean;
   checks: FilingCheck[];
   from: DataFrom | undefined;
   facts: FilingFacts;
@@ -142,7 +146,8 @@ function ChecksCard({
   const failing = checks.filter((c) => !c.ok);
   const fixable = failing.flatMap((c) => {
     const f = c.fix && factFields[c.fix.field];
-    return f ? [f] : [];
+    if (!f) return [];
+    return [festival ? { ...f, label: `${c.label} — 신고서에 기재`, description: c.message } : f];
   });
   return (
     <Card padding="lg">
@@ -476,6 +481,7 @@ export function FilingBody({ event }: { event: Event }) {
                 fixing={draft.isPending}
                 onFix={() => runDraft(facts)}
                 draftExists={false}
+                festival={Boolean(event.festival)}
               />
             ) : (
               <Skeleton className="h-64" />
@@ -539,12 +545,46 @@ export function FilingBody({ event }: { event: Event }) {
               fixing={draft.isPending}
               onFix={() => runDraft(facts)}
               draftExists
+              festival={Boolean(event.festival)}
             />
             {current && <SectionDetail section={current} res={shown ?? res} />}
           </div>
+          <AnnexCard res={shown ?? res} />
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * 가상 발행인 · 재무제표 부록(§0.12, D-38) — 서버 annex 표 그대로. 회사 · 숫자는 모두 가상, 인쇄본(PDF)에도 같은 표.
+ */
+function AnnexCard({ res }: { res: FilingResponse }) {
+  const a = res.filing.annex;
+  if (!a) return null;
+  return (
+    <Card className="col-span-12" padding="lg">
+      <CardHeader
+        eyebrow="제2부 · 발행인에 관한 사항"
+        title="가상 발행인(SPC) · 재무 정보"
+        level={2}
+        meta={
+          <span className="inline-flex items-center gap-2">
+            <FlagBadge kind="virtual" label="가상 발행인 · 가상 재무" />
+            기준일 {a.asOf.replaceAll("-", ".")}
+          </span>
+        }
+      />
+      <p className="m-0 mb-4 text-sm font-semibold text-fg">{a.notice}</p>
+      <div className="flex flex-col gap-6">
+        {a.tables.map((t) => (
+          <AnnexStatement key={t.key} table={t} />
+        ))}
+      </div>
+      <p className="m-0 mt-4 text-xs text-fg-body">
+        표의 금액 단위는 백만 원입니다(서버 원 단위 값을 줄여 적음).
+      </p>
+    </Card>
   );
 }
 

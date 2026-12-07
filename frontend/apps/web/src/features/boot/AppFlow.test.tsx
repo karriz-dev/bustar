@@ -205,12 +205,12 @@ describe("로그인 관문 · next", () => {
 });
 
 describe("공유 링크는 로그인 없이", () => {
-  it("/events/WAVE-27?s=… 은 스플래시 뒤 바로 종목 페이지(로그인으로 보내지 않음)", async () => {
+  it("/events/BRF-27?s=… 은 스플래시 뒤 바로 종목 페이지(로그인으로 보내지 않음)", async () => {
     stubApi(baseApi); // 공개 종목 주소가 없으면 목업으로 그린다(EventPage 시험과 같다)
-    const { where } = renderApp("/events/WAVE-27?s=s_7Hq2KxPa4m");
+    const { where } = renderApp("/events/BRF-27?s=s_7Hq2KxPa4m");
     await booted();
-    expect(await screen.findAllByText(/광안리 썸머 웨이브 페스티벌 2027/)).not.toHaveLength(0);
-    expect(where()).toBe("/events/WAVE-27?s=s_7Hq2KxPa4m");
+    expect(await screen.findAllByText(/부산국제록페스티벌 2027/)).not.toHaveLength(0);
+    expect(where()).toBe("/events/BRF-27?s=s_7Hq2KxPa4m");
   });
 
   it("남은 세션이 끝났어도(401) 공유 링크는 그대로 연다", async () => {
@@ -220,18 +220,18 @@ describe("공유 링크는 로그인 없이", () => {
       "/auth/me": () =>
         json({ error: { code: "SESSION_EXPIRED", message: "만료", requestId: "r" } }, 401),
     });
-    const { where } = renderApp("/events/WAVE-27?s=s_7Hq2KxPa4m");
+    const { where } = renderApp("/events/BRF-27?s=s_7Hq2KxPa4m");
     await booted();
-    expect(await screen.findAllByText(/광안리 썸머 웨이브 페스티벌 2027/)).not.toHaveLength(0);
-    expect(where()).toBe("/events/WAVE-27?s=s_7Hq2KxPa4m");
+    expect(await screen.findAllByText(/부산국제록페스티벌 2027/)).not.toHaveLength(0);
+    expect(where()).toBe("/events/BRF-27?s=s_7Hq2KxPa4m");
   });
 
   it("종목에서 온 예매(/booking?event=)는 공개, 예매 탭(/booking)은 로그인으로", async () => {
     stubApi(baseApi);
-    const first = renderApp("/booking?event=WAVE-27");
+    const first = renderApp("/booking?event=BRF-27");
     await booted();
     expect(await screen.findByText("가상 예매처입니다")).toBeTruthy();
-    expect(first.where()).toBe("/booking?event=WAVE-27");
+    expect(first.where()).toBe("/booking?event=BRF-27");
     cleanup();
     resetBoot();
     const second = renderApp("/booking");

@@ -5,7 +5,7 @@ import type { DemoPreset, DemoResetResponse, EventList } from "../types";
 import { eventKeys } from "./events";
 
 /**
- * POST /admin/demo/reset — 운영자만, 데모 모드에서만(docs/api.md §7). preset: default(S1 부터) · scored(녹화용 72점) · approved(청약 열기부터) · subscription(청약 중).
+ * POST /admin/demo/reset — 운영자만, 데모 모드에서만(docs/api.md §7). preset: default(S1 부터) · scored(녹화용 채점 상태) · approved(청약 열기부터) · subscription(청약 중).
  * 성공하면: 고른 종목을 풀고 → 목록을 먼저 다시 읽고 → 리셋으로 지워진 종목의 조회는 버리고(지워진 id 로 다시 불러
  * 404 를 내지 않게) → 나머지를 모두 다시 읽는다.
  */

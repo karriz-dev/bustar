@@ -1,4 +1,4 @@
-import { TxSignature, type TxSignatureProps } from "@bustar/ui";
+import { describeChainRejection, TxSignature, type TxSignatureProps } from "@bustar/ui";
 import type { ReactNode } from "react";
 import type { ChainError, ChainResult } from "../../api/types";
 import { formatDateTime } from "../../lib/datetime";
@@ -18,7 +18,20 @@ function frozenSide(e: ChainError): "sender" | "recipient" | undefined {
 export function toRejection(e: ChainError): NonNullable<TxSignatureProps["rejection"]> {
   const side = frozenSide(e);
   const log = e.hookLog || e.reason || undefined;
-  return { layer: e.layer, code: e.code, ...(side ? { side } : {}), ...(log ? { log } : {}) };
+  // 프로그램 오류 번호(서버 error.customCode — Hook 6001 · Token-2022 17)를 제목에 함께. 없으면 덧붙이지 않는다
+  const program =
+    e.layer === "hook" ? "Transfer Hook" : e.layer === "token-2022" ? "Token-2022" : null;
+  const title =
+    program && typeof e.customCode === "number"
+      ? `${describeChainRejection(e.layer, e.code, side).title} · ${program} 오류 ${e.customCode}`
+      : undefined;
+  return {
+    layer: e.layer,
+    code: e.code,
+    ...(side ? { side } : {}),
+    ...(log ? { log } : {}),
+    ...(title ? { title } : {}),
+  };
 }
 
 export function ChainResultCard({

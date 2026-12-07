@@ -193,7 +193,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 try {
   // ── 1. 투자자 앱 — 로그아웃 상태, 모바일(iPhone 13 · Pixel 7)
   const WEB_PATHS = [
-    ["/events/WAVE-27", "/events/WAVE-27"],   // 공개(공유 유입)
+    ["/events/BRF-27", "/events/BRF-27"],   // 공개(공유 유입)
     ["/", "/login"],
     ["/wallet", "/login?next=%2Fwallet"],
     ["/portfolio", "/login?next=%2Fportfolio"],
@@ -306,8 +306,14 @@ try {
       const ict = r.headers()["content-type"] ?? "";
       check(`web ${src} 200 · image/*`, r.status() === 200 && ict.startsWith("image/"), `${r.status()} ${ict}`);
     }
+    // 행사 이미지(덱 v7 · D-37) — 웹은 public/media, 콘솔은 vite 공용 경로(sharedMedia)로 같은 파일을 dist 에 싣는다
+    for (const [app, base] of [["web", WEB], ["admin", ADM]]) {
+      const r = await page.request.get(base + "/media/events/brf-27/hero.jpg");
+      const ict = r.headers()["content-type"] ?? "";
+      check(`${app} /media/events/brf-27/hero.jpg 200 · image/*`, r.status() === 200 && ict.startsWith("image/"), `${r.status()} ${ict}`);
+    }
     // Chrome 이 manifest 를 실제로 읽는가(CDP Page.getAppManifest)
-    await openApp(page, () => page.goto(WEB + "/events/WAVE-27", { waitUntil: "domcontentloaded" }));
+    await openApp(page, () => page.goto(WEB + "/events/BRF-27", { waitUntil: "domcontentloaded" }));
     try {
       const cdp = await ctx.newCDPSession(page);
       const am = await cdp.send("Page.getAppManifest");
@@ -383,13 +389,13 @@ try {
     // 증권신고서 인쇄 화면(D-34) — 콘솔 셸 밖(사이드바 · 스트림 없음), 로그인 필요. 종목 id 는 공개 조회(GET)로.
     // 판이 아직 없는 종목이면 GET /events/{id}/filing 404(FILING_NOT_FOUND) + "아직 신고서 판이 없습니다"가 정상 — 예상한 응답으로 적는다.
     {
-      const ev = await page.request.get(ADM + "/api/v1/public/events/WAVE-27").then((x) => x.json()).catch(() => null);
+      const ev = await page.request.get(ADM + "/api/v1/public/events/BRF-27").then((x) => x.json()).catch(() => null);
       const id = ev?.id;
-      check("admin 신고서 인쇄 — 종목 id(GET /public/events/WAVE-27)", Boolean(id), JSON.stringify(ev)?.slice(0, 80));
+      check("admin 신고서 인쇄 — 종목 id(GET /public/events/BRF-27)", Boolean(id), JSON.stringify(ev)?.slice(0, 80));
       if (id) {
         w.expect.push({ api: /^GET \/api\/v1\/events\/[^/]+\/filing 404$/, at: /^\/api\/v1\/events\/[^/]+\/filing$/, status: 404, why: "신고서 판 없음" });
         const path = `/issue/filing/print?event=${id}`;
-        const DONE = /아직 신고서 판이 없습니다|WAVE-27 · v\d+|불러오지 못했/;
+        const DONE = /아직 신고서 판이 없습니다|BRF-27 · v\d+|불러오지 못했/;
         const states = [];
         let err = "";
         let r1 = null, r2 = null;
@@ -399,7 +405,7 @@ try {
           const t = (await page.locator("body").innerText()).replace(/\s+/g, " ");
           states.push({
             at: new URL(page.url()).pathname + new URL(page.url()).search,
-            state: /WAVE-27 · v\d+/.test(t) ? "문서" : /아직 신고서 판이 없습니다/.test(t) ? "판 없음" : /불러오지 못했/.test(t) ? "오류" : "?",
+            state: /BRF-27 · v\d+/.test(t) ? "문서" : /아직 신고서 판이 없습니다/.test(t) ? "판 없음" : /불러오지 못했/.test(t) ? "오류" : "?",
             login: /백오피스 로그인/.test(t),
             shell: await nav.count(),
             spinner: /신고서를 불러오는 중/.test(t),

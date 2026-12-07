@@ -20,7 +20,25 @@ import { LoadError, thresholdText } from "../score/view";
 
 const INVESTOR_APP = "https://bustar.carl-lee.dev";
 
-function Tiles({ m }: { m: MetricsDisclosed }) {
+/** 덱 v7 축제 종목(D-38): 후순위 = 금융사 후순위 출자, 수익률 = 관객 선순위 */
+function labelsOf(festival: boolean) {
+  return festival
+    ? {
+        sub: "금융사 후순위 출자",
+        subNote: "손실을 먼저 흡수 · 보증 아님",
+        lossNote: "금융사 후순위 소진 뒤 관객 원금 손실",
+        ret: "관객 선순위 수익률",
+      }
+    : {
+        sub: "발행인 후순위 자기투자",
+        subNote: "손실을 먼저 흡수",
+        lossNote: "후순위 소진 뒤 원금 손실",
+        ret: "투자자 수익률",
+      };
+}
+
+function Tiles({ m, festival }: { m: MetricsDisclosed; festival: boolean }) {
+  const l = labelsOf(festival);
   const be = splitUnit(thresholdText(m.breakEven));
   const ls = splitUnit(thresholdText(m.lossStart));
   const sub = splitUnit(formatWon(m.subordinatedAmount));
@@ -39,16 +57,11 @@ function Tiles({ m }: { m: MetricsDisclosed }) {
         label="원금 손실 시작 판매율"
         value={ls.value}
         unit={`${ls.unit} 미만`}
-        sub="후순위 소진 뒤 원금 손실"
+        sub={l.lossNote}
       />
+      <StatTile label={l.sub} value={sub.value} unit={sub.unit} sub={l.subNote} />
       <StatTile
-        label="발행인 후순위 자기투자"
-        value={sub.value}
-        unit={sub.unit}
-        sub="손실을 먼저 흡수"
-      />
-      <StatTile
-        label={`투자자 수익률(판매율 ${formatPercent(m.baseSellThrough.pct)} 가정)`}
+        label={`${l.ret}(판매율 ${formatPercent(m.baseSellThrough.pct)} 가정)`}
         value={ret.value}
         unit={ret.unit}
         sub="가정일 뿐 보장하지 않습니다"
@@ -60,13 +73,14 @@ function Tiles({ m }: { m: MetricsDisclosed }) {
 export function DisclosedMetrics({ event }: { event: Event }) {
   const pub = usePublicEvent(event.code);
   const m = pub.data?.metrics;
+  const festival = Boolean(event.festival);
+  const l = labelsOf(festival);
   return (
     <Card padding="lg">
       <CardHeader
         eyebrow="D-24 · 공시"
         title="투자자 앱에 실린 투자 정보"
         level={2}
-        meta={m?.disclosed ? m.notice : "승인 전에는 숫자를 싣지 않습니다"}
         action={
           <ButtonLink
             href={`${INVESTOR_APP}/events/${encodeURIComponent(event.code)}`}
@@ -77,18 +91,22 @@ export function DisclosedMetrics({ event }: { event: Event }) {
           </ButtonLink>
         }
       />
+      {/* 공시 근거 한 줄 — 머리 오른쪽(meta)에 두면 단추와 겹쳐 카드 밖으로 밀린다 */}
+      <p className="m-0 mb-3 text-xs text-fg-muted">
+        {m?.disclosed ? m.notice : "승인 전에는 숫자를 싣지 않습니다"}
+      </p>
       {pub.isPending ? (
         <Skeleton className="h-40" />
       ) : pub.isError ? (
         <LoadError what="공개 종목" error={pub.error} retry={() => pub.refetch()} />
       ) : m?.disclosed ? (
-        <Tiles m={m} />
+        <Tiles m={m} festival={festival} />
       ) : (
         <div className="grid grid-cols-2 gap-3">
           <StatTile tone="risk" label="손익분기 판매율" withheld={m?.notice ?? true} />
           <StatTile tone="risk" label="원금 손실 시작 판매율" withheld={m?.notice ?? true} />
-          <StatTile label="발행인 후순위 자기투자" withheld={m?.notice ?? true} />
-          <StatTile label="투자자 수익률" withheld={m?.notice ?? true} />
+          <StatTile label={l.sub} withheld={m?.notice ?? true} />
+          <StatTile label={l.ret} withheld={m?.notice ?? true} />
         </div>
       )}
     </Card>

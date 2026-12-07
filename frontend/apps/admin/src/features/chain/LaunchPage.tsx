@@ -385,6 +385,7 @@ function HistoryCard({ history }: { history: ReturnType<typeof useChainHistory> 
                       {op.error && (
                         <span className="font-mono text-2xs text-fg-muted">
                           {op.error.layer} · {op.error.code}
+                          {typeof op.error.customCode === "number" && ` · ${op.error.customCode}`}
                         </span>
                       )}
                     </span>

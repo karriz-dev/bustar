@@ -151,6 +151,7 @@ describe("체인 거부 두 겹(error.layer)", () => {
       layer: "hook",
       code: "RECIPIENT_NOT_WHITELISTED",
       log: "Program log: BUSTAR_HOOK_REJECT",
+      title: "허가 목록 거부 · Transfer Hook 오류 6001",
     });
   });
 
@@ -162,7 +163,12 @@ describe("체인 거부 두 겹(error.layer)", () => {
       customCode: 17,
       frozen: { sender: false, recipient: true },
     });
-    expect(r).toEqual({ layer: "token-2022", code: "ACCOUNT_FROZEN", side: "recipient" });
+    expect(r).toEqual({
+      layer: "token-2022",
+      code: "ACCOUNT_FROZEN",
+      side: "recipient",
+      title: "KYC 전 — 계정 잠김 · Token-2022 오류 17",
+    });
   });
 
   it("실패한 전송은 실패로 · 서명과 탐색기 링크는 서버 값 그대로", () => {

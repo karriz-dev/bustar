@@ -18,7 +18,7 @@ import { useCreatePromo, usePromos, useReviewPromos } from "../../api/queries/pr
 import type { Event, Promo } from "../../api/types";
 import { canCallAgent, statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
-import { AgentSourceBadges, agentMeta } from "../agent/AgentSource";
+import { AgentSourceBadges, agentMeta, isSeed } from "../agent/AgentSource";
 import { LoadError } from "../score/view";
 
 /*
@@ -54,7 +54,12 @@ function PromoRow({
     );
   }
   const rules = categoryName[r.ruleCategory] ?? r.ruleCategory;
-  const llm = r.llmCategory ? (categoryName[r.llmCategory] ?? r.llmCategory) : "대체 응답(규칙만)";
+  // 데모 리셋 시드(fallbackReason seed)는 AI 를 부르지 않은 시작 상태 — "대체 응답" 경고로 보이지 않게
+  const llm = r.llmCategory
+    ? (categoryName[r.llmCategory] ?? r.llmCategory)
+    : isSeed(r.agent)
+      ? "없음(데모 시작 상태 · 규칙 분류)"
+      : "대체 응답(규칙만)";
   return (
     <AdReviewItem
       code={promo.code}
@@ -76,7 +81,10 @@ function PromoRow({
       suggestion={r.suggestion || undefined}
       meta={
         approved ? (
-          <span className="text-2xs text-fg-muted">⑤ 승인으로 확정</span>
+          <span className="inline-flex items-center gap-1.5">
+            {isSeed(r.agent) && <AgentSourceBadges agent={r.agent} />}
+            <span className="text-2xs text-fg-muted">⑤ 승인으로 확정</span>
+          </span>
         ) : (
           <AgentSourceBadges agent={r.agent} />
         )
@@ -90,7 +98,8 @@ function PromoRow({
  * 채우기만 하고 보내지는 않는다(사람이 "더하고 분류하기"를 누른다).
  */
 const SAMPLE_PROMO = {
-  text: "광안리 바다 위 불꽃과 함께하는 이틀, 지금 예매하세요",
+  // BRF-27(덱 v7) 행사 홍보 문구 — [bustar-backend] 캐시를 미리 만들어 두지 않았으면 처음 한 번은 LLM 을 부른다
+  text: "삼락 강변 이틀, 글로벌 스테이지에서 만나요 — 지금 예매하세요",
   format: "SNS 문구",
 } as const;
 

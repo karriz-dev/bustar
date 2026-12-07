@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { brf27Festival, mockDisclosure } from "../../api/mock/events";
 import type { PublicEvent } from "../../api/types";
 import { EventPage } from "./EventPage";
 
@@ -67,30 +68,55 @@ afterEach(() => {
 });
 
 describe("종목 페이지 — 공개 주소가 아직 없으면 목업(배지와 함께)", () => {
-  it("로그인 없이 /public/events/{code} 를 부르고, 404 NOT_FOUND 면 목업으로 그린다", async () => {
+  it("로그인 없이 /public/events/{code} 를 부르고, 404 NOT_FOUND 면 목업(BRF-27)으로 그린다", async () => {
     const fetchMock = stubMissingRoute();
-    renderAt("/events/WAVE-27");
-    expect(
-      await screen.findByRole("heading", { name: "광안리 썸머 웨이브 페스티벌 2027" }),
-    ).toBeTruthy();
+    renderAt("/events/BRF-27");
+    expect(await screen.findByRole("heading", { name: "부산국제록페스티벌 2027" })).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("/api/v1/public/events/WAVE-27");
+    expect(url).toBe("/api/v1/public/events/BRF-27");
     expect(new Headers(init.headers).get("Authorization")).toBeNull();
     expect(screen.getByText("목업 응답")).toBeTruthy();
-    // 위험 먼저(목업 값): 손실 시작 37.5% 미만 · 손익분기 65.3%
+    // 위험 먼저(덱 v7 10장 원칙 2): 관객 손실 시작 42.8% 미만 · 손익분기 65.1% · 금융사 후순위 8.3억(보증 아님)
     expect(screen.getAllByText("원금이 보장되지 않습니다").length).toBeGreaterThan(0);
-    expect(screen.getByText("37.5")).toBeTruthy();
-    expect(screen.getByText("65.3")).toBeTruthy();
-    expect(screen.getByText("원금 비보장 · 37.5% 미만이면 원금 손실")).toBeTruthy();
+    expect(screen.getByText("42.8")).toBeTruthy();
+    expect(screen.getByText("65.1")).toBeTruthy();
+    expect(screen.getByText("금융사 후순위 출자")).toBeTruthy();
+    expect(screen.getByText("금융사가 먼저 손실을 흡수합니다. 보증이 아닙니다.")).toBeTruthy();
+    expect(screen.getByText("원금 비보장 · 42.8% 미만이면 원금 손실")).toBeTruthy();
   });
 
-  it("가상 데이터 · 공유 보상 규칙 · 혜택 별도 표시를 지우지 않는다", async () => {
+  it("가상 데이터 · 예시 표시 · 공유 보상 규칙 · 혜택 별도 표시를 지우지 않는다", async () => {
     stubMissingRoute();
-    renderAt("/events/WAVE-27");
-    await screen.findByRole("heading", { name: "광안리 썸머 웨이브 페스티벌 2027" });
-    expect(screen.getByText("가상 데이터 · 모의 연동 · 원금 비보장")).toBeTruthy();
+    renderAt("/events/BRF-27");
+    await screen.findByRole("heading", { name: "부산국제록페스티벌 2027" });
+    expect(
+      screen.getByText("가상 데이터 · 모의 연동 · 원금 비보장 · 예시 · 주최 측과 협의된 상품 아님"),
+    ).toBeTruthy();
+    expect(screen.getAllByText("예시 · 주최 측과 협의된 상품 아님").length).toBeGreaterThan(0);
     expect(screen.getByText(/청약을 권유한 대가는 없습니다/)).toBeTruthy();
-    expect(screen.getByText("투자자 혜택 (증권과 별도)")).toBeTruthy();
+    expect(screen.getByText("투자자 혜택 · 증권과 별도")).toBeTruthy();
+    expect(screen.getByText("증권 밖")).toBeTruthy();
+    // 행사 이미지 아래 출처 문구(AI 생성 예시)
+    expect(screen.getByText("예시 이미지 · AI 생성")).toBeTruthy();
+  });
+
+  it("두 층(Upside 증권 · Baseline 예산)과 수시공시 일정(D-45 · D-30)을 서버 값 그대로 보인다 — 수익률은 싣지 않는다", async () => {
+    stubMissingRoute();
+    const { container } = renderAt("/events/BRF-27");
+    await screen.findByRole("heading", { name: "부산국제록페스티벌 2027" });
+    expect(screen.getByText("투자계약증권")).toBeTruthy();
+    expect(screen.getByText("예산 · 증권 아님")).toBeTruthy();
+    expect(screen.getByText("초과이익 50%가 다음 해 뼈대로 내려옵니다")).toBeTruthy();
+    expect(
+      screen.getAllByText("헤드라이너 2팀 출연 계약 · 공연 취소보험 가입").length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("업그레이드권 판매 시작 · 일 1회 판매율 공시").length,
+    ).toBeGreaterThan(0);
+    expect(screen.getByText("판매 전")).toBeTruthy();
+    const text = container.textContent ?? "";
+    expect(text).not.toContain("18.5");
+    expect(text).not.toContain("WAVE");
   });
 
   it("없는 종목이면 찾지 못했다고 말한다", async () => {
@@ -234,5 +260,103 @@ describe("종목 페이지 — D-25 STAR Score 는 투자자 앱에 보이지 �
     for (const word of ["STAR Score", "조건부", "적극추진", "구조보완", "점수", "72", "78"]) {
       expect(text.includes(word)).toBe(false);
     }
+  });
+});
+
+describe("종목 페이지 — BRF-27 승인 전(D-41 제출 순간 · §0.4 investmentInfo)", () => {
+  const masked: PublicEvent = {
+    id: "e0000000-0000-4000-8000-000000000027",
+    code: "BRF-27",
+    name: "부산국제록페스티벌 2027",
+    scene: "FESTIVAL",
+    venueName: "삼락생태공원",
+    startsOn: "2027-10-01",
+    endsOn: "2027-10-03",
+    liquidationOn: "2027-12-01",
+    summary: "글로벌 스테이지 · 관객 선순위(가상 데이터).",
+    status: { code: "registered", label: "등록" },
+    offering: { unitPrice: 10000, units: 160000, amount: 1600000000 },
+    metrics: { disclosed: false, notice: "증권신고서와 함께 공시" },
+    festival: {
+      ...brf27Festival,
+      phase: { code: "preparing", label: "준비 중" },
+      investmentInfo: { disclosed: false, notice: "증권신고서와 함께 공시" },
+      intro: "낙동강변 삼락생태공원에서 열리는 록페스티벌입니다(가상 소개).",
+      capex: null,
+      recruit: null,
+      tranches: (brf27Festival.tranches ?? []).map((t, i) => ({
+        ...t,
+        share: null,
+        targetReturn: null,
+        amount: i === 1 ? null : t.amount,
+      })),
+      upside: brf27Festival.upside
+        ? {
+            ...brf27Festival.upside,
+            fundedBy: [
+              "관객 선순위 16억 원 (1만 원 × 16만 주)",
+              "금융사 후순위(증권신고서와 함께 공시)",
+            ],
+          }
+        : null,
+      media: {
+        ...brf27Festival.media,
+        past: {
+          label: "지난 축제",
+          src: "/media/events/brf-27/photo-2016-crowd-card.webp",
+          alt: "삼락생태공원 록페스티벌 무대 앞 관객",
+          caption: "2016 부산국제록페스티벌 · 삼락생태공원",
+          credit: "사진: 부산광역시 · Wikimedia Commons · CC BY-SA 4.0 (잘라 씀)",
+          aiGenerated: false,
+        },
+      },
+      // 서버가 승인 전에 바꿔 보내는 줄(관객 원금 · 반분 줄 빼고 "증권신고서와 함께 공시")
+      waterfall: (brf27Festival.waterfall ?? []).map((w) =>
+        w.key === "seniorPrincipal" || w.key === "excessSplit"
+          ? w
+          : { ...w, detail: "증권신고서와 함께 공시" },
+      ),
+      riskCases: [
+        {
+          key: "headlinerCancel",
+          title: "헤드라이너 출연 취소",
+          kind: "fact",
+          source: "주최 측 공식 공지",
+          text: "가상 문장.",
+        },
+        {
+          key: "weather",
+          title: "야외 강변 기상",
+          kind: "general",
+          source: "",
+          text: "가상 문장.",
+        },
+      ],
+    },
+    disclosure: mockDisclosure,
+    createdAt: "2026-12-07T00:00:00Z",
+    updatedAt: "2026-12-07T00:00:00Z",
+  };
+
+  it("서버가 지운 칸(null)을 숫자로 채우지 않고, 지난 축제 실제 사진은 출처와 함께 보조 자리에만", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(masked)),
+    );
+    const { container } = renderAt("/events/BRF-27");
+    await screen.findByRole("heading", { name: "부산국제록페스티벌 2027" });
+    const text = container.textContent ?? "";
+    expect(text).toContain("금융사 후순위(증권신고서와 함께 공시)");
+    expect(text).toContain("준비 중");
+    expect(text).not.toContain("8.32억");
+    expect(text).not.toContain("24.3");
+    expect(text).not.toContain("조달 구조");
+    expect(screen.getByText("2016 부산국제록페스티벌 · 삼락생태공원")).toBeTruthy();
+    expect(
+      screen.getByText("사진: 부산광역시 · Wikimedia Commons · CC BY-SA 4.0 (잘라 씀)"),
+    ).toBeTruthy();
+    expect(screen.getByText("실제 있었던 일")).toBeTruthy();
+    expect(screen.getByText("일반 위험(실제 사례 아님)")).toBeTruthy();
+    expect(screen.getByText("증권신고서 승인 뒤 청약할 수 있습니다")).toBeTruthy();
   });
 });

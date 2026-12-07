@@ -36,7 +36,7 @@ import { SwitchAccountButton } from "../shell/SwitchAccount";
 
 /*
  * 매출 연동 · 판매율 공시(S8) — docs/api.md §5.6. 예매처 · PG 연동은 모의: 운영자가 "가상 판매 배치"를 돌리면
- * 백엔드가 정해진 일정대로 매출 원장에 줄을 넣고, 판매율 · 구간 · 기준선(65.3% · 37.5%)을 원장 · 승인된 채점 기록에서 준다.
+ * 백엔드가 정해진 일정대로 매출 원장에 줄을 넣고, 판매율 · 구간 · 기준선(BRF-27: 손익분기 65.1% · 관객 손실 시작 42.8%)을 원장 · 승인된 채점 기록에서 준다.
  * 화면은 받은 값만 그린다(점을 만들거나 보간하지 않는다).
  */
 
@@ -137,7 +137,7 @@ function SalesBody({ event }: { event: Event }) {
       <div className="grid grid-cols-12 gap-5">
         <Card padding="lg" className="col-span-8">
           <SellThroughChart
-            title="티켓 판매율 — 백오피스 공시"
+            title={`${s.product?.label ?? "티켓"} 판매율 — 백오피스 공시`}
             points={s.history.map((h) => ({
               label: h.label,
               shortLabel: shortLabel(h.label),
@@ -145,7 +145,9 @@ function SalesBody({ event }: { event: Event }) {
             }))}
             markers={salesMarkers(s)}
             current={formatPercent(s.sellThrough.pct)}
-            status={<ZoneBadge zone={s.zone} />}
+            status={
+              <ZoneBadge zone={s.zone} {...(s.festival ? { structure: "tranche" as const } : {})} />
+            }
             meta={
               <>
                 <FlagBadge kind="virtual" label="가상 예매 데이터" />
@@ -184,7 +186,9 @@ function SalesBody({ event }: { event: Event }) {
               : { value: "—" })}
             sub={
               s.lossStart.exists
-                ? "승인된 신고서의 값 · 후순위 소진 뒤 원금 손실"
+                ? s.festival
+                  ? "승인된 신고서의 값 · 금융사 후순위 소진 뒤 관객 원금 손실"
+                  : "승인된 신고서의 값 · 후순위 소진 뒤 원금 손실"
                 : s.lossStart.note
             }
           />
@@ -192,7 +196,11 @@ function SalesBody({ event }: { event: Event }) {
             label="매출 합계(원장)"
             value={splitUnit(formatWon(s.revenue.total, { style: "exact" })).value}
             unit={splitUnit(formatWon(s.revenue.total, { style: "exact" })).unit}
-            sub={`티켓 ${formatWon(s.revenue.ticket)} · 협찬 ${formatWon(s.revenue.sponsor)} · F&B · MD ${formatWon(s.revenue.fnbMd)}`}
+            sub={
+              s.festival
+                ? `업그레이드권 ${formatWon(s.revenue.ticket)} · 확장 존 F&B · MD ${formatWon(s.revenue.fnbMd)} · 회수재원 ${formatWon(s.festival.recoveryPool)}`
+                : `티켓 ${formatWon(s.revenue.ticket)} · 협찬 ${formatWon(s.revenue.sponsor)} · F&B · MD ${formatWon(s.revenue.fnbMd)}`
+            }
           />
         </div>
       </div>

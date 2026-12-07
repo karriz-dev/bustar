@@ -22,16 +22,41 @@ function kstDate(iso: string): string {
  */
 export function SettlementReport({ s }: { s: PublicSettlement }) {
   const exact = (n: number, signed = false) => formatWon(n, { style: "exact", signed });
-  const rows: [string, string][] = [
-    ["매출 합계", exact(s.revenue.total)],
-    ["사업비", exact(s.projectCost)],
-    ["영업이익", exact(s.operatingProfit, true)],
-    ["투자자 원금", exact(s.investor.principal)],
-    ["이익 중 투자자 몫", exact(s.investor.profit, true)],
-    ["투자자 배분 합계", exact(s.investor.payout)],
-    ["1주당 배분액", exact(s.investor.perUnitPayout)],
-    ["정산 수익률", formatPercent(s.investor.return.pct, { signed: true })],
-  ];
+  const w = s.waterfall;
+  // 덱 v7 축제 종목(§0.9): 워터폴 결과 — 관객 선순위 · 금융사 후순위 · 부산시 환원(서버 값 그대로)
+  const rows: [string, string][] = w
+    ? [
+        ...(w.recoveryPool !== undefined
+          ? [["회수재원", exact(w.recoveryPool)] as [string, string]]
+          : []),
+        ["사업비", exact(s.projectCost)],
+        ["사업 손익", exact(w.businessProfit ?? s.operatingProfit, true)],
+        ["관객 선순위 원금", exact(s.investor.principal)],
+        ["관객 선순위 지급 합계", exact(s.investor.payout)],
+        ["1주당 지급액", exact(s.investor.perUnitPayout)],
+        ["관객 수익률", formatPercent(s.investor.return.pct, { signed: true })],
+        ...(w.junior?.return
+          ? [
+              [
+                `${w.junior.label ?? "금융사 후순위"} 수익률`,
+                formatPercent(w.junior.return.pct, { signed: true }),
+              ] as [string, string],
+            ]
+          : []),
+        ...(w.city
+          ? [["부산시 환원(로열티 + 기금)", exact(w.city.total)] as [string, string]]
+          : []),
+      ]
+    : [
+        ["매출 합계", exact(s.revenue.total)],
+        ["사업비", exact(s.projectCost)],
+        ["영업이익", exact(s.operatingProfit, true)],
+        ["투자자 원금", exact(s.investor.principal)],
+        ["이익 중 투자자 몫", exact(s.investor.profit, true)],
+        ["투자자 배분 합계", exact(s.investor.payout)],
+        ["1주당 배분액", exact(s.investor.perUnitPayout)],
+        ["정산 수익률", formatPercent(s.investor.return.pct, { signed: true })],
+      ];
   return (
     <section aria-labelledby="settlement-title" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
@@ -39,7 +64,7 @@ export function SettlementReport({ s }: { s: PublicSettlement }) {
           정산 보고
         </h3>
         <span className="text-xs tabular-nums text-fg-muted">{kstDate(s.createdAt)}</span>
-        <ZoneBadge zone={s.zone} />
+        <ZoneBadge zone={s.zone} {...(w ? { structure: "tranche" as const } : {})} />
       </div>
       <div>
         <FlagBadge kind="virtual" label={s.notice} />
@@ -52,6 +77,13 @@ export function SettlementReport({ s }: { s: PublicSettlement }) {
           </Fragment>
         ))}
       </dl>
+      {w && (
+        <p className="m-0 text-xs text-fg-body">
+          수익률은 축제 1회차 정산 기준 · 연환산 아님.{" "}
+          {w.junior?.channel?.label ? `금융사 후순위는 ${w.junior.channel.label}. ` : ""}
+          {w.city?.note ?? ""}
+        </p>
+      )}
     </section>
   );
 }

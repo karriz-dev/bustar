@@ -12,6 +12,12 @@ export {
   WithheldMarkersNote,
 } from "./components/_shared/markers";
 export {
+  SeriesDot,
+  type SeriesDotProps,
+  type SeriesKey,
+  seriesBg,
+} from "./components/_shared/series";
+export {
   type AdClass,
   AdReviewItem,
   type AdReviewItemProps,
@@ -48,16 +54,19 @@ export {
   type BadgeTone,
   DdayBadge,
   type DdayBadgeProps,
+  EXAMPLE_EVENT_TEXT,
   FlagBadge,
   type FlagBadgeProps,
   type FlagKind,
   type RecruitPhase,
+  recruitPhaseFromCode,
   type Scene,
   SceneBadge,
   type SceneBadgeProps,
   type SellThroughZone,
   sceneLabel,
   sellThroughZone,
+  trancheZone,
   ZoneBadge,
   type ZoneBadgeProps,
 } from "./components/Badge/Badge";
@@ -119,7 +128,11 @@ export {
   type EventCardFact,
   type EventCardProps,
 } from "./components/EventCard/EventCard";
-export { EventCover, type EventCoverProps } from "./components/EventCover/EventCover";
+export {
+  EventCover,
+  type EventCoverImage,
+  type EventCoverProps,
+} from "./components/EventCover/EventCover";
 export {
   EmptyState,
   type EmptyStateProps,
@@ -132,6 +145,14 @@ export {
   type ToastViewportProps,
 } from "./components/Feedback/Feedback";
 export {
+  FestivalReturnCard,
+  type FestivalReturnCardProps,
+  type FestivalReturnPart,
+  NEXT_ROUND_NOTE_TEXT,
+  NextRoundRight,
+  type NextRoundRightProps,
+} from "./components/FestivalReturn/FestivalReturn";
+export {
   Field,
   type FieldProps,
   Input,
@@ -141,6 +162,15 @@ export {
   Textarea,
   type TextareaProps,
 } from "./components/Field/Field";
+export {
+  FINANCIAL_VIRTUAL_TEXT,
+  type FinancialColumn,
+  type FinancialItem,
+  type FinancialRow,
+  type FinancialRowKind,
+  FinancialStatement,
+  type FinancialStatementProps,
+} from "./components/FinancialStatement/FinancialStatement";
 export { IconButton, type IconButtonProps } from "./components/IconButton/IconButton";
 export {
   IndicatorBar,
@@ -148,6 +178,11 @@ export {
   IndicatorGroup,
   type IndicatorGroupProps,
 } from "./components/IndicatorBar/IndicatorBar";
+export {
+  IssueGateCard,
+  type IssueGateCardProps,
+  type IssueGateVerdict,
+} from "./components/IssueGate/IssueGateCard";
 export {
   KycBadge,
   type KycBadgeProps,
@@ -205,6 +240,11 @@ export {
 export { ProgressBar, type ProgressBarProps } from "./components/ProgressBar/ProgressBar";
 export { ReconcileSummary, type ReconcileSummaryProps } from "./components/Reconcile/Reconcile";
 export {
+  SellThroughRiskBar,
+  type SellThroughRiskBarProps,
+  TRANCHE_ZONE_LABELS,
+} from "./components/RiskBar/SellThroughRiskBar";
+export {
   type RiskDisclosureState,
   RiskSummary,
   type RiskSummaryDisclosedProps,
@@ -217,6 +257,13 @@ export {
   type SellThroughChartProps,
   type SellThroughPoint,
 } from "./components/SellThroughChart/SellThroughChart";
+export {
+  SENSITIVITY_UNIT_TEXT,
+  type SensitivityRow,
+  SensitivityTable,
+  type SensitivityTableProps,
+  type SensitivityTag,
+} from "./components/Sensitivity/SensitivityTable";
 export {
   type SettlementBurn,
   type SettlementPayout,
@@ -256,6 +303,33 @@ export {
   type StepState,
   stepState,
 } from "./components/StepList/StepList";
+export {
+  BASELINE_NOTE_TEXT,
+  BASELINE_UPSIDE_CYCLE_TEXT,
+  BaselineUpside,
+  type BaselineUpsideProps,
+  type FundingTone,
+  type LayerFunding,
+  type LayerSpec,
+} from "./components/Structure/BaselineUpside";
+export {
+  TRANCHE_LOSS_TEXT,
+  TrancheBar,
+  type TrancheBarProps,
+  TrancheCard,
+  type TrancheCardProps,
+  type TrancheKey,
+  type TrancheSlice,
+  trancheName,
+} from "./components/Structure/Tranche";
+export {
+  WaterfallBar,
+  type WaterfallBarProps,
+  type WaterfallExtra,
+  type WaterfallKey,
+  type WaterfallSegment,
+  waterfallPart,
+} from "./components/Structure/Waterfall";
 export {
   allocationMethodLabel,
   checkSubscriptionUnits,
@@ -337,10 +411,13 @@ export {
 } from "./components/Wallet/Wallet";
 export { cx } from "./utils/cx";
 export {
+  type EokOptions,
   formatCount,
   formatDday,
+  formatEok,
   formatPercent,
   formatShares,
+  formatSignedPercent,
   formatVkrw,
   formatWon,
   type PercentOptions,

@@ -20,7 +20,7 @@ const marginBox = `
     font-size: var(--bx-fs-2xs);
     color: var(--bx-fg-muted);`;
 
-/** 쪽 머리 글(예: "WAVE-27 · 증권신고서 v3 · STAR Agent 초안")을 받아 인쇄 규칙 전체를 만든다 */
+/** 쪽 머리 글(예: "BRF-27 · 증권신고서 v3 · STAR Agent 초안")을 받아 인쇄 규칙 전체를 만든다 */
 export function printCss(header: string): string {
   return `
 @page {
@@ -35,6 +35,7 @@ export function printCss(header: string): string {
 .fp-doc thead { display: table-header-group; }
 .fp-doc tr, .fp-doc p, .fp-doc li, .fp-keep { break-inside: avoid; }
 .fp-doc h1, .fp-doc h2, .fp-doc h3 { break-after: avoid; }
+.fp-lead { break-after: avoid; }
 .fp-doc a { color: inherit; text-decoration: none; }
 .fp-cover { break-after: page; }
 @media screen {
@@ -49,6 +50,12 @@ export function printCss(header: string): string {
 @media print {
   html, body { background: var(--bx-surface); }
   .fp-sheet { width: auto; min-height: 0; padding: 0; margin: 0; border: 0; }
+  /*
+   * A4 본문 폭(178mm)에 부록 표(열 6~7개)가 들어가게 인쇄에서만 80% 로 그린다.
+   * 전에는 표가 넘쳐 Chrome 이 문서 전체를 저절로 줄였고(9쪽) 그래도 표 오른쪽이 잘렸다.
+   * 글자 열 줄바꿈(AnnexStatement) + 이 비율로 잘림 없이 같은 밀도를 고정한다.
+   */
+  .fp-doc { zoom: 0.8; }
 }
 `;
 }

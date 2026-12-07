@@ -43,6 +43,7 @@ export function ComponentsDisplay() {
         code={`<Badge tone="success" icon={<CheckCircle2 />}>승인</Badge>
 <SceneBadge scene="festival" place="광안리" />
 <DdayBadge phase="open" daysLeft={12} />
+<DdayBadge phase={recruitPhaseFromCode(festival.phase.code)} />  // preparing → "준비 중"
 <FlagBadge kind="virtual" />  <FlagBadge kind="mock" />  <FlagBadge kind="ai-draft" />
 <FlagBadge kind="cached" />   <FlagBadge kind="fallback" />  <FlagBadge kind="pre-executed" />
 
@@ -79,6 +80,11 @@ export function ComponentsDisplay() {
               <DdayBadge phase="open" daysLeft={0} />
               <DdayBadge phase="upcoming" />
               <DdayBadge phase="closed" />
+              <DdayBadge phase="preparing" />
+              <DdayBadge phase="subscription-soon" />
+              <DdayBadge phase="operating" />
+              <DdayBadge phase="settled" />
+              <DdayBadge phase="ended" />
             </Row>
           </div>
           <div>

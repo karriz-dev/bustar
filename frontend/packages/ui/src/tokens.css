@@ -51,6 +51,14 @@
   /* 손익: 내 투자(계좌 · 보유 손익 숫자)에만 — 국내 관습 빨강 = 이익 · 파랑 = 손실, 부호와 함께(D-35) */
   --bx-gain: #ff5a4e;
   --bx-loss: #6f96ff;
+
+  /* 트랜치 · 수혜자(덱 v7 11장): 구조 그림 · 트랜치 막대 · 워터폴의 조각 · 범례 점에만 — 이름 · 금액 글자와 함께 */
+  --bx-fan: #fc2088;
+  --bx-fan-gain: #ff8cc3;
+  --bx-fin: #a774ff;
+  --bx-fin-gain: #cdb2ff;
+  --bx-city: #3ddc84;
+  --bx-ops: #6e6e7a;
 }
 
 /* 색 — 라이트(예비). <html data-theme="light"> 로 바꾼다 */
@@ -95,6 +103,13 @@
 
   --bx-gain: #c41f2a;
   --bx-loss: #2453cf;
+
+  --bx-fan: #c2116a;
+  --bx-fan-gain: #d9488f;
+  --bx-fin: #6f35d6;
+  --bx-fin-gain: #9466ea;
+  --bx-city: #0b6e3d;
+  --bx-ops: #7a7a85;
 }
 
 /* 테마와 무관한 값 */

@@ -15,6 +15,7 @@ import {
   formatWon,
   IconButton,
   ProgressBar,
+  type RecruitPhase,
   RiskSummary,
   SceneBadge,
   Skeleton,
@@ -30,6 +31,7 @@ import { splitUnit } from "../../lib/format";
 import { isShareCode, useAttribution } from "../../stores/attribution";
 import { hasLiveSession, loginHref, useSession } from "../../stores/session";
 import { NoticeFooter } from "../shell/NoticeFooter";
+import { FestivalBody } from "./FestivalBody";
 import { HoldingBlock, ShareBlock, SubscribeFlow, useShareEvent } from "./InvestorBlocks";
 import type { EventView } from "./model";
 import { SettlementReport } from "./SettlementReport";
@@ -121,6 +123,7 @@ function EventBody({ e, onShare }: { e: EventView; onShare: () => void }) {
           topRight={
             <DdayBadge
               phase={e.phase}
+              {...(e.phaseLabel ? { label: e.phaseLabel } : {})}
               {...(e.daysLeft !== undefined ? { daysLeft: e.daysLeft } : {})}
             />
           }
@@ -309,6 +312,9 @@ function EventSkeleton() {
 }
 
 /** 하단 고정 행동 줄 — 단추 바로 위에 원금 비보장 한 줄(design.md §11) */
+/** 모집이 끝난 단계(발행 뒤 운영 · 정산 · 종료) — 서버 단계 이름(festival.phase) 또는 상태 대응 */
+const ENDED: RecruitPhase[] = ["closed", "operating", "settled", "ended"];
+
 function ActionBar({
   e,
   failed,
@@ -328,11 +334,11 @@ function ActionBar({
   const open = e?.phase === "open" && disclosed;
   const blockedReason = failed
     ? "종목 정보를 불러오지 못해 지금은 청약할 수 없습니다"
-    : e?.phase === "closed"
+    : e && ENDED.includes(e.phase)
       ? "모집이 끝났습니다"
       : e && !disclosed
         ? "증권신고서 승인 뒤 청약할 수 있습니다"
-        : e?.phase === "upcoming"
+        : e && e.phase !== "open"
           ? "모집이 아직 열리지 않았습니다"
           : undefined;
   return (
@@ -370,7 +376,9 @@ function ActionBar({
             disabled={!open}
             {...(blockedReason ? { "aria-describedby": "subscribe-reason" } : {})}
           >
-            청약하기
+            {e?.festival && e.risk.disclosed
+              ? `청약하기 · ${formatWon(e.unitPrice)}부터`
+              : "청약하기"}
           </Button>
         )}
       </div>
@@ -443,7 +451,12 @@ export function EventPage() {
             </Alert>
           </div>
         ) : (
-          e && <EventBody e={e} onShare={share} />
+          e &&
+          (e.festival ? (
+            <FestivalBody e={e} onShare={share} />
+          ) : (
+            <EventBody e={e} onShare={share} />
+          ))
         )}
         <NoticeFooter />
       </main>

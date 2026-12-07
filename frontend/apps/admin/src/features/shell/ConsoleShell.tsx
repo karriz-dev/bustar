@@ -25,7 +25,13 @@ import { OpsStream } from "../realtime/OpsStream";
 import { useCurrentEvent } from "./currentEvent";
 import { menu, menuItemFor, menuStatus } from "./menu";
 
-export const NOTICE_ITEMS = ["가상 데이터", "모의 연동", "원금 비보장"];
+/** S0(requirements) · D-36 · D-46 — 행사명은 예시 · 주최 측과 협의된 상품 아님 */
+export const NOTICE_ITEMS = [
+  "가상 데이터",
+  "모의 연동",
+  "원금 비보장",
+  "예시 · 주최 측과 협의된 상품 아님",
+];
 
 /** 로그인 전(또는 만료)이면 로그인으로 보내고, 돌아올 주소를 붙인다 */
 export function RequireSession({ children }: { children: ReactNode }) {
@@ -95,27 +101,28 @@ const presets: { id: DemoPreset; label: string; description: string; to: string 
     id: "default",
     label: "처음부터(S1 행사 등록)",
     description:
-      "WAVE-27 등록 · YEONGDO-27 채점 70점. 심사위원 · 처음 보는 사람은 이것으로 시작합니다.",
+      "BRF-27 등록(채점 기록 없음) · BIFF-27 등록(오픈 예정). 심사위원 · 처음 보는 사람은 이것으로 시작합니다.",
     to: "/issue/register",
   },
   {
     id: "scored",
-    label: "채점 72점 상태(녹화용)",
-    description: "WAVE-27 을 72점 채점 상태로 둡니다(S2 보강 비교부터).",
+    label: "채점 상태(녹화용)",
+    description:
+      "BRF-27 을 기본 프리셋으로 채점한 상태로 둡니다(발행 게이트: 기본 발행 적합 / 보수 발행하지 않음 → 구조 설계부터).",
     to: "/issue/score",
   },
   {
     id: "approved",
     label: "승인 상태(S7 STAR Launch 부터)",
     description:
-      "WAVE-27 을 72 → 78 구조 설계 · 승인 상태로 둡니다. 청약 열기 또는 청약 없이 바로 발행(이전 흐름) — 발행은 새 mint 입니다.",
+      "BRF-27 을 채점 → 구조 설계(기본) → 승인 상태로 둡니다. 청약 열기 또는 청약 없이 바로 발행(이전 흐름) — 발행은 새 mint 입니다.",
     to: "/issue/launch",
   },
   {
     id: "subscription",
     label: "청약 중(새 투자자 청약 · 배정부터)",
     description:
-      "승인 + 청약 열림 + 시드 청약(데모 투자자 A 52주). 새 투자자 청약 → 배정 요청 · 승인 → 발행 → 배정분 전송을 바로 합니다.",
+      "BRF-27 승인 + 청약 열림 + 시드 청약(데모 투자자 A 65주 → 배정 50주). 새 투자자 청약 → 배정 요청 · 승인 → 발행 → 배정분 전송을 바로 합니다.",
     to: "/operate/subscription",
   },
 ];

@@ -65,7 +65,7 @@ function PublicSalesCard({ pub }: { pub: PublicEvent }) {
         </p>
       ) : (
         <SellThroughChart
-          title="티켓 판매율"
+          title={`${sales.product?.label ?? "티켓"} 판매율`}
           points={sales.history.map((h) => ({
             label: h.label,
             shortLabel: shortLabel(h.label),
@@ -77,8 +77,10 @@ function PublicSalesCard({ pub }: { pub: PublicEvent }) {
           meta={<FlagBadge kind="virtual" label={sales.notice || "가상 예매 데이터 · 모의 연동"} />}
           footnote={
             <>
-              {formatCount(sales.ticketsSold, "장")} / {formatCount(sales.ticketCapacity, "장")} ·
-              협찬 확정 {formatWon(sales.sponsor.confirmed)}
+              {formatCount(sales.ticketsSold, "장")} / {formatCount(sales.ticketCapacity, "장")}
+              {sales.product?.code === "upgrade_pass"
+                ? ""
+                : ` · 협찬 확정 ${formatWon(sales.sponsor.confirmed)}`}
               {sales.asOf && ` · 기준 ${formatDateTime(sales.asOf)}`}
             </>
           }

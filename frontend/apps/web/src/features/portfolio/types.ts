@@ -1,4 +1,4 @@
-import type { Disclosure } from "../../api/types";
+import type { Disclosure, FestivalNextRound } from "../../api/types";
 
 /*
  * GET /api/v1/me/portfolio — 내 계좌(D-35). 정본: docs/api.md §5.9(2026-12-06 구현).
@@ -70,7 +70,30 @@ export interface PortfolioHolding {
   /** 이 종목에서 받은 분배(vKRW) */
   distributionsReceived: number;
   /** 승인된 신고서의 손익분기 · 원금 손실 시작(%). 투자 정보를 싣지 않는 상태면 null */
-  risk: { breakEven: PctValue | null; lossStart: PctValue | null } | null;
+  risk: {
+    breakEven: PctValue | null;
+    lossStart: PctValue | null;
+    /** §0.11(v7) 금융사 후순위(원) — "먼저 손실 흡수" */
+    juniorAmount?: number | null;
+    tranche?: string | null;
+  } | null;
+  /** §0.11(v7) 축제 종목만 — 예전 종목 · 옛 응답은 null/없음 */
+  festival?: PortfolioFestival | null;
+}
+
+/** §0.11 holdings[].festival */
+export interface PortfolioFestival {
+  tranche: { key: string; label: string };
+  /** 정산 전 projected(지금 판매율로 계산) · 정산 뒤 settled. 판매 원장이 없으면 null */
+  cityReturn: {
+    royalty: number;
+    fund: number;
+    total: number;
+    basis: "projected" | "settled" | (string & {});
+    note: string;
+  } | null;
+  /** 정산 · 종료 뒤(settled · closed)에만 */
+  nextRound: FestivalNextRound | null;
 }
 
 export interface Portfolio {

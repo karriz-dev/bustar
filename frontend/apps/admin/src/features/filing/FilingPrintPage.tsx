@@ -39,7 +39,7 @@ function useLightTheme() {
   }, []);
 }
 
-/** 저장 파일 이름의 기본값이 된다 — 증권신고서_WAVE-27_v3 */
+/** 저장 파일 이름의 기본값이 된다 — 증권신고서_BRF-27_v3 */
 function useDocumentTitle(title: string | null) {
   useEffect(() => {
     if (!title) return;

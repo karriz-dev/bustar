@@ -4,6 +4,8 @@ import type {
   CreateEventRequest,
   Event,
   EventList,
+  PresetCode,
+  PresetsResponse,
   Reinforcement,
   ReinforceResponse,
   ScoreInput,
@@ -31,8 +33,9 @@ export const eventKeys = {
   score: (id: string) => [...eventKeys.detail(id), "score"] as const,
   reinforce: (id: string, inputVersion: number, body: Reinforcement | "default" | "none") =>
     [...eventKeys.detail(id), "reinforce", inputVersion, body] as const,
-  simulation: (id: string, stepBp: number) =>
-    [...eventKeys.detail(id), "simulation", stepBp] as const,
+  simulation: (id: string, stepBp: number, preset: string = "saved") =>
+    [...eventKeys.detail(id), "simulation", stepBp, preset] as const,
+  presets: (id: string) => [...eventKeys.detail(id), "presets"] as const,
 };
 
 /** 슬라이더 간격 — 1%(101칸 + 기준선 행) */
@@ -95,12 +98,29 @@ export function useReinforce(
   });
 }
 
-export function useSimulation(id: string | null) {
+/**
+ * 판매율 슬라이더 일괄 응답. preset(§0.7, v7 축제 종목)을 주면 그 프리셋 입력으로 계산(저장 안 함) — 없으면 저장된 입력.
+ * 프리셋을 바꿔도 앞 응답을 유지한다(그리는 동안 화면이 비지 않게).
+ */
+export function useSimulation(id: string | null, preset?: PresetCode | null) {
   return useQuery({
-    queryKey: eventKeys.simulation(id ?? "-", SIM_STEP_BP),
+    queryKey: eventKeys.simulation(id ?? "-", SIM_STEP_BP, preset ?? "saved"),
     queryFn: ({ signal }) =>
-      api.get<SimulationResponse>(`/events/${id}/simulation?stepBp=${SIM_STEP_BP}`, { signal }),
+      api.get<SimulationResponse>(
+        `/events/${id}/simulation?stepBp=${SIM_STEP_BP}${preset ? `&preset=${preset}` : ""}`,
+        { signal },
+      ),
     enabled: id !== null,
+    placeholderData: preset ? keepPreviousData : undefined,
+  });
+}
+
+/** §0.6 GET /events/{id}/presets — 기본 · 보수 · 낙관을 한 번에(저장 안 함, 축제 종목만) */
+export function usePresets(id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: eventKeys.presets(id ?? "-"),
+    queryFn: ({ signal }) => api.get<PresetsResponse>(`/events/${id}/presets`, { signal }),
+    enabled: id !== null && enabled,
   });
 }
 
@@ -145,7 +165,9 @@ export function useScoreEvent(id: string) {
 export function useStructure(id: string) {
   const invalidate = useInvalidateEvents();
   return useMutation({
-    mutationFn: (body: Reinforcement) => api.post<ScoreResponse>(`/events/${id}/structure`, body),
+    // 축제 종목(§0.6)은 { preset } — 게이트 실패면 409 ISSUE_GATE_FAILED
+    mutationFn: (body: Reinforcement | { preset: PresetCode }) =>
+      api.post<ScoreResponse>(`/events/${id}/structure`, body),
     onSuccess: () => invalidate(),
     onError: refreshOnConflict(invalidate),
   });

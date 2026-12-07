@@ -13,11 +13,14 @@ import {
   formatPercent,
   formatShares,
   formatWon,
+  SeriesDot,
+  type SeriesKey,
   type SettlementBurn,
   type SettlementRow,
   SettlementSummary,
   type SettlementTx,
   Skeleton,
+  WaterfallBar,
   ZoneBadge,
 } from "@bustar/ui";
 import { ArrowRight, CheckCircle2, Coins, Flame, Lock, Scale } from "lucide-react";
@@ -30,12 +33,21 @@ import {
   useSettle,
   useSettlement,
 } from "../../api/queries/sales";
-import type { ChainResult, Event, Settlement, SettlementResponse, Supply } from "../../api/types";
+import type {
+  ChainResult,
+  Event,
+  LedgerPayment,
+  Settlement,
+  SettlementResponse,
+  Supply,
+} from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { statusRank } from "../../lib/permissions";
 import { useSession } from "../../stores/session";
 import { ChainPendingCard, ChainTxCard } from "../chain/ChainTxCard";
 import { ChainWriteError, useElapsed } from "../chain/chainUi";
+import { waterfallSegments } from "../festival/adapters";
+
 import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
@@ -47,6 +59,25 @@ import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
  */
 
 function ledgerRows(s: Settlement): SettlementRow[] {
+  const w = s.waterfall;
+  if (w) {
+    // 덱 v7(§0.9): 업그레이드권 총판매 → 공제(부가세 · 예매처 · 로열티) + 확장 존 수익 = 회수재원 → 사업비 → 사업 손익
+    return [
+      {
+        label: "업그레이드권 총판매(부가세 포함)",
+        amount: w.grossSales,
+        note: `${formatCount(s.ledger.ticketsSold, "장")} 판매 · 판매율 ${formatPercent(s.ledger.sellThrough.pct)}`,
+      },
+      { label: "부가세", amount: w.vat, deduct: true },
+      { label: "예매처 수수료", amount: w.platformFee, deduct: true },
+      { label: "부산시 브랜드 로열티(총판매 3%)", amount: w.royalty, deduct: true },
+      { label: "확장 존 F&B 입점수수료", amount: w.fnbIncome },
+      { label: "확장 존 MD 마진", amount: w.mdIncome },
+      { label: "회수재원", amount: w.recoveryPool, kind: "subtotal" },
+      { label: "Upside 사업비(가상)", amount: w.capex, deduct: true },
+      { label: "사업 손익", amount: w.businessProfit, kind: "total", signed: true },
+    ];
+  }
   return [
     {
       label: "티켓 매출",
@@ -62,6 +93,29 @@ function ledgerRows(s: Settlement): SettlementRow[] {
 }
 
 function allocationRows(s: Settlement): SettlementRow[] {
+  const w = s.waterfall;
+  if (w) {
+    // 워터폴 단계(서버 순서 · 금액 그대로) → 관객 선순위 지급 합계 · 1주당 지급액
+    return [
+      ...w.steps.map((st) => ({
+        label: `${st.no}. ${st.label}`,
+        amount: st.amount,
+        ...(st.cap !== null ? { note: `한도 ${formatWon(st.cap)}` } : {}),
+      })),
+      ...(w.unrecovered > 0
+        ? [{ label: "미회수 손실", amount: w.unrecovered, note: "회수재원이 사업비에 못 미침" }]
+        : []),
+      { label: "관객 선순위 지급 합계", amount: w.senior.payout, kind: "total" as const },
+      {
+        label: "1주당 지급액",
+        amount: w.senior.perUnitPayout,
+        note:
+          w.senior.dust > 0
+            ? `원 단위 버림 · 나머지 ${formatWon(w.senior.dust, { style: "exact" })}`
+            : "원 단위 버림",
+      },
+    ];
+  }
   const rows: SettlementRow[] = [
     {
       label: "투자자 원금",
@@ -241,14 +295,18 @@ function SettledBody({ event, data }: { event: Event; data: SettlementResponse }
           ledger={ledgerRows(s)}
           ledgerMeta={
             <>
-              <ZoneBadge zone={s.zone} />
+              <ZoneBadge
+                zone={s.zone}
+                {...(s.waterfall ? { structure: "tranche" as const } : {})}
+              />
               <FlagBadge kind="mock" label="가상 매출 원장 · 예매처 · PG 모의 연동" />
             </>
           }
           allocation={allocationRows(s)}
           allocationMeta={
             <span className="text-xs text-fg-body">
-              투자자 수익률 {formatPercent(s.investor.return.pct, { signed: true })} · 1주당{" "}
+              {s.waterfall ? "관객 선순위" : "투자자"} 수익률{" "}
+              {formatPercent(s.investor.return.pct, { signed: true })} · 1주당{" "}
               {formatWon(s.investor.perUnitPayout, { style: "exact" })}
             </span>
           }
@@ -301,6 +359,7 @@ function SettledBody({ event, data }: { event: Event; data: SettlementResponse }
         />
       </Card>
       <div className="col-span-4 flex flex-col gap-4">
+        {s.waterfall && <WaterfallResultCard s={s} payments={d?.ledgerPayments ?? null} />}
         <Card padding="lg">
           <CardHeader eyebrow="CHECK · 대조" title="시뮬레이션과 대조" level={2} />
           {s.check.matchesSimulation ? (
@@ -397,6 +456,115 @@ function SettledBody({ event, data }: { event: Event; data: SettlementResponse }
         }}
       />
     </div>
+  );
+}
+
+/**
+ * 덱 v7(§0.9) 워터폴 결과 — 누가 얼마를 어떤 수단으로 받는가. 관객 선순위만 체인 위 분배(서명), 금융사 후순위 ·
+ * 운영사 성과보수 · 부산 축제기금은 계좌부 · 신탁 지급 기록(모의). 순서: 발행인 잔량 소각 → 분배 → 전량 소각.
+ */
+function WaterfallResultCard({ s, payments }: { s: Settlement; payments: LedgerPayment[] | null }) {
+  const w = s.waterfall;
+  if (!w) return null;
+  const statusOf = (key: string) => payments?.find((p) => p.key === key)?.status.label;
+  const lines: {
+    key: string;
+    tone: Extract<SeriesKey, "fan" | "fin" | "ops" | "city">;
+    who: string;
+    holder: string;
+    amount: number;
+    ret?: string;
+    channel: string;
+    status?: string;
+  }[] = [
+    {
+      key: "senior",
+      tone: "fan",
+      who: w.senior.label,
+      holder: `${formatShares(w.senior.units, "short")} 보유자`,
+      amount: w.senior.payout,
+      ret: formatPercent(w.senior.return.pct, { signed: true }),
+      channel: w.senior.channel.label,
+    },
+    {
+      key: "junior",
+      tone: "fin",
+      who: w.junior.label,
+      holder: w.junior.holder,
+      amount: w.junior.payout,
+      ret: formatPercent(w.junior.return.pct, { signed: true }),
+      channel: w.junior.channel.label,
+      ...(statusOf("junior") ? { status: statusOf("junior") } : {}),
+    },
+    {
+      key: "operator",
+      tone: "ops",
+      who: w.operator.label,
+      holder: w.operator.holder,
+      amount: w.operator.amount,
+      channel: w.operator.channel.label,
+      ...(statusOf("operator") ? { status: statusOf("operator") } : {}),
+    },
+    {
+      key: "city",
+      tone: "city",
+      who: w.city.label,
+      holder: w.city.holder,
+      amount: w.city.total,
+      channel: w.city.channel.label,
+      ...(statusOf("city") ? { status: statusOf("city") } : {}),
+    },
+  ];
+  return (
+    <Card padding="lg">
+      <CardHeader eyebrow="WATERFALL · 정산" title="워터폴 결과 — 누가 받나" level={2} />
+      <WaterfallBar
+        segments={waterfallSegments(w.steps)}
+        revenue={w.recoveryPool}
+        cost={w.capex}
+        shortfall={w.unrecovered}
+        extras={[{ label: "부산시 브랜드 로열티(워터폴 앞 공제 · 별도)", amount: w.royalty }]}
+        meta={<FlagBadge kind="virtual" label="가상 매출 원장" />}
+      />
+      <ul className="m-0 mt-4 flex list-none flex-col gap-3 border-t border-line p-0 pt-4">
+        {lines.map((l) => (
+          <li key={l.key} className="flex flex-col gap-0.5">
+            <span className="flex items-center justify-between gap-2 text-sm">
+              <span className="flex items-center gap-2 font-semibold text-fg">
+                <SeriesDot series={l.tone} />
+                {l.who}
+              </span>
+              <span className="font-bold tabular-nums text-fg">
+                {formatWon(l.amount, { style: "exact" })}
+              </span>
+            </span>
+            <span className="pl-4.5 text-xs text-fg-body">
+              {l.holder}
+              {l.ret ? ` · 수익률 ${l.ret}` : ""}
+            </span>
+            <span className="flex flex-wrap items-center gap-1.5 pl-4.5 text-xs text-fg-body">
+              {l.key === "senior" ? (
+                <FlagBadge kind="virtual" label={l.channel} />
+              ) : (
+                <FlagBadge kind="mock" label={l.channel} />
+              )}
+              {l.status && <span>{l.status}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="m-0 mt-3 text-xs text-fg-body">
+        {w.city.note} · 수익률은 축제 1회차 정산 기준 · 연환산 아님.
+      </p>
+      <p className="m-0 mt-1 text-xs font-semibold text-fg">
+        순서: 발행인 잔량 소각 → 관객 선순위 분배(체인) → 전량 소각
+      </p>
+      {w.nextRound && (
+        <p className="m-0 mt-1 text-xs text-fg-body">
+          다음 회차 {w.nextRound.label} — {w.nextRound.eligibility}(표시만)
+        </p>
+      )}
+    </Card>
   );
 }
 

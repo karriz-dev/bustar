@@ -33,6 +33,14 @@ import { HeaderBell } from "../notifications/HeaderBell";
  * - 금액은 서버 값(booking.amount)만. 화면은 1장 가격만 적는다.
  */
 
+/** 판매 대상 이름(§0.8 booking.product — 축제 종목은 업그레이드권 이름표). 없으면 비운다 */
+function productName(e: EventView): string {
+  const p = e.booking?.product;
+  if (!p) return "";
+  const name = p.code === "upgrade_pass" ? (e.festival?.upgradePass?.name ?? p.label) : p.label;
+  return `${name} · `;
+}
+
 function EventSummary({ e }: { e: EventView }) {
   return (
     <div className="flex items-center gap-3">
@@ -118,7 +126,7 @@ export function BookingPage() {
                 <>
                   <Field
                     label="매수"
-                    hint={`1장 ${formatWon(e.booking.ticketPrice, { style: "exact" })} · 최대 ${max}장(가상)`}
+                    hint={`${productName(e)}1장 ${formatWon(e.booking.ticketPrice, { style: "exact" })} · 최대 ${max}장(가상)`}
                   >
                     <div className="flex items-center gap-2">
                       <IconButton
