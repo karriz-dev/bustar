@@ -23,7 +23,7 @@ import (
 type filingDTO struct {
 	Version    int                `json:"version"`
 	Kind       string             `json:"kind"`      // draft · issuer_original
-	KindLabel  string             `json:"kindLabel"` // STAR Agent 초안 · 발행사 원안
+	KindLabel  string             `json:"kindLabel"` // STAR Agent 초안 · 발행인(SPC) 원안
 	ScoreRunID string             `json:"scoreRunId"`
 	CreatedAt  time.Time          `json:"createdAt"`
 	CreatedBy  *string            `json:"createdBy"`
@@ -43,7 +43,7 @@ const (
 
 func kindLabel(k string) string {
 	if k == kindIssuerOriginal {
-		return "발행사 원안"
+		return "발행인(SPC) 원안"
 	}
 	return "STAR Agent 초안"
 }

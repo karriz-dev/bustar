@@ -126,5 +126,6 @@ func (ScoreRun) TableName() string { return "score_runs" }
 func Models() []any {
 	return []any{&User{}, &Session{}, &Event{}, &EventTransition{}, &ScoreRun{}, &AICache{}, &AICall{}, &Filing{}, &ChainOp{},
 		&Promo{}, &AdReview{}, &SalesEntry{}, &Settlement{}, &CustodialWallet{}, &KYCEvent{}, &Subscription{},
-		&AllocationRequest{}, &AllocationApproval{}, &ShareLink{}, &Booking{}, &Notification{}}
+		&AllocationRequest{}, &AllocationApproval{}, &ShareLink{}, &Booking{}, &Notification{},
+		&DrawdownRequest{}, &DrawdownApproval{}, &SettlementRequest{}}
 }

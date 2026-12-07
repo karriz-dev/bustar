@@ -311,7 +311,7 @@ func TestPGInvestorM4(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", `{"batches":4}`, op); st != 200 {
 		t.Fatalf("판매 = %d %v", st, m)
 	}
-	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", tr); st != 200 {
+	if st, m := a.settleFlow(id); st != 200 {
 		t.Fatalf("정산 = %d %v", st, m)
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/distribute", "", op); st != 200 {

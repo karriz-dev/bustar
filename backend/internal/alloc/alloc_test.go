@@ -50,3 +50,19 @@ func TestRealOversubscriptionFloors(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 }
+
+// D-49: 가상 청약 몫이 버림 끝수를 받는다 — 모집 주수가 늘 다 배정된다(신탁 잔액 = 사업비).
+func TestVirtualAbsorbsRemainder(t *testing.T) {
+	r := Allocate(160000, []Line{{"a", 65}}, VirtualUnits(160000, 65, 13000)) // BRF-27: A 65 → 50
+	if r.Lines[0].Allocated != 50 || r.Allocated+r.VirtualAllocated != 160000 || r.Unallocated != 0 {
+		t.Fatalf("%+v", r)
+	}
+	r = Allocate(40000, []Line{{"a", 52}, {"g", 13}, {"h", 1}}, VirtualUnits(40000, 66, 13000)) // 끝수가 생기는 경우
+	if r.Unallocated != 0 || r.Allocated+r.VirtualAllocated != 40000 || r.VirtualAllocated > r.Virtual {
+		t.Fatalf("%+v", r)
+	}
+	r = Allocate(10, []Line{{"a", 3}, {"b", 3}, {"c", 6}}, 0) // 가상 없음 — 전과 같이 미배정
+	if r.Unallocated != 1 {
+		t.Fatalf("%+v", r)
+	}
+}

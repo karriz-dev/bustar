@@ -31,7 +31,7 @@ import (
 
 const (
 	deliverLineBudget = 25 * time.Second // 배정분 한 줄(KYC + 전송, devnet 3~8초)을 시작할 최소 남은 예산
-	custodyLabel      = "데모 신탁(모의 연동)"
+	custodyLabel      = "신탁사 A (가상)"
 	deliverPrefix     = "bustar.deliver."
 	virtualSubNote    = "가상 청약(다른 채널 · 모의) — 경쟁률 1.3:1 재현"
 )
@@ -546,7 +546,7 @@ func (s *server) requestAllocation(c fiber.Ctx) error {
 		return err
 	}
 	s.Log.Info("allocation request", "event", ev.Code, "by", PrincipalFrom(c).Username)
-	s.publishOps(opsAllocation, "requested", ev.Code, fmt.Sprintf("%s 가 %s 배정을 요청했습니다 — Checker(운영자 · 신탁) 승인 대기",
+	s.publishOps(opsAllocation, "requested", ev.Code, fmt.Sprintf("%s 가 %s 배정을 요청했습니다 — Checker(신탁) 승인 대기",
 		PrincipalFrom(c).DisplayName, ev.Code))
 	body, err := s.book(c, ev, 1, 20)
 	if err != nil {

@@ -82,6 +82,19 @@ type settlementDTO struct {
 	Check           settleCheckDTO  `json:"check"`
 	// Waterfall 은 축제(v7) 종목의 워터폴 정산이다(api.md §0.9). 예전 종목 null.
 	Waterfall *festival.SettlementWaterfall `json:"waterfall"`
+	// Request 는 발행인(SPC)의 정산 요청(Maker), ConfirmedBy 는 확정한 신탁(Checker)이다(D-49, §0.15.4). 요청 미리보기면 nil.
+	Request     *settlementRequestDTO `json:"request"`
+	ConfirmedBy *roleRefDTO           `json:"confirmedBy"`
+}
+
+// computeSettlement 는 판매 원장 합계로 정산을 계산한다(저장 안 함 — 확정 · 요청 미리보기가 같이 쓴다).
+func computeSettlement(e *store.Event, in score.Input, t settle.Totals) settlementDTO {
+	r := settle.Settle(in, t)
+	dto := toSettlementDTO(in, r)
+	if r.Festival != nil {
+		dto.Waterfall = festival.BuildWaterfall(profileOf(e), in, *r.Festival, festival.Dates{StartsOn: e.StartsOn, EndsOn: e.EndsOn})
+	}
+	return dto
 }
 
 func toSettlementDTO(in score.Input, r settle.Settlement) settlementDTO {
@@ -106,7 +119,8 @@ func decodeSettlement(st *store.Settlement) (settlementDTO, error) {
 	return d, err
 }
 
-// settleEvent 는 POST /api/v1/events/:id/settle — 운영 → 정산(운영자 · 신탁). 가상 판매 배치가 모두 끝나야 한다.
+// settleEvent 는 POST /api/v1/events/:id/settle — 정산 확정(신탁 = Checker, D-49): 운영 → 정산. 발행인(SPC)의
+// 정산 요청(Maker)이 있어야 하고(없으면 409 SETTLEMENT_NOT_REQUESTED) 요청한 사람과 달라야 한다(409 MAKER_CHECKER).
 func (s *server) settleEvent(c fiber.Ctx) error {
 	ev, err := s.loadEvent(c)
 	if err != nil {
@@ -131,15 +145,29 @@ func (s *server) settleEvent(c fiber.Ctx) error {
 			return stateConflict(domain.Status(e.Status), string(domain.ActionSettle),
 				fmt.Sprintf("가상 판매 배치를 모두 돌려야 정산합니다(%d/%d).", t.BatchesDone, len(settle.Plan(in))))
 		}
-		r := settle.Settle(in, t)
-		dto = toSettlementDTO(in, r)
-		if r.Festival != nil {
-			dto.Waterfall = festival.BuildWaterfall(profileOf(e), in, *r.Festival, festival.Dates{StartsOn: e.StartsOn, EndsOn: e.EndsOn})
+		req, requester, err := store.SettlementRequestTx(tx, e.ID)
+		if err != nil {
+			return err
 		}
-		row := &store.Settlement{ID: store.NewID(), EventID: e.ID, TotalRevenue: t.Total, ProjectCost: r.ProjectCost,
-			OperatingProfit: r.OperatingProfit, InvestorPayout: r.InvestorPayout, Units: r.Units, PerUnitPayout: r.PerUnitPayout,
+		if req == nil {
+			return errSettlementNotReqested
+		}
+		if req.RequestedBy == actor {
+			return errSettleMakerChecker
+		}
+		dto = computeSettlement(e, in, t)
+		row := &store.Settlement{ID: store.NewID(), EventID: e.ID, TotalRevenue: t.Total, ProjectCost: dto.ProjectCost,
+			OperatingProfit: dto.OperatingProfit, InvestorPayout: dto.Investor.Payout, Units: dto.Investor.Units, PerUnitPayout: dto.Investor.PerUnitPayout,
 			CreatedBy: &actor, CreatedAt: time.Now().UTC()}
 		dto.ID, dto.CreatedAt, dto.CreatedBy = row.ID, row.CreatedAt, row.CreatedBy
+		me := &roleRefDTO{Role: string(PrincipalFrom(c).Role), RoleLabel: PrincipalFrom(c).Role.Label()}
+		at := row.CreatedAt
+		dto.ConfirmedBy = me
+		dto.Request = &settlementRequestDTO{RequestedAt: req.CreatedAt.UTC(), Evidence: []evidenceCheckDTO{}, Confirmed: true, ConfirmedAt: &at, ConfirmedBy: me}
+		if requester != nil {
+			dto.Request.RequestedBy = &roleRefDTO{Role: requester.Role, RoleLabel: domain.Role(requester.Role).Label()}
+		}
+		_ = json.Unmarshal(req.Evidence, &dto.Request.Evidence)
 		if row.Summary, err = json.Marshal(dto); err != nil {
 			return err
 		}

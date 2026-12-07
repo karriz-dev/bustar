@@ -1,6 +1,6 @@
 # BUSTAR API 계약 (프런트 ↔ 백엔드)
 
-갱신: 2026-12-07 저녁(KST) — **더함**: `approved` · `subscription` 프리셋에 시드 신고서 3판 · 광고 심사(§0.14, `fallbackReason: "seed"` §6), 청약 남은 날 `festival.recruit.daysLeft` · `dday` · `badge` 등(§0.4), 체인 호출 기록 `items[].error.customCode` · `reason` · `hookLog`(§5.4), 부록 `rows[].type`(§0.12), 축제 종목 "출처" 이름(§0.5). 이전: 2026-12-07 오후(KST) — **§0 구현판**: 상태 "구현됨", 리셋 프리셋별 상태(D-41, §0.14 — `default` = BRF-27 등록 · 투자자 앱 "준비 중"), 승인 전 공개 `festival` 투자 숫자 지움(D-24, §0.4 `investmentInfo`), `festival` 에 `phase` · `intro` · `cardLine` · `zone` · `riskCases` · `media.*Fallback` · `media.past` · `credit` 더함, 원장 갈래 `zone_fnb` · `zone_md`(§0.8), `booking.product`, 가상 주체 이름 · 일정(정산 2027-11-17 · 청산 2027-12-01) 고침. 이전: 2026-12-07 오전(KST) — **덱 v7(D-36 · D-38): §0 "2026-12-07 덱 v7 변경" 절 새로 — BRF-27 · BIFF-27 시드, Baseline/Upside 워터폴 시뮬 · 발행 게이트 · 프리셋(`GET /events/{id}/presets`), 정산 워터폴 · 체인 밖 지급 기록, 신고서 가상 발행인 · 재무제표(`filing.annex`), `Event.festival`. 더하기 위주 — 예전 칸은 남고 축제 종목에서 뜻만 바뀌는 칸은 §0.7 · §0.9 표.** 이전: 2026-12-06 오후(KST) — **내 계좌 `GET /me/portfolio` 더함(§5.9)** · **공개 신고서 `GET /public/events/{code}/filing`(§5.1.1) · 승인 기록 `GET /events/{id}/approval`(§5.2.1) 더함** · **투자자 알림 · 실시간 스트림(SSE) 더함(§5.8)**: `GET /me/notifications` · `POST /me/notifications/read` · `GET /me/stream`(투자자) · `GET /admin/stream`(콘솔 `event: ops`), 429 `STREAM_LIMIT` · 503 `UNAVAILABLE`(§1.5), KYC 반려 · 철회 본문 `reason`(§5.3.3), 리셋이 데모 투자자 알림을 지움(§7). 기존 주소 · 꼴은 그대로(더하기만). 이전: 2026-12-06 새벽(KST) — **투자자 M4 구현판(D-30)**: §5.3 초안을 구현판으로 바꿈 — Google 로그인(`POST /auth/google`, `GET /public/config`) · 수탁형 devnet 지갑(`GET`/`POST /me/wallet`) · 데모 KYC(`POST /me/kyc`, 콘솔 `/admin/kyc*`) · 청약(`/me/subscriptions`) · 배정 Maker/Checker(`/events/{id}/subscription/open` · `/allocation/request` · `/allocation/approve` · `/allocation/deliver`) · 내 지갑 보내기(`POST /me/transfers`) · 예매 · 공유 링크(`PublicEvent.booking`, `/me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`). **바뀜**: 상태 순서가 승인 → **청약 · 배정 → 발행** → 운영(§1.7 — 프런트 `STATUS_ORDER` 고칠 것), `user` 에 `authProvider` · `email`, `kycStatus` 에 `pending`(확인 대기) · `revoked`(철회됨), 체인 대기 예산 504 `CHAIN_TIMEOUT`(§1.5), 리셋 프리셋 `subscription` · 리셋이 Google 계정 · 지갑 · KYC 를 남김(§7). 이전: 2026-12-06(KST) — **더함(1차 제출 첫 관통)**: 정정 diff(T09, §6.6 — 신고서 판에 `kind` · `statements`, 시드 종목의 첫 초안은 v1 발행사 원안 + v2 STAR 초안), 홍보 문구 3분류(T10, §5.5 — 승인 전에 모든 홍보 문구 심사 필요, 409 `ADS_NOT_REVIEWED`), 매출 원장 · 가상 판매 배치 · 판매율(S8, §5.6), 정산 · 분배 · 소각(S9, §5.7), 공개 종목 `sales` · `settlement`(§5.1), 리셋 `preset: "scored"`(§7, 녹화용 72점 상태), 필수 점검 8개(`salesAssumptionBasis`, §6.5). 바뀜: 전이 표의 `open_subscribe` · `start_ops` 는 가상 판매 배치가 함께 기록(§1.7). 이전: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
+갱신: 2026-12-07 밤(KST) — **D-49 신탁 · SPC(§0.15 새 절, 구현됨 — 시험 스택)**: `allowedActions` 에 Maker/Checker 단계(§0.15.5), 역할 이름(바뀜 — 글만), `GET /events/{id}/trust` 신탁 원장, 사업비 인출 `POST /drawdowns` · `/drawdowns/{m}/approve`, 정산 요청 `POST /settlement/request`(SPC) + `POST /settle` 은 신탁 확정(바뀜), 가상 청약 몫이 버림 끝수를 받음(§5.3.5 바뀜). 예전 §0.15 규제 표시 → §0.16, §0.16 오류 코드 → §0.17. 이전: 2026-12-07 저녁(KST) — **더함**: `approved` · `subscription` 프리셋에 시드 신고서 3판 · 광고 심사(§0.14, `fallbackReason: "seed"` §6), 청약 남은 날 `festival.recruit.daysLeft` · `dday` · `badge` 등(§0.4), 체인 호출 기록 `items[].error.customCode` · `reason` · `hookLog`(§5.4), 부록 `rows[].type`(§0.12), 축제 종목 "출처" 이름(§0.5). 이전: 2026-12-07 오후(KST) — **§0 구현판**: 상태 "구현됨", 리셋 프리셋별 상태(D-41, §0.14 — `default` = BRF-27 등록 · 투자자 앱 "준비 중"), 승인 전 공개 `festival` 투자 숫자 지움(D-24, §0.4 `investmentInfo`), `festival` 에 `phase` · `intro` · `cardLine` · `zone` · `riskCases` · `media.*Fallback` · `media.past` · `credit` 더함, 원장 갈래 `zone_fnb` · `zone_md`(§0.8), `booking.product`, 가상 주체 이름 · 일정(정산 2027-11-17 · 청산 2027-12-01) 고침. 이전: 2026-12-07 오전(KST) — **덱 v7(D-36 · D-38): §0 "2026-12-07 덱 v7 변경" 절 새로 — BRF-27 · BIFF-27 시드, Baseline/Upside 워터폴 시뮬 · 발행 게이트 · 프리셋(`GET /events/{id}/presets`), 정산 워터폴 · 체인 밖 지급 기록, 신고서 가상 발행인 · 재무제표(`filing.annex`), `Event.festival`. 더하기 위주 — 예전 칸은 남고 축제 종목에서 뜻만 바뀌는 칸은 §0.7 · §0.9 표.** 이전: 2026-12-06 오후(KST) — **내 계좌 `GET /me/portfolio` 더함(§5.9)** · **공개 신고서 `GET /public/events/{code}/filing`(§5.1.1) · 승인 기록 `GET /events/{id}/approval`(§5.2.1) 더함** · **투자자 알림 · 실시간 스트림(SSE) 더함(§5.8)**: `GET /me/notifications` · `POST /me/notifications/read` · `GET /me/stream`(투자자) · `GET /admin/stream`(콘솔 `event: ops`), 429 `STREAM_LIMIT` · 503 `UNAVAILABLE`(§1.5), KYC 반려 · 철회 본문 `reason`(§5.3.3), 리셋이 데모 투자자 알림을 지움(§7). 기존 주소 · 꼴은 그대로(더하기만). 이전: 2026-12-06 새벽(KST) — **투자자 M4 구현판(D-30)**: §5.3 초안을 구현판으로 바꿈 — Google 로그인(`POST /auth/google`, `GET /public/config`) · 수탁형 devnet 지갑(`GET`/`POST /me/wallet`) · 데모 KYC(`POST /me/kyc`, 콘솔 `/admin/kyc*`) · 청약(`/me/subscriptions`) · 배정 Maker/Checker(`/events/{id}/subscription/open` · `/allocation/request` · `/allocation/approve` · `/allocation/deliver`) · 내 지갑 보내기(`POST /me/transfers`) · 예매 · 공유 링크(`PublicEvent.booking`, `/me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`). **바뀜**: 상태 순서가 승인 → **청약 · 배정 → 발행** → 운영(§1.7 — 프런트 `STATUS_ORDER` 고칠 것), `user` 에 `authProvider` · `email`, `kycStatus` 에 `pending`(확인 대기) · `revoked`(철회됨), 체인 대기 예산 504 `CHAIN_TIMEOUT`(§1.5), 리셋 프리셋 `subscription` · 리셋이 Google 계정 · 지갑 · KYC 를 남김(§7). 이전: 2026-12-06(KST) — **더함(1차 제출 첫 관통)**: 정정 diff(T09, §6.6 — 신고서 판에 `kind` · `statements`, 시드 종목의 첫 초안은 v1 발행사 원안 + v2 STAR 초안), 홍보 문구 3분류(T10, §5.5 — 승인 전에 모든 홍보 문구 심사 필요, 409 `ADS_NOT_REVIEWED`), 매출 원장 · 가상 판매 배치 · 판매율(S8, §5.6), 정산 · 분배 · 소각(S9, §5.7), 공개 종목 `sales` · `settlement`(§5.1), 리셋 `preset: "scored"`(§7, 녹화용 72점 상태), 필수 점검 8개(`salesAssumptionBasis`, §6.5). 바뀜: 전이 표의 `open_subscribe` · `start_ops` 는 가상 판매 배치가 함께 기록(§1.7). 이전: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
 
 - 이 문서는 프런트(`frontend/apps/web` · `apps/admin`)와 백엔드(`backend/`, bustar-api)의 계약이다. 백엔드가 쓰고 관리한다. 프런트는 바꿔 달라고 요청만 한다.
 - 계약을 바꾸면 위 "갱신" 줄과 §9 변경 기록에 적는다. 적힌 것만 믿는다 — 응답에 있어도 여기 없는 칸은 바뀔 수 있다.
@@ -463,11 +463,172 @@ PRM-031 "삼락 강변 사흘, 글로벌 스테이지 라인업 공개"(라인�
 - 체인 쪽은 되돌리지 않는다 — 리셋 뒤 다시 발행하면 게이트웨이가 **새 mint**(공급 160,000)를 만든다(지금 `chain-api.md` 의 발행 계약 그대로). 리셋이 체인 기록(`chain_ops`)은 남긴다(§7).
 - 운영 DB(public 스키마)는 새 판으로 처음 띄우면 예전 WAVE-27 행이 남는다(같은 ID — 시드는 없는 것만 넣음). **새 판으로 바꾼 뒤 운영자가 `default` 리셋을 한 번** 불러야 BRF-27 · BIFF-27 만 남는다.
 
-### 0.15 규제 표시(§1.6)
+### 0.15 신탁 · SPC(D-49) — 역할 이름 · 신탁 계좌(모의) · 사업비 인출 · 정산 Maker/Checker
+
+상태: **구현됨**(시험 스택 18401 · v7trial, 2026-12-07 밤) — 계약은 같은 날 저녁 먼저 씀. 정본: `pmo/d49-trust-spc.md` · 덱 v7 07~08장 · 신고서 부록 `drawdownPlan` · `fundFlow` · `trustOverview`(§0.12). **숫자는 모두 지금 모델 · 부록에서 계산**(새로 지은 숫자 없음). 신탁 · 계좌부는 모의, 체인은 devnet, 주체는 모두 가상.
+
+#### 0.15.1 역할 이름(바뀜 — 글만) · 누가 무엇을
+
+계정 이름(`username`)은 그대로다. 바뀌는 것은 표시 글뿐(`user.roleLabel` · `user.displayName` — 로그인 · `/auth/me` · `/auth/demo-accounts`, 승인 기록 `maker` · `checker` 의 `roleLabel`, 아래 신탁 화면의 `by`).
+
+| `role` | `username` | `roleLabel`(전 → 지금) | `displayName`(전 → 지금) | Maker | Checker | 체인 |
+|---|---|---|---|---|---|---|
+| `issuer` | `issuer` | 발행사 → **발행인(SPC)** | 데모 발행사(기획사) → **발행인(SPC) · 삼락글로벌스테이지(가상)** | 등록 · 구조 · 신고서 · 광고 심사로 보내기 · **사업비 인출 요청** · **정산 요청** | — | — |
+| `broker` | `broker` | 증권사 → **증권사 A (가상)** | 데모 증권사 → **증권사 A (가상)** | 청약 열기 · 배정 요청 | 광고 · 신고서 승인 | — |
+| `trustee` | `trustee` | 신탁 → **신탁사 A (가상)** | 데모 신탁 → **신탁사 A (가상)** | — | **배정 승인**(데모 흐름) · **사업비 인출 승인** · **정산 확정** | — |
+| `operator` | `operator` | 운영자 → **플랫폼 운영자(BUSTAR)** | 데모 운영자 → **플랫폼 운영자(BUSTAR)** | KYC · 데모 리셋 | 배정 승인도 허용(그대로) | 발행 · 배정분 전송 · 분배 · 소각 |
+
+- **기획사 A (가상)는 계정이 없는 위탁 운영사**(SPC 주체 아님 — 이해상충 1원칙). 사업비 인출금을 받는 곳 · 운영사 성과보수를 받는 곳으로만 나온다. 금융사 A (가상) · 부산 축제기금 (가상)도 계정 없음.
+- 신고서 판 `kindLabel` "발행사 원안" → **"발행인(SPC) 원안"**(`kind: "issuer_original"` 그대로). 청약 `custody.label` "데모 신탁(모의 연동)" → **"신탁사 A (가상)"**(모의 표시는 `custody.mock: true`). 프런트의 예전 이름 → 새 이름 바꿈표는 이제 필요 없다(서버가 새 이름만 준다 — 이름 바꿈 뒤 기동하면 데모 계정 `displayName` 도 시드가 덮어쓴다).
+- 수탁형 지갑(투자자 키 보관, §5.3.2)은 그대로 — 신탁과 다른 것이다.
+
+#### 0.15.2 `GET /api/v1/events/{id}/trust` — 신탁 계좌(모의) — 콘솔 역할(투자자 403) — 새 주소
+
+축제(v7) 종목만(아니면 409 `STATE_CONFLICT`, `details.reason: "not_festival"`). 상태 무관(승인 전이면 빈 원장). **원장은 서버가 기록(청약 · 배정 · 인출 · 판매 원장 · 정산 · 분배)에서 만든다** — 지금 값은 기록에서 계산하고, 줄마다 `balance`(그 줄 뒤 잔액)가 있다.
+
+```json
+{
+  "event": { "…": "§4.8 event" },
+  "account": { "trustee": "신탁사 A (가상)", "name": "BRF-27 관리신탁 계좌(모의)", "kind": "관리형 금전신탁(모의)", "mock": true,
+               "note": "청약금 · 출자금 · 매출금을 발행인(SPC)과 분리해 보관합니다. 실제 신탁 계좌가 아닙니다(모의)." },
+  "balance": 2432000000,
+  "summary": { "deposits": 2080000000, "refunds": 480000000, "juniorIn": 832000000, "drawn": 0, "collections": 0, "payouts": 0, "balance": 2432000000,
+               "totalIn": 2912000000, "totalOut": 480000000 },
+  "stage": { "code": "funded", "label": "청약 · 출자 확정 — 사업비 인출 대기" },
+  "entries": [
+    { "seq": 1, "at": "2026-12-07T09:00:00Z", "kind": { "code": "subscription_deposit", "label": "청약금 입금" }, "direction": "in",
+      "amount": 650000, "balance": 650000, "counterparty": "투자자 청약 65주", "memo": "", "milestone": null, "link": null },
+    { "seq": 2, "…": "virtual_deposit 2,079,350,000(가상 청약 몫 207,935주 — 다른 채널 · 모의)" },
+    { "seq": 3, "…": "subscription_refund −150,000(투자자 청약 65주 → 배정 50주)" },
+    { "seq": 4, "…": "subscription_refund −479,850,000(가상 청약 몫 환급)" },
+    { "seq": 5, "kind": { "code": "junior_capital", "label": "금융사 후순위 출자금 입금" }, "direction": "in", "amount": 832000000,
+      "balance": 2432000000, "counterparty": "금융사 A (가상)", "memo": "배정 확정 = M1 · 모의", "milestone": "m1", "link": { "type": "allocation" } }
+  ],
+  "drawdowns": [ "Drawdown × 4(아래)" ],
+  "settlementRequest": null,
+  "settlementPreview": null,
+  "checks": [
+    { "key": "fundedEqualsCapex", "label": "관객 선순위 청약 확정액 + 금융사 후순위 출자 = 사업비", "ok": true, "expected": 2432000000, "actual": 2432000000 },
+    { "key": "drawdownsEqualCapex", "label": "사업비 인출 합계 = 사업비", "ok": null, "expected": 2432000000, "actual": 0 },
+    { "key": "collectionsEqualSales", "label": "매출금 집계 = 판매 원장(회수재원 + 로열티)", "ok": null, "expected": 0, "actual": 0 },
+    { "key": "payoutsEqualWaterfall", "label": "정산 지급 = 정산 워터폴(로열티 · 관객 · 금융사 · 운영사 · 부산 기금)", "ok": null, "expected": 0, "actual": 0 },
+    { "key": "closingBalance", "label": "청산 뒤 잔액 = 끝전(dust)", "ok": null, "expected": 0, "actual": 0 }
+  ],
+  "disclosure": { "…": "§1.6" }
+}
+```
+
+원장 줄 `kind`(시각 순 — 같은 시각이면 아래 순서):
+
+| `code` | `label` | 방향 | 언제 · 금액 |
+|---|---|---|---|
+| `subscription_deposit` | 청약금 입금 | in | 청약마다(`POST /me/subscriptions` · 시드 청약) — 주수 × 1주 가격 |
+| `virtual_deposit` | 가상 청약 청약금 입금 | in | 배정 요청 때 — 가상 청약 몫(다른 채널 · 모의, §5.3.5) × 1주 가격 |
+| `subscription_refund` | 초과 청약 환급 | out | 배정 승인 때 — 청약마다 (청약 − 배정) × 1주 가격, 가상 몫은 한 줄 |
+| `junior_capital` | 금융사 후순위 출자금 입금 | in | 배정 승인 때(= M1) — 8.32억(모의) |
+| `drawdown` | 사업비 인출 M1 ~ M4 | out | 인출 승인 때 — 부록 `drawdownPlan` 금액. `counterparty` "기획사 A (가상) · 공급사(모의)", `milestone` |
+| `sales_collection` | 매출금 집계 | in | 가상 판매 배치마다 — 그 배치로 늘어난 **회수재원 + 로열티**(= 업그레이드권 순매출 − 예매처 수수료 + 확장 존 수익). `link: { "type": "sales_batch", "batchNo": 1 }` |
+| `royalty_payment` | 부산시 브랜드 로열티 지급 | out | 정산 확정 때 — 1.02억 |
+| `junior_payout` | 금융사 후순위 지급 | out | 정산 확정 때 — 원금 + 수익(10.96억) |
+| `operator_bonus` | 운영사 성과보수 지급 | out | 정산 확정 때 — 기획사 A (가상) |
+| `city_fund` | 부산 축제기금 지급(초과이익) | out | 정산 확정 때 — 1.12억 |
+| `senior_distribution` | 관객 선순위 분배 | out | 분배 때(플랫폼 운영자) — 1주 지급액 × 160,000주(체인 vKRW + 계좌부). `link: { "type": "chain", "operation": "distribution", "signature", "explorerUrl" }` |
+
+BRF-27 기본 흐름의 잔액: 배정 승인 뒤 **24.32억(= 사업비)** → M1 ~ M4 인출 뒤 **0** → 판매 85% 뒤 **32.80억**(3,279,647,727 = 회수재원 3,177,647,727 + 로열티 102,000,000) → 정산 확정 뒤 **18.96억**(관객 몫 1,895,770,739 — 분배 대기) → 분배 뒤 **90,739원(끝전 · dust)**. 잔액은 어느 줄에서도 음수가 아니다.
+
+`summary`: 일곱 칸(`deposits` · `refunds` · `juniorIn` · `drawn` · `collections` · `payouts` · `balance`)에 **더함(12-07 밤)** `totalIn`(들어온 줄 합 = deposits + juniorIn + collections) · `totalOut`(나간 줄 합 = refunds + drawn + payouts) — 늘 `balance = totalIn − totalOut`. `settlementPreview`: §0.15.4.
+
+`stage.code`: `empty`(기록 없음) · `subscribing`(청약금 보관 중) · `funded`(청약 · 출자 확정 — 인출 대기) · `drawing`(인출 중) · `drawn`(인출 끝) · `collecting`(매출금 집계 중) · `settled`(정산 확정 — 관객 분배 대기) · `closed`(분배 끝 — 끝전만). `checks[].ok`: `true` · `false` · `null`(아직 그 단계 전).
+
+#### 0.15.3 사업비 인출(마일스톤) — `Drawdown`
+
+```json
+{ "milestone": "m2", "no": 2, "label": "M2 헤드라이너 출연 계약 · 공연 취소보험", "dday": "D-45", "date": "2027-08-17",
+  "amount": 817000000, "cumulative": 897000000, "items": "섭외 계약금 50% · 공연 취소보험 · 해외 마케팅 50%",
+  "payee": "기획사 A (가상) · 공급사(모의)",
+  "evidence": [ { "key": "headlinerContract", "label": "헤드라이너 2팀 출연 계약서" }, { "key": "insurancePolicy", "label": "공연 취소보험 증권" },
+                { "key": "disclosureFiled", "label": "D-45 수시공시" } ],
+  "status": { "code": "requested", "label": "신탁 승인 대기" },
+  "request": { "at": "…", "by": { "role": "issuer", "roleLabel": "발행인(SPC)" }, "evidence": ["headlinerContract", "insurancePolicy", "disclosureFiled"] },
+  "approval": null,
+  "coSign": { "label": "금융사 A 확인(모의)", "holder": "금융사 A (가상)", "confirmed": false } }
+```
+
+- 금액 = 부록 `drawdownPlan`(BRF-27: **M1 80,000,000 · M2 817,000,000 · M3 275,000,000 · M4 1,260,000,000 = 2,432,000,000**). `drawdowns` 는 늘 4개(M1 → M4).
+- `status.code`: `locked` · `ready`(요청 가능 — "인출 요청 가능") · `requested`(신탁 승인 대기) · `approved`(인출 완료). `locked` 의 `label` 은 까닭(12-07 밤 바뀜): 발행 전 "대기(발행 전)" · 발행 뒤 앞 단계 미승인 "대기(M{n−1} 승인 대기)" · 정산 뒤 "인출 기간 끝(정산 뒤)". `coSign.confirmed` 는 `approved` 일 때 `true`(표시만 — 금융사 계정 없음).
+- 근거(`evidence`) 키: M1 `allocationConfirmed` 청약 · 배정 확정(신탁) · `juniorDeposited` 금융사 A 후순위 출자금 입금(모의) · `issuanceContract` 발행 · 신탁 · 공시 용역 계약서 / M2 위 예시 / M3 `salesOpen` 업그레이드권 판매 시작 · 예매처 연동(모의) · `stageContract` 글로벌 스테이지 제작 계약서 / M4 `artistArrival` 출연 확인(항공 · 숙박) · `siteInspection` 현장 점검(무대 · 존 운영).
+
+`POST /api/v1/events/{id}/drawdowns` — **발행인(SPC) = Maker** — 본문 `{ "milestone": "m1", "evidence": ["allocationConfirmed", "juniorDeposited", "issuanceContract"] }`
+- 상태 `issued` · `operating` 만(발행 뒤). 아니면 409 `STATE_CONFLICT`.
+- `evidence` 는 그 마일스톤의 키를 **모두** 담아야 한다(빠지면 422 `VALIDATION_FAILED`, `fields[].field: "evidence"`). 모르는 키도 422.
+- 앞 마일스톤이 승인되지 않았거나 이 마일스톤을 이미 요청 · 승인했으면 409 **`MILESTONE_ORDER`**(`details: { "milestone", "next" }`).
+- 금액이 지금 신탁 잔액보다 크면 409 **`TRUST_BALANCE_INSUFFICIENT`**(`details: { "amount", "balance" }`).
+- 201 `{ "event", "drawdown": Drawdown, "trust": { "balance", "summary", "stage" }, "disclosure" }`.
+
+`POST /api/v1/events/{id}/drawdowns/{milestone}/approve` — **신탁 = Checker** — 본문 없음
+- 요청이 없으면 409 **`DRAWDOWN_NOT_REQUESTED`**. 요청한 사람과 같으면 409 `MAKER_CHECKER`. 잔액보다 크면 409 `TRUST_BALANCE_INSUFFICIENT`. 이미 승인 → 409 `MILESTONE_ORDER`.
+- 200 `{ "event", "drawdown", "trust": { "balance", "summary", "stage" }, "disclosure" }` — 원장에 `drawdown` 줄이 생긴다.
+
+#### 0.15.4 정산 Maker/Checker(바뀜)
+
+| 단계 | 주소 | 누가 |
+|---|---|---|
+| ① 정산 요청 | `POST /api/v1/events/{id}/settlement/request` — **새 주소** | **발행인(SPC) = Maker** |
+| ② 정산 확정 | `POST /api/v1/events/{id}/settle` — **주소 그대로, 뜻이 바뀜** | **신탁 = Checker**(플랫폼 운영자는 더 이상 못 함 → 403) |
+| ③ 분배 · 소각 | `POST /distribute` · `POST /close` — 그대로 | 플랫폼 운영자 |
+
+- **① 요청**: 상태 `operating`, 가상 판매 배치를 모두 돌렸어야 함(아니면 409 `STATE_CONFLICT` — 지금 정산과 같은 글), **신탁이 출자된(배정 확정) 축제 종목은 사업비 인출 M1 ~ M4 가 모두 승인**돼 있어야 함(아니면 409 **`DRAWDOWNS_INCOMPLETE`**, `details: { "approved": 2, "total": 4 }`). 청약 없이 승인에서 바로 발행한 종목(이전 흐름)은 신탁 원장이 비어(인출하면 409 `TRUST_BALANCE_INSUFFICIENT`) 인출 단계 없이 요청한다 — 근거에 `drawdownsDone` · `trustReconciled` 가 없다. 이미 요청함 → 409 `STATE_CONFLICT`(`details.reason: "already_requested"`). 본문 없음. 근거는 서버가 확인한 것을 싣는다(`salesClosed` 판매 마감 · 배치 4/4 · `drawdownsDone` 인출 M1 ~ M4 완료 · `trustReconciled` 매출금 집계 = 판매 원장). 201 `{ "event", "settlementRequest": SettlementRequest, "preview": Settlement(§5.7 — 확정 전 계산, 저장 안 함), "disclosure" }`. 상태는 바뀌지 않는다(`operating`).
+- **② 확정**: 요청이 없으면 409 **`SETTLEMENT_NOT_REQUESTED`**, 요청한 사람과 같으면 409 `MAKER_CHECKER`. 응답 꼴은 지금과 같고(§5.7) `settlement` 에 `request`(SettlementRequest) · `confirmedBy`(`{ role, roleLabel }`) 를 더한다. 원장에 로열티 · 금융사 · 운영사 · 부산 기금 지급 줄이 생긴다.
+- **확정 전 미리보기 조회(더함, 12-07 밤)**: 요청 뒤 · 확정 전에는 `GET /events/{id}/trust` 의 **`settlementPreview`** 에 요청 응답의 `preview` 와 같은 꼴(§5.7 Settlement — `waterfall` · `investor` 포함, 저장 안 함, `request` = 지금 SettlementRequest)이 실린다. 신탁이 배분을 보고 `POST /settle` 로 확정한다. 요청 전 · 확정 뒤에는 `null`(확정 뒤에는 `GET /events/{id}/settlement`).
+- `SettlementRequest` = `{ "requestedAt", "requestedBy": { "role", "roleLabel" }, "evidence": [ { "key", "label", "ok": true } ], "confirmed": false, "confirmedAt": null, "confirmedBy": null }`. `GET /events/{id}/trust` 의 `settlementRequest` · `GET /events/{id}/settlement` 의 `settlement.request` 에 같은 꼴.
+- 분배(`/distribute`) 응답의 `ledgerPayments[].status` 는 정산 확정 때 지급한 것 — `{ "code": "paid", "label": "신탁 지급(모의)" }`(전 `recorded`).
+
+#### 0.15.5 `allowedActions` 에 더함 — 상태를 바꾸지 않는 Maker/Checker 단계
+
+`event.allowedActions`(§4.8 · 모든 응답의 `event`)에 전이(§1.7)와 함께 **그 상태에서 할 수 있는 단계**를 싣는다. 역할은 따로 거른다(아래 역할 칸). 기록에 따른 조건(앞 마일스톤 승인 · 요청 있음)은 `GET /trust` 의 `drawdowns[].status` · `settlementRequest` 로 본다.
+
+| 값 | 상태 | 역할 | 주소 | 화면(프런트) |
+|---|---|---|---|---|
+| `allocation_request` | 청약 · 배정 | 증권사 · 플랫폼 운영자 | `POST /allocation/request` | 청약 · 배정 |
+| `allocation_approve` | 청약 · 배정 | **신탁**(데모 흐름) · 플랫폼 운영자 | `POST /allocation/approve` | 청약 · 배정 |
+| `drawdown_request` | 발행 · 운영(축제 종목만) | 발행인(SPC) | `POST /drawdowns` | `/trust/drawdown` |
+| `drawdown_approve` | 발행 · 운영(축제 종목만) | 신탁 | `POST /drawdowns/{milestone}/approve` | `/trust/drawdown` |
+| `settlement_request` | 운영 | 발행인(SPC) | `POST /settlement/request` | `/trust/settlement` |
+| `settle`(그대로 — **정산 확정**) | 운영 | **신탁** | `POST /settle` | `/trust/settlement` |
+
+예: 청약 · 배정 `["issue", "allocation_request", "allocation_approve"]` · 발행 `["start_ops", "drawdown_request", "drawdown_approve"]` · 운영 `["settle", "drawdown_request", "drawdown_approve", "settlement_request"]`.
+
+#### 0.15.6 배정 · 청약에 더하는 것
+
+- 배정 승인(`POST /allocation/approve`): 역할은 그대로(신탁 · 플랫폼 운영자), **데모 흐름은 신탁**. 축제 종목은 승인 때 원장에 환급 줄 · 금융사 후순위 출자금 입금 줄(M1)이 생긴다.
+- **바뀜(§5.3.5)**: 가상 청약 몫이 있는 종목(시드)은 **버림 끝수를 가상 청약 몫이 받는다** — `unallocatedUnits` 0, 관객 선순위 16억이 늘 다 모인다(신탁 잔액 = 사업비). 가상 청약이 없는 종목은 전과 같다(끝수 미배정).
+
+#### 0.15.7 리셋 프리셋(§0.14 에 더함)
+
+| `preset` | 신탁 원장 |
+|---|---|
+| `default` · `scored` | 빈 원장(`stage: empty`) |
+| `approved` | 빈 원장(청약 전) — 인출은 발행 뒤라 `locked` |
+| `subscription` | 투자자 A 청약금 650,000 한 줄(`subscribing`) |
+
+발행 뒤 상태(인출 · 판매 장면)의 프리셋은 두지 않는다 — 발행은 devnet mint 가 있어야 해서 DB 시드로 만들 수 없다. 다시 찍기는 `subscription` → 배정 요청 · 승인(2번) → 발행 → 전송 → 인출 M1 ~ M4(8번)로 간다.
+
+#### 0.15.8 오류 코드 더함(§1.5)
+
+| HTTP | `code` | 언제 |
+|---|---|---|
+| 409 | `MILESTONE_ORDER` | 앞 마일스톤 승인 전 · 이미 요청 · 승인한 마일스톤 |
+| 409 | `TRUST_BALANCE_INSUFFICIENT` | 인출액 > 신탁 잔액 |
+| 409 | `DRAWDOWN_NOT_REQUESTED` | 요청 없는 인출 승인 |
+| 409 | `DRAWDOWNS_INCOMPLETE` | 인출 M1 ~ M4 전 정산 요청 |
+| 409 | `SETTLEMENT_NOT_REQUESTED` | 정산 요청 전 정산 확정 |
+| 409 | `MAKER_CHECKER` | (그대로) 인출 · 정산도 요청한 사람 ≠ 승인한 사람(역할이 달라 데모 계정으로는 안 나오는 방어 — 시험은 DB 에 직접 넣어 확인) |
+
+### 0.16 규제 표시(§1.6)
 
 `disclosure.lines` 에 넷째 줄 더함: "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다." 알림(§5.8) 문구의 꼴은 그대로(종목명만 BRF-27). 이미지 출처는 `festival.media.credit` · `past.credit`(§0.4) — AI 이미지는 "예시 이미지 · AI 생성", 2016 실제 사진은 CC BY-SA 출처를 사진 바로 아래에. 가상 주체 이름은 모두 "(가상)"(금융사 A · 기획사 A · 신탁사 A · 예매처 A · 삼락글로벌스테이지 유한회사), 식별번호는 `000-00-00000(가상)` 꼴.
 
-### 0.16 오류 코드 더함(§1.5)
+### 0.17 오류 코드 더함(§1.5)
 
 | HTTP | `code` | 언제 | `details` |
 |---|---|---|---|
@@ -631,9 +792,10 @@ PRM-031 "삼락 강변 사흘, 글로벌 스테이지 라인업 공개"(라인�
 | `open_subscribe` | 승인 → 청약 · 배정 | 운영자 · 증권사 | `POST /events/{id}/subscription/open`(§5.3.5) — 그 안의 배정 요청(Maker) · 승인(Checker)은 상태를 바꾸지 않는다 |
 | `issue` | 승인 · 청약 · 배정 → 발행(체인 mint) | 운영자 | `POST /events/{id}/issue`(§5.4). 청약 · 배정에서는 배정 확정 뒤에만(409 `ALLOCATION_NOT_CONFIRMED`). 승인에서 바로 = 청약 없이 발행(이전 흐름) |
 | `start_ops` | 발행 → 운영 | 운영자 | **따로 부르지 않는다** — 첫 가상 판매 배치(`POST /events/{id}/sales/batch`, §5.6)가 같은 트랜잭션에서 기록 |
-| `settle` | 운영 → 정산 | 운영자 · 신탁 | `POST /events/{id}/settle`(§5.7) |
+| `settle` | 운영 → 정산 | **신탁**(D-49 — 정산 확정 Checker, 발행인(SPC)의 정산 요청 뒤) | `POST /events/{id}/settle`(§5.7 · §0.15.4) |
 | `distribute` | 정산 → 분배(체인) | 운영자 | `POST /events/{id}/distribute`(§5.7) |
 | `close` | 분배 → 소각 · 종료(체인) | 운영자 | `POST /events/{id}/close`(§5.7) |
+| `allocation_request` · `allocation_approve` · `drawdown_request` · `drawdown_approve` · `settlement_request` | 상태 그대로(단계) | §0.15.5 | §0.15.5 — `allowedActions` 에 함께 실린다(D-49) |
 
 ### 1.8 클라이언트 IP · 횟수 제한
 
@@ -1420,7 +1582,7 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
 | `applied` | 실제 청약(시드 A 포함). `virtual` 은 시드 종목만(아니면 `null`) — 배정 요청 전에는 지금 값으로 미리 계산한 것 |
 | `demand` | 청약 합계 ÷ 모집 주수(경쟁률) |
 | `custody.refund` | 배정 뒤 환급 예정(확정 전에는 지금 값으로 미리 계산) |
-| `request` | `{ "id", "version", "requestedBy": { "id", "displayName", "role" }, "requestedAt", "ratio": Rate, "method": "pro_rata", "allocatedUnits"(실제 청약 줄), "virtualAllocatedUnits"(가상 청약 몫 — 체인 밖), "unallocatedUnits" }` 또는 `null` |
+| `request` | `{ "id", "version", "requestedBy": { "id", "displayName", "role" }, "requestedAt", "ratio": Rate, "method": "pro_rata", "allocatedUnits"(실제 청약 줄), "virtualAllocatedUnits"(가상 청약 몫 — 체인 밖, D-49: 버림 끝수까지 받음), "unallocatedUnits"(가상 청약이 있으면 0 — §0.15.6) }` 또는 `null` |
 | `approval` | `{ "approvedBy": { … }, "approvedAt", "requestId" }` 또는 `null` |
 | `delivery` | 배정분 전송 진행(실제 투자자 줄만 — 가상 청약은 체인 밖) |
 | `items[]` | `Subscription`(§5.3.4) + `investor: { id, displayName, username, email, authProvider, isDemo, kycStatus, wallet: { status, publicKey } }` — Google 계정의 이름 · 이메일은 가림. 순서: 청약 시각 오름차순 |
@@ -2130,7 +2292,7 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 
 **(2026-12-06 더함) 판 종류 · 기재 사항 줄 — 정정 diff(§6.6)용**
 
-- `filing.kind`: `draft`(STAR 초안 — `kindLabel` "STAR Agent 초안") · `issuer_original`(발행사 원안 — "발행사 원안"). 원안은 LLM 을 부르지 않은 규칙 문단(`sections[].origin: "issuer"`)이고 `agent.source: "fallback"` · `fallbackReason: "issuer_original"` 이다(화면은 "발행사 원안" 배지로 보이면 된다 — "대체 응답" 배지 아님).
+- `filing.kind`: `draft`(STAR 초안 — `kindLabel` "STAR Agent 초안") · `issuer_original`(발행인(SPC) 원안 — "발행인(SPC) 원안", D-49 전 "발행사 원안"). 원안은 LLM 을 부르지 않은 규칙 문단(`sections[].origin: "issuer"`)이고 `agent.source: "fallback"` · `fallbackReason: "issuer_original"` 이다(화면은 "발행인(SPC) 원안" 배지로 보이면 된다 — "대체 응답" 배지 아님).
 - **시드 WAVE-27 의 첫 초안**(그 종목에 신고서 판이 없을 때 `POST /filing/draft`)은 판 두 개를 한 번에 남긴다: **v1 = 발행사 원안**(가상 — 판매율 가정 95%, 원금 손실 시작 문구 없음, 이해상충 기재 없음: 점검 실패 3) → **v2 = STAR 초안**(M1 저장 값 85% · 37.5% · 65.3%, 이해상충만 누락: 점검 실패 1). 응답은 v2. 이해상충을 기재해 다시 만들면 v3. 시드가 아닌 종목은 원안 없이 v1 부터 STAR 초안(전과 같음).
 - `filing.statements`: 정정 diff 가 비교하는 **기재 사항 줄**(규칙 문장 — 숫자는 그 판의 근거 채점 기록 · 입력에서 읽는다):
 
@@ -2163,7 +2325,7 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 ```json
 {
   "event": { "…": "§4.8 event" },
-  "from": { "version": 1, "kind": "issuer_original", "kindLabel": "발행사 원안", "createdAt": "…", "summary": { "…": "§6.5 summary — failedChecks 3" } },
+  "from": { "version": 1, "kind": "issuer_original", "kindLabel": "발행인(SPC) 원안", "createdAt": "…", "summary": { "…": "§6.5 summary — failedChecks 3" } },
   "to":   { "version": 2, "kind": "draft", "kindLabel": "STAR Agent 초안", "createdAt": "…", "summary": { "…": "failedChecks 1" } },
   "basis": { "runId": "…", "kind": "structured", "baseSellThrough": { "bp": 8500, "pct": 85 }, "prevYearSellThrough": { "bp": 8500, "pct": 85 },
              "breakEven": { "…": "65.3%" }, "lossStart": { "…": "37.5%" } },
@@ -2274,3 +2436,5 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 2026-12-07 | §0 | **더함(덱 v7 · D-36 · D-38)** BRF-27 · BIFF-27, `input.festival`, 발행 게이트 `result.gate` · 409 `ISSUE_GATE_FAILED`, `GET /events/{id}/presets`, 시뮬 `?preset` · `?at` · `Row.festival` · `simulation.festival`, `sales.product` · `sales.festival` · 공개 `sales.lossStart`, `settlement.waterfall`, `distribution.ledgerPayments`, 내 계좌 `holdings[].festival` · `risk.juniorAmount`, `filing.annex`, `disclosure` 넷째 줄. 예전 칸 · 주소는 그대로(축제 종목에서 뜻만 바뀌는 칸은 §0.7 · §0.9 표) |
 | 2026-12-07 | §0 | **구현판으로 맞춤** 상태 "구현됨". 더함: `festival.phase` · `investmentInfo`(승인 전 공개 응답은 투자 숫자 `null` — D-24) · `intro` · `cardLine` · `zone` · `riskCases` · `media.cardFallback` · `heroFallback` · `past` · `credit` · `aiGenerated`, 원장 갈래 `zone_fnb` · `zone_md`(마이그레이션 0008), `booking.product`, `nextRound.note`. 고침: 프리셋 `current` 는 늘 `base`(배율 프리셋), 점수 83 · 69 · 87, 받는 이 이름 "기획사 A (가상)" · "부산 축제기금 (가상)", `city.note` 글, SPC 상호 "삼락글로벌스테이지 유한회사 (가상)", 일정(정산 D+45 = 2027-11-17), 리셋 프리셋별 상태(D-41) |
 | 2026-12-07 | §0.4 · §0.5 · §0.12 · §0.14 · §5.4 · §6 | **더함** `festival.recruit` 의 `opensOn` · `closesOn` · `asOf` · `daysLeft` · `dday` · `badge` · `clockNote`(데모 시계 기준 고정 표시값 "모집중 D-12"), `approved` · `subscription` 프리셋의 시드 신고서 3판(v3 누락 0 = 승인된 판, 공개 신고서 200) · 광고 심사, `agent.fallbackReason: "seed"`, `GET /events/{id}/chain` `items[].error` 의 `reason` · `customCode` · `hookLog` · `preflight` · `CHAIN_FAILED.details.customCode`, 부록 `rows[].type` 설명. **바뀜(글만)** 축제 종목의 출처 이름(근거 문장 · 신고서) |
+| 2026-12-07 | §0.15(새) · §0.16 · §0.17 | **D-49** 신탁 · SPC — 더함: `GET /events/{id}/trust`, `POST /events/{id}/drawdowns` · `/drawdowns/{milestone}/approve`, `POST /events/{id}/settlement/request`, `settlement.request` · `confirmedBy`, 409 `MILESTONE_ORDER` · `TRUST_BALANCE_INSUFFICIENT` · `DRAWDOWN_NOT_REQUESTED` · `DRAWDOWNS_INCOMPLETE` · `SETTLEMENT_NOT_REQUESTED`. **바뀜**: `POST /settle` 은 신탁 Checker 확정(요청 필요, 플랫폼 운영자 403), 역할 · 데모 계정 표시 이름, 신고서 `kindLabel` "발행인(SPC) 원안", `custody.label`, `ledgerPayments[].status` `paid`, 가상 청약 몫이 버림 끝수를 받음. 절 번호: 규제 표시 §0.16 · 오류 코드 §0.17 |
+| 2026-12-07 | §0.15.2 · §0.15.3 · §0.15.4 | D-49 더함: `/trust` `summary.totalIn` · `totalOut`, `settlementPreview`(정산 요청 뒤 · 확정 전 워터폴 미리보기). 바뀜: 잠긴 마일스톤 `status.label` 이 까닭별(발행 전 / M{n−1} 승인 대기 / 정산 뒤) |

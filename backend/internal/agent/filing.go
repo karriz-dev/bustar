@@ -42,7 +42,7 @@ type FilingOutput struct {
 
 var filingTask = Task{
 	Name:          "filing",
-	PromptVersion: "filing-v2",
+	PromptVersion: "filing-v3",
 	System:        SystemBase,
 	Schema: json.RawMessage(`{"type":"object","properties":{"sections":{"type":"array","items":{"type":"object","properties":{` +
 		`"key":{"type":"string","description":"목차 key(입력의 <목차> 에 있는 것)"},` +
@@ -109,6 +109,8 @@ func filingPrompt(in FilingInput) string {
 		for _, r := range in.Info.RiskNotes {
 			fmt.Fprintf(&b, "지난 위험 사례(사실 — 투자위험 항목에만): %s\n", r)
 		}
+		b.WriteString("주체(D-49): 발행인 = SPC(이 사업만 하는 가상 회사) · 위탁 운영사(기획사)는 SPC 주체가 아니라 운영 용역 · 성과보수만 받는다 · " +
+			"신탁은 청약금 · 출자금 · 매출금을 보관하고 사업비 인출(M1~M4)과 정산을 승인한다 · 증권사는 광고 · 신고서 승인과 배정 요청.\n")
 		b.WriteString("회사 · 기관 · 아티스트 이름은 쓰지 않는다(실존 이름 금지 — '금융사 후순위' · '신탁' 처럼 역할로 적는다).\n")
 		b.WriteString("</핵심값>\n<목차>\n")
 		for _, s := range in.writable() {

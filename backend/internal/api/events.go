@@ -120,10 +120,7 @@ func toEventDTO(ev *store.Event, sum *store.ScoreSummary, withInput bool) (event
 	if err != nil {
 		return eventDTO{}, err
 	}
-	actions := []string{}
-	for _, a := range domain.Allowed(domain.Status(ev.Status)) {
-		actions = append(actions, string(a))
-	}
+	actions := eventActions(ev, in.IsFestival())
 	d := eventDTO{
 		ID: ev.ID, Code: ev.Code, Name: ev.Name, Scene: ev.Scene, VenueName: ev.VenueName,
 		StartsOn: dateStr(ev.StartsOn), EndsOn: dateStr(ev.EndsOn), LiquidationOn: dateStr(ev.LiquidationOn),
@@ -359,11 +356,18 @@ type labeledEvent struct {
 }
 
 func toLabeledEvent(ev *store.Event) labeledEvent {
+	in, err := decodeInput(ev)
+	actions := eventActions(ev, err == nil && in.IsFestival())
+	return labeledEvent{ID: ev.ID, Code: ev.Code, Status: statusLabeled(ev.Status), InputVersion: ev.InputVersion, AllowedActions: actions}
+}
+
+// eventActions 는 allowedActions 다 — 지금 상태의 전이 + 상태를 바꾸지 않는 Maker/Checker 단계(api.md §1.7 · §0.15).
+func eventActions(ev *store.Event, festival bool) []string {
 	actions := []string{}
-	for _, a := range domain.Allowed(domain.Status(ev.Status)) {
+	for _, a := range domain.AllowedWithSteps(domain.Status(ev.Status), festival) {
 		actions = append(actions, string(a))
 	}
-	return labeledEvent{ID: ev.ID, Code: ev.Code, Status: statusLabeled(ev.Status), InputVersion: ev.InputVersion, AllowedActions: actions}
+	return actions
 }
 
 func toScoreResponse(ev *store.Event, run *store.ScoreRun) (scoreResponse, error) {

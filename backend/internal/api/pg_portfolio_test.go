@@ -152,7 +152,7 @@ func TestPGPortfolio(t *testing.T) {
 	check("B 운영", bsum, 250_000, 296_200, 0, 0)
 
 	// 5) 정산 → settled(정산 원장의 1주당 분배금), 아직 holdings.
-	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", tr); st != 200 {
+	if st, m := a.settleFlow(id); st != 200 {
 		t.Fatalf("settle = %d %v", st, m)
 	}
 	sum, hs, cl = pf(ta)

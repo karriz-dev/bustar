@@ -317,6 +317,37 @@ func pgApp(t *testing.T, opts ...func(*Deps)) (*testApp, *fakeGateway, *gorm.DB)
 	return &testApp{t: t, app: app}, g, db
 }
 
+// settleFlow 는 D-49 정산 흐름이다: (신탁이 출자된 축제 종목이면) 인출 M1~M4(SPC 요청 → 신탁 승인) → 정산 요청(SPC) →
+// 확정(신탁). 확정 응답을 돌려준다.
+func (a *testApp) settleFlow(id string) (int, map[string]any) {
+	a.t.Helper()
+	is, tr := a.login("issuer"), a.login("trustee")
+	if st, m, _ := a.do("GET", "/api/v1/events/"+id+"/trust", "", is); st == 200 && m["balance"].(float64) > 0 {
+		for _, d := range m["drawdowns"].([]any) {
+			dd := mapOf(d)
+			if mapOf(dd["status"])["code"] == "approved" {
+				continue
+			}
+			keys := []string{}
+			for _, e := range dd["evidence"].([]any) {
+				keys = append(keys, fmt.Sprintf("%q", mapOf(e)["key"]))
+			}
+			body := fmt.Sprintf(`{"milestone":%q,"evidence":[%s]}`, dd["milestone"], strings.Join(keys, ","))
+			if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/drawdowns", body, is); st != 201 {
+				a.t.Fatalf("인출 요청 %v = %d %v", dd["milestone"], st, m)
+			}
+			if st, m, _ := a.do("POST", fmt.Sprintf("/api/v1/events/%s/drawdowns/%s/approve", id, dd["milestone"]), "", tr); st != 200 {
+				a.t.Fatalf("인출 승인 %v = %d %v", dd["milestone"], st, m)
+			}
+		}
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settlement/request", "", is); st != 201 {
+		return st, m
+	}
+	st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", tr)
+	return st, m
+}
+
 func (a *testApp) login(user string) string {
 	a.t.Helper()
 	st, m, _ := a.do("POST", "/api/v1/auth/login", fmt.Sprintf(`{"username":%q,"password":%q}`, user, config.DefaultDemoPassword), "")
@@ -727,7 +758,7 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	}
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/filing?version=1", "", a.login("broker"))
 	if st != 200 || m["filing"].(map[string]any)["summary"].(map[string]any)["failedChecks"] != float64(3) ||
-		m["filing"].(map[string]any)["kindLabel"] != "발행사 원안" {
+		m["filing"].(map[string]any)["kindLabel"] != "발행인(SPC) 원안" {
 		t.Errorf("판 1 읽기 = %d %v", st, m)
 	}
 	if err := db.Exec(`UPDATE filings SET version = 9`).Error; err == nil {
@@ -791,7 +822,7 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/approval", "", iss)
 	apr := mapOf(m["approval"])
 	if st != 200 || apr["filingVersion"] != float64(4) || apr["source"] != "workflow" || apr["approvedAt"] == nil ||
-		mapOf(apr["maker"])["role"] != "operator" || mapOf(apr["maker"])["roleLabel"] != "운영자" ||
+		mapOf(apr["maker"])["role"] != "operator" || mapOf(apr["maker"])["roleLabel"] != "플랫폼 운영자(BUSTAR)" ||
 		mapOf(apr["checker"])["role"] != "broker" || len(mapOf(apr["checker"])) != 2 {
 		t.Errorf("승인 기록 = %d %v", st, m)
 	}
@@ -850,6 +881,12 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 {
 		t.Fatalf("발행 = %d %v", st, m)
 	}
+	// D-49: 청약 없이 승인에서 바로 발행 — 신탁이 비어 인출 409 TRUST_BALANCE_INSUFFICIENT.
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/drawdowns",
+		`{"milestone":"m1","evidence":["allocationConfirmed","juniorDeposited","issuanceContract"]}`, a.login("issuer")); st != 409 ||
+		errorOf(t, m) != "TRUST_BALANCE_INSUFFICIENT" || mapOf(m["error"].(map[string]any)["details"])["balance"] != float64(0) {
+		t.Errorf("빈 신탁 인출 = %d %v", st, m)
+	}
 	a.do("POST", "/api/v1/events/"+id+"/chain/kyc", `{"wallet":"investor-a","action":"approve"}`, op)
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/chain/transfers", `{"from":"issuer","to":"investor-a","amount":40}`, op); st != 200 {
 		t.Fatalf("전송 = %d %v", st, m)
@@ -873,7 +910,10 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 	if l0 := mapOf(m["ledger"].([]any)[0]); mapOf(l0["channel"])["label"] != "업그레이드권(예매처 · 가상)" {
 		t.Errorf("원장 갈래 = %v", l0)
 	}
-	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", op); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settlement/request", "", a.login("issuer")); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
+		t.Errorf("배치 중 정산 요청 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", tr); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
 		t.Errorf("배치 중 정산 = %d %v", st, m)
 	}
 	if st, m, _ = a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 200 || m["sales"].(map[string]any)["complete"] != true ||
@@ -896,9 +936,29 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 	}
 	assertNoScore(t, "공개 종목(판매 뒤)", a.raw("GET", "/api/v1/public/events/BRF-27", ""))
 
-	// S9 정산: 시뮬 85% 행과 같다.
+	// S9 정산(D-49): 요청(SPC) 없이 확정 409 · 플랫폼 운영자 확정 403 · 청약 없이 발행한 종목은 신탁이 비어 인출 409.
+	is := a.login("issuer")
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", tr); st != 409 || errorOf(t, m) != "SETTLEMENT_NOT_REQUESTED" {
+		t.Errorf("요청 전 확정 = %d %v", st, m)
+	}
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", op); st != 403 {
+		t.Errorf("플랫폼 운영자 확정 = %d", st)
+	}
+	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/settlement/request", "", tr); st != 403 {
+		t.Errorf("신탁 정산 요청 = %d", st)
+	}
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/settlement/request", "", is)
+	if sr := mapOf(m["settlementRequest"]); st != 201 || statusOf(m) != "operating" || mapOf(sr["requestedBy"])["roleLabel"] != "발행인(SPC)" ||
+		mapOf(mapOf(m["preview"])["investor"])["perUnitPayout"] != float64(11_848) {
+		t.Fatalf("정산 요청 = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settlement/request", "", is); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
+		t.Errorf("정산 요청 두 번 = %d %v", st, m)
+	}
+	// 시뮬 85% 행과 같다.
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/settle", "", tr)
-	if st != 200 || statusOf(m) != "settled" {
+	if st != 200 || statusOf(m) != "settled" || mapOf(mapOf(m["settlement"])["confirmedBy"])["role"] != "trustee" ||
+		mapOf(mapOf(m["settlement"])["request"])["confirmed"] != true {
 		t.Fatalf("정산 = %d %v", st, m)
 	}
 	inv0 := m["settlement"].(map[string]any)["investor"].(map[string]any)
@@ -928,7 +988,8 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 		d["offChain"].(map[string]any)["units"] != float64(159_960) || d["payoutToken"].(map[string]any)["symbol"] != "vKRW" {
 		t.Errorf("분배 = %v", d)
 	}
-	if lp := d["ledgerPayments"].([]any); len(lp) != 3 || mapOf(lp[0])["amount"] != float64(1_095_770_739) || mapOf(lp[2])["amount"] != float64(213_541_477) {
+	if lp := d["ledgerPayments"].([]any); len(lp) != 3 || mapOf(lp[0])["amount"] != float64(1_095_770_739) || mapOf(lp[2])["amount"] != float64(213_541_477) ||
+		mapOf(mapOf(lp[0])["status"])["code"] != "paid" {
 		t.Errorf("ledgerPayments = %v", lp)
 	}
 	if h := d["holders"].([]any); len(h) != 1 || h[0].(map[string]any)["amount"] != float64(473_920) || h[0].(map[string]any)["signature"] != "SigPay-investor-a" {

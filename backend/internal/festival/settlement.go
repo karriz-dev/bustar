@@ -164,7 +164,7 @@ func LedgerPayments(w *SettlementWaterfall) []LedgerPayment {
 	if w == nil {
 		return []LedgerPayment{}
 	}
-	st := CodeLabel{"recorded", "계좌부 · 신탁 지급 기록(모의)"}
+	st := CodeLabel{"paid", "신탁 지급(모의)"} // 정산 확정(신탁 Checker) 때 신탁 계좌에서 지급(D-49, api.md §0.15.4)
 	return []LedgerPayment{
 		{Key: "junior", Label: w.Junior.Label, Holder: w.Junior.Holder, Amount: w.Junior.Payout, Status: st},
 		{Key: "operator", Label: w.Operator.Label, Holder: w.Operator.Holder, Amount: w.Operator.Amount, Status: st},

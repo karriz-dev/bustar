@@ -187,10 +187,10 @@ func SeedUserIDs() []string {
 // Users 는 데모 계정이다(가상).
 func Users() []User {
 	return []User{
-		{UserOperator, "operator", "데모 운영자", domain.RoleOperator, domain.KYCNA, "", ""},
-		{UserIssuer, "issuer", "데모 발행사(기획사)", domain.RoleIssuer, domain.KYCNA, "issuer", "Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9"},
-		{UserBroker, "broker", "데모 증권사", domain.RoleBroker, domain.KYCNA, "", ""},
-		{UserTrustee, "trustee", "데모 신탁", domain.RoleTrustee, domain.KYCNA, "", ""},
+		{UserOperator, "operator", "플랫폼 운영자(BUSTAR)", domain.RoleOperator, domain.KYCNA, "", ""},
+		{UserIssuer, "issuer", "발행인(SPC) · 삼락글로벌스테이지(가상)", domain.RoleIssuer, domain.KYCNA, "issuer", "Ff7UNND2HSiLfKN5nVit9wcxyyn5dHrqP7Gag4sjVEK9"},
+		{UserBroker, "broker", "증권사 A (가상)", domain.RoleBroker, domain.KYCNA, "", ""},
+		{UserTrustee, "trustee", "신탁사 A (가상)", domain.RoleTrustee, domain.KYCNA, "", ""},
 		{UserInvestorA, "investor-a", "데모 투자자 A", domain.RoleInvestor, domain.KYCVerified, "investor-a", "6oMQ6S35NtNLfeYhTt6hXUY8dhwKGV6yB5wsuU8RsPKN"},
 		{UserInvestorB, "investor-b", "데모 투자자 B", domain.RoleInvestor, domain.KYCVerified, "investor-b", "6LRDxK89bj9P1LDix41TxWsoZiVtpDgE24mFUDVHdz8g"},
 		{UserInvestorX, "investor-x", "데모 투자자 X(비인가)", domain.RoleInvestor, domain.KYCNone, "investor-x", "ALRdkSv6wgCdpkhnfrhgZMV5mN5nK9Ssa75xwoZQuUr9"},

@@ -374,11 +374,17 @@ func TestPGNotificationFlow(t *testing.T) {
 		{"/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-b","units":5}`, ta},
 		{"/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-x","units":1}`, ta}, // Hook 거부 — 알림 없음
 		{"/api/v1/events/" + id + "/sales/batch", `{"batches":4}`, op},
-		{"/api/v1/events/" + id + "/settle", "", tr},
+		{"settle", "", ""}, // D-49: 인출 M1~M4 → 정산 요청(SPC) → 확정(신탁)
 		{"/api/v1/events/" + id + "/distribute", "", op},
 		{"/api/v1/events/" + id + "/close", "", op},
 	}
 	for _, s := range steps {
+		if s.path == "settle" {
+			if st, m := a.settleFlow(id); st != 200 {
+				t.Fatalf("정산 = %d %v", st, m)
+			}
+			continue
+		}
 		if st, m, _ := a.do("POST", s.path, s.body, s.tok); st != 200 && st != 201 {
 			t.Fatalf("%s = %d %v", s.path, st, m)
 		}

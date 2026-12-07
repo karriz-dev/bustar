@@ -12,7 +12,7 @@ type Role string
 // 역할.
 const (
 	RoleOperator Role = "operator" // 운영자(BUSTAR)
-	RoleIssuer   Role = "issuer"   // 발행사(기획사)
+	RoleIssuer   Role = "issuer"   // 발행인(SPC) — 기획사(위탁 운영사)가 아니다(D-49)
 	RoleBroker   Role = "broker"   // 증권사(계좌관리기관)
 	RoleTrustee  Role = "trustee"  // 신탁
 	RoleInvestor Role = "investor" // 투자자
@@ -28,13 +28,13 @@ func (r Role) Valid() bool { return slices.Contains(Roles, r) }
 func (r Role) Label() string {
 	switch r {
 	case RoleOperator:
-		return "운영자"
+		return "플랫폼 운영자(BUSTAR)"
 	case RoleIssuer:
-		return "발행사"
+		return "발행인(SPC)"
 	case RoleBroker:
-		return "증권사"
+		return "증권사 A (가상)"
 	case RoleTrustee:
-		return "신탁"
+		return "신탁사 A (가상)"
 	case RoleInvestor:
 		return "투자자"
 	}
@@ -147,7 +147,53 @@ const (
 	ActionSettle        Action = "settle"         // 정산
 	ActionDistribute    Action = "distribute"     // 분배
 	ActionClose         Action = "close"          // 소각 · 종료
+
+	// 상태를 바꾸지 않는 일(Steps — Maker/Checker 단계).
+	ActionAllocationRequest Action = "allocation_request" // 배정 요청(Maker)
+	ActionAllocationApprove Action = "allocation_approve" // 배정 승인(Checker — 데모 흐름은 신탁)
+	ActionDrawdownRequest   Action = "drawdown_request"   // 사업비 인출 요청(발행인(SPC) Maker, D-49)
+	ActionDrawdownApprove   Action = "drawdown_approve"   // 사업비 인출 승인(신탁 Checker, D-49)
+	ActionSettleRequest     Action = "settlement_request" // 정산 요청(발행인(SPC) Maker, D-49) — 확정은 ActionSettle
 )
+
+// Step 은 상태를 바꾸지 않는 일 한 줄이다(그 상태에서 할 수 있는 Maker/Checker 단계).
+type Step struct {
+	Action       Action
+	From         []Status
+	Roles        []Role
+	FestivalOnly bool // 축제(v7) 종목만(신탁 인출)
+}
+
+// Steps 는 상태를 바꾸지 않는 일의 정본 표다(allowedActions 에 전이와 함께 싣는다). 기록에 따른 조건
+// (앞 마일스톤 승인 · 요청 있음 등)은 처리기가 확인한다.
+var Steps = []Step{
+	{ActionAllocationRequest, []Status{StatusSubscription}, []Role{RoleBroker, RoleOperator}, false},
+	{ActionAllocationApprove, []Status{StatusSubscription}, []Role{RoleTrustee, RoleOperator}, false},
+	{ActionDrawdownRequest, []Status{StatusIssued, StatusOperating}, []Role{RoleIssuer}, true},
+	{ActionDrawdownApprove, []Status{StatusIssued, StatusOperating}, []Role{RoleTrustee}, true},
+	{ActionSettleRequest, []Status{StatusOperating}, []Role{RoleIssuer}, false},
+}
+
+// StepRoles 는 Step action 을 부를 수 있는 역할이다.
+func StepRoles(action Action) []Role {
+	for _, t := range Steps {
+		if t.Action == action {
+			return t.Roles
+		}
+	}
+	return nil
+}
+
+// AllowedWithSteps 는 from 상태의 전이와 상태를 바꾸지 않는 일(festival 이면 신탁 인출 포함)이다 — 화면 단추용.
+func AllowedWithSteps(from Status, festival bool) []Action {
+	out := Allowed(from)
+	for _, t := range Steps {
+		if slices.Contains(t.From, from) && (festival || !t.FestivalOnly) {
+			out = append(out, t.Action)
+		}
+	}
+	return out
+}
 
 // Transition 은 전이 표의 한 줄이다.
 type Transition struct {
@@ -169,7 +215,8 @@ var Transitions = []Transition{
 	// 발행: 청약 · 배정에서는 배정 확정 뒤(처리기가 확인), 승인에서 바로는 청약 없이 발행(이전 흐름 — S7 수동 전송).
 	{ActionIssue, []Status{StatusApproved, StatusSubscription}, StatusIssued, []Role{RoleOperator}},
 	{ActionStartOps, []Status{StatusIssued}, StatusOperating, []Role{RoleOperator}},
-	{ActionSettle, []Status{StatusOperating}, StatusSettled, []Role{RoleOperator, RoleTrustee}},
+	// 정산 확정 = 신탁 Checker(D-49) — 발행인(SPC)의 정산 요청(Maker)이 먼저 있어야 한다(처리기가 확인).
+	{ActionSettle, []Status{StatusOperating}, StatusSettled, []Role{RoleTrustee}},
 	{ActionDistribute, []Status{StatusSettled}, StatusDistributed, []Role{RoleOperator, RoleTrustee}},
 	{ActionClose, []Status{StatusDistributed}, StatusClosed, []Role{RoleOperator}},
 }

@@ -242,40 +242,77 @@ func milestoneOf() map[string]string {
 	}
 }
 
-// drawdown 은 마일스톤 M1~M4 의 인출액이다(사업비 항목을 나눠 합이 사업비와 같다).
-func drawdown(f *score.Festival, d Dates) []Row {
+// Evidence 는 사업비 인출 요청의 근거 한 칸이다(발행인(SPC)이 확인해 체크 — api.md §0.15.3).
+type Evidence struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+}
+
+// Milestone 은 마일스톤 사업비 인출 한 단계다(부록 6 drawdownPlan 과 신탁 인출이 같은 값을 쓴다).
+type Milestone struct {
+	Key        string     // m1 ~ m4
+	No         int        // 1 ~ 4
+	Label      string     // "M1 청약 완료 · 발행"
+	DDay       string     // "D-120"
+	Date       *string    // 축제 시작일 기준(모르면 nil)
+	Amount     int64      // 인출액(사업비 항목을 나눔 — 합 = 사업비)
+	Cumulative int64      // 누적
+	Items      string     // 용도
+	Control    string     // 확인
+	Evidence   []Evidence // 인출 요청 근거
+}
+
+// DrawdownPlan 은 마일스톤 M1~M4 의 인출 계획이다(사업비 항목을 나눠 합이 사업비와 같다).
+func DrawdownPlan(f *score.Festival, d Dates) []Milestone {
 	amt := map[string]int64{}
 	for _, c := range f.Costs() {
 		amt[c.Key] = c.Amount
 	}
 	half := func(k string) int64 { return amt[k] / 2 }
 	rest := func(k string) int64 { return amt[k] - amt[k]/2 }
-	type m struct {
-		key, label, dday string
-		offset           int
-		amount           int64
-		items, control   string
+	ms := []Milestone{
+		{Key: "m1", Label: "M1 청약 완료 · 발행", DDay: "D-120", Amount: amt["issuance"], Items: "발행 · 신탁 · 공시", Control: "신탁 · 금융사 확인",
+			Evidence: []Evidence{{"allocationConfirmed", "청약 · 배정 확정(신탁)"}, {"juniorDeposited", "금융사 A 후순위 출자금 입금(모의)"},
+				{"issuanceContract", "발행 · 신탁 · 공시 용역 계약서"}}},
+		{Key: "m2", Label: "M2 헤드라이너 출연 계약 · 공연 취소보험", DDay: "D-45",
+			Amount: half("headliner") + half("subHeadliner") + amt["insurance"] + half("marketing"),
+			Items:  "섭외 계약금 50% · 공연 취소보험 · 해외 마케팅 50%", Control: "계약서 확인 · 수시공시",
+			Evidence: []Evidence{{"headlinerContract", "헤드라이너 2팀 출연 계약서"}, {"insurancePolicy", "공연 취소보험 증권"},
+				{"disclosureFiled", "D-45 수시공시"}}},
+		{Key: "m3", Label: "M3 업그레이드권 판매 시작", DDay: "D-30", Amount: half("stage") + rest("marketing"),
+			Items: "스테이지 제작 50% · 해외 마케팅 50%", Control: "판매율 공시 시작",
+			Evidence: []Evidence{{"salesOpen", "업그레이드권 판매 시작 · 예매처 연동(모의)"}, {"stageContract", "글로벌 스테이지 제작 계약서"}}},
+		{Key: "m4", Label: "M4 행사", DDay: "D-7 ~ D-DAY",
+			Amount: rest("headliner") + rest("subHeadliner") + amt["travelRider"] + rest("stage") + amt["zoneOps"],
+			Items:  "섭외 잔금 · 항공 · 숙박 · 라이더 · 제작 잔금 · 존 운영", Control: "출연 확인 · 현장 점검",
+			Evidence: []Evidence{{"artistArrival", "출연 확인(항공 · 숙박)"}, {"siteInspection", "현장 점검(무대 · 존 운영)"}}},
 	}
-	ms := []m{
-		{"m1", "M1 청약 완료 · 발행", "D-120", -120, amt["issuance"], "발행 · 신탁 · 공시", "신탁 · 금융사 확인"},
-		{"m2", "M2 헤드라이너 출연 계약 · 공연 취소보험", "D-45", -45,
-			half("headliner") + half("subHeadliner") + amt["insurance"] + half("marketing"),
-			"섭외 계약금 50% · 공연 취소보험 · 해외 마케팅 50%", "계약서 확인 · 수시공시"},
-		{"m3", "M3 업그레이드권 판매 시작", "D-30", -30, half("stage") + rest("marketing"), "스테이지 제작 50% · 해외 마케팅 50%", "판매율 공시 시작"},
-		{"m4", "M4 행사", "D-7 ~ D-DAY", -7,
-			rest("headliner") + rest("subHeadliner") + amt["travelRider"] + rest("stage") + amt["zoneOps"],
-			"섭외 잔금 · 항공 · 숙박 · 라이더 · 제작 잔금 · 존 운영", "출연 확인 · 현장 점검"},
+	offsets := []int{-120, -45, -30, -7}
+	var cum int64
+	for i := range ms {
+		ms[i].No = i + 1
+		cum += ms[i].Amount
+		ms[i].Cumulative = cum
+		if d.StartsOn != nil {
+			v := d.StartsOn.AddDate(0, 0, offsets[i]).Format(time.DateOnly)
+			ms[i].Date = &v
+		}
 	}
+	return ms
+}
+
+// drawdown 은 부록 6 의 줄이다(DrawdownPlan 그대로 + 합계).
+func drawdown(f *score.Festival, d Dates) []Row {
 	out := []Row{}
 	var cum int64
-	for _, x := range ms {
-		cum += x.amount
+	for _, x := range DrawdownPlan(f, d) {
+		cum = x.Cumulative
 		var date any
-		if d.StartsOn != nil {
-			date = d.StartsOn.AddDate(0, 0, x.offset).Format(time.DateOnly)
+		if x.Date != nil {
+			date = *x.Date
 		}
-		out = append(out, Row{Key: x.key, Cells: map[string]any{"milestone": x.label, "dday": x.dday, "date": date,
-			"amount": x.amount, "cumulative": cum, "items": x.items, "control": x.control}})
+		out = append(out, Row{Key: x.Key, Cells: map[string]any{"milestone": x.Label, "dday": x.DDay, "date": date,
+			"amount": x.Amount, "cumulative": x.Cumulative, "items": x.Items, "control": x.Control}})
 	}
 	out = append(out, Row{Key: "total", Emphasis: true, Cells: map[string]any{"milestone": "합계", "dday": nil, "date": nil,
 		"amount": cum, "cumulative": nil, "items": nil, "control": nil}})

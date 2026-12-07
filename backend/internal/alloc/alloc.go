@@ -67,6 +67,9 @@ func Allocate(offered int64, lines []Line, virtual int64) Result {
 		r.Allocated += a
 	}
 	r.VirtualAllocated = share(r.Virtual)
+	if r.Prorated && r.Virtual > 0 { // 가상 청약 몫(다른 채널 · 모의)이 버림 끝수를 받는다 — 모집액이 늘 다 모인다(신탁 대사, D-49)
+		r.VirtualAllocated = min(offered-r.Allocated, r.Virtual)
+	}
 	r.Unallocated = offered - r.Allocated - r.VirtualAllocated
 	if r.Prorated {
 		r.Ratio = score.NewRate(offered, r.Total)
