@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- BUSTAR 시연 영상 v7 — 지금은 모션그래픽 인서트 12개를 이어 붙인 "릴"(미리보기 · 스틸 · 박자 점검용).
+     본편을 구성할 때 이 파일을 본편 구성으로 바꾸고 인서트는 SCRIPT-v7.md 의 시각에 같은 장면 파일로 얹는다.
+     장면 파일(compositions/mg*.html)은 tools/mg-sync.mjs 가 v7/src + v7/lib + 값 파일로 만든다. -->
+<html lang="ko" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("assets/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 45 920; font-display: block; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0b0b0d; }
+      #root { position: relative; width: 1920px; height: 1080px; background: #0b0b0d; font-family: "Pretendard", sans-serif; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="32.0" data-width="1920" data-height="1080">
+      <!-- MG-0 표지 · 릴 0.0~1.5초 -->
+      <div id="mg0" data-composition-id="mg0" data-composition-src="compositions/mg0.html" data-start="0.0" data-duration="1.5" data-track-index="1" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-C2 ①→② · 릴 1.5~2.5초 -->
+      <div id="mgc2" data-composition-id="mgc2" data-composition-src="compositions/mgc2.html" data-start="1.5" data-duration="1.0" data-track-index="2" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-2 토큰 흐름 · 릴 2.5~5.5초 -->
+      <div id="mg2" data-composition-id="mg2" data-composition-src="compositions/mg2.html" data-start="2.5" data-duration="3.0" data-track-index="3" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-3 두 관문 · 릴 5.5~8.5초 -->
+      <div id="mg3" data-composition-id="mg3" data-composition-src="compositions/mg3.html" data-start="5.5" data-duration="3.0" data-track-index="4" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-T 사업비 인출 · 릴 8.5~12.0초 -->
+      <div id="mgt" data-composition-id="mgt" data-composition-src="compositions/mgt.html" data-start="8.5" data-duration="3.5" data-track-index="5" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-C3 ②→③ · 릴 12.0~13.0초 -->
+      <div id="mgc3" data-composition-id="mgc3" data-composition-src="compositions/mgc3.html" data-start="12.0" data-duration="1.0" data-track-index="6" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-4 워터폴 · 릴 13.0~17.0초 -->
+      <div id="mg4" data-composition-id="mg4" data-composition-src="compositions/mg4.html" data-start="13.0" data-duration="4.0" data-track-index="7" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-C4 ③→④ · 릴 17.0~18.0초 -->
+      <div id="mgc4" data-composition-id="mgc4" data-composition-src="compositions/mgc4.html" data-start="17.0" data-duration="1.0" data-track-index="8" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-5 분배 흐름 · 릴 18.0~21.0초 -->
+      <div id="mg5" data-composition-id="mg5" data-composition-src="compositions/mg5.html" data-start="18.0" data-duration="3.0" data-track-index="9" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-C5 ④→⑤ · 릴 21.0~22.0초 -->
+      <div id="mgc5" data-composition-id="mgc5" data-composition-src="compositions/mgc5.html" data-start="21.0" data-duration="1.0" data-track-index="10" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-6 공급량 · 릴 22.0~24.5초 -->
+      <div id="mg6" data-composition-id="mg6" data-composition-src="compositions/mg6.html" data-start="22.0" data-duration="2.5" data-track-index="11" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+      <!-- MG-E 끝 카드 · 릴 24.5~32.0초 -->
+      <div id="mge" data-composition-id="mge" data-composition-src="compositions/mge.html" data-start="24.5" data-duration="7.5" data-track-index="12" data-track-kind="graphics" data-width="1920" data-height="1080"></div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

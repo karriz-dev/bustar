@@ -1,0 +1,136 @@
+<!-- MG-4 워터폴 (8박 · 4.0초). 회수재원 막대가 자라고 사업비 점선 → 1 ~ 8단계 조각이 박마다 하나씩 → 관객 조각(1 · 4 · 7)이 모여
+     관객 선순위 지급 ÷ 주수 → 1주당 지급액. 값은 V.waterfall(녹화 런의 정산 응답). 억 원은 소수 첫째(design.md 4.5). 원본: v7/src/mg-waterfall.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .w-head { position: absolute; left: 160px; top: 236px; font-size: 40px; font-weight: 700; }
+    #root .w-unit { position: absolute; left: 1560px; top: 250px; width: 200px; text-align: right; font-size: 28px; color: var(--fg-muted); }
+    #root .w-pool { position: absolute; left: 157px; top: 397px; width: 1606px; height: 102px; border: 2px solid var(--line-strong); border-radius: 6px; transform-origin: 0 50%; }
+    #root .w-seg { position: absolute; top: 400px; height: 96px; transform-origin: 0 50%; }
+    #root .w-cap { position: absolute; top: 352px; width: 0; height: 196px; border-left: 3px dashed var(--fg-muted); }
+    #root .w-cap-lab { position: absolute; top: 306px; font-size: 28px; color: var(--fg-muted); white-space: nowrap; }
+    #root .w-big { position: absolute; top: 520px; font-size: 32px; font-weight: 700; white-space: nowrap; }
+    #root .w-row { position: absolute; left: 1180px; font-size: 28px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 12px; }
+    #root .w-sq { width: 20px; height: 20px; border-radius: 4px; flex: none; }
+    #root .w-chip { font-size: 28px; font-weight: 500; color: var(--fg-muted); border: 1px solid var(--line-strong); border-radius: 8px; padding: 2px 10px; }
+    #root .w-g { position: absolute; top: 600px; height: 20px; }
+    #root .w-eq { position: absolute; left: 160px; top: 636px; font-size: 32px; color: var(--fg-body); white-space: nowrap; }
+    #root .w-per { position: absolute; left: 160px; top: 690px; display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+    #root .w-per-a { font-size: 44px; font-weight: 700; }
+    #root .w-per-n { font-size: 120px; font-weight: 800; color: var(--accent); line-height: 1.15; }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <div class="w-head"><span class="mg-mask"><span class="mg-line w-head-l"></span></span></div>
+    <div class="w-unit">(억 원)</div>
+    <div class="w-pool"></div>
+    <div class="w-segs"></div>
+    <div class="w-cap"></div>
+    <div class="w-cap-lab"></div>
+    <div class="w-labels"></div>
+    <div class="w-gs"></div>
+    <div class="w-eq"><span class="mg-mask"><span class="mg-line w-eq-l"></span></span></div>
+    <div class="w-per"><span class="mg-mask"><span class="mg-line w-per-a">1주당</span></span><span class="w-per-n"><span class="w-per-roll"></span></span><span class="mg-mask"><span class="mg-line w-per-a w-per-won">원</span></span></div>
+    <div class="mg-tag">구조도 · 값은 이 런의 API · 체인 조회값</div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const WF = V.waterfall;
+      const X0 = 160, WID = 1600, k = WID / WF.recoveryPool;
+      const NAMES = ["관객 원금", "금융사 원금", "운영사 성과보수", "관객 목표수익", "금융사 목표수익", "부산 축제기금", "초과이익 반분 · 관객", "초과이익 반분 · 금융사"];
+      const COLORS = ["--fan", "--fin", "--ops", "--fan-gain", "--fin-gain", "--city", "--fan-gain", "--fin-gain"];
+      const NUM = [1, 2, 3, 4, 5, 6, 7, 7].map(MG.n);
+      q(".w-head-l").textContent = `회수재원 ${MG.eok(WF.recoveryPool)}억 원`;
+      // 조각
+      let x = X0;
+      const segs = WF.steps.map((v, i) => {
+        const w = v * k;
+        const el = document.createElement("div");
+        el.className = "w-seg";
+        Object.assign(el.style, { left: `${x}px`, width: `${Math.max(2, w - 2)}px`, background: `var(${COLORS[i]})` });
+        q(".w-segs").appendChild(el);
+        const r = { el, x, w };
+        x += w;
+        return r;
+      });
+      const capX = X0 + WF.capex * k;
+      q(".w-cap").style.left = `${capX}px`;
+      Object.assign(q(".w-cap-lab").style, { left: `${capX - 120}px`, width: "240px", textAlign: "center" });
+      q(".w-cap-lab").textContent = `사업비 ${MG.eok(WF.capex)}`;
+      // 이름 · 금액: ①② 는 막대 아래 조각 가운데, ③ ~ ⑦ 은 오른쪽 목록
+      const labs = [];
+      [0, 1].forEach((i) => {
+        const el = document.createElement("div");
+        el.className = "w-big";
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line">${NUM[i]} ${NAMES[i]} ${MG.eok(WF.steps[i])}</span></span>`;
+        Object.assign(el.style, { left: `${segs[i].x}px`, width: `${segs[i].w}px`, textAlign: "center" });
+        q(".w-labels").appendChild(el);
+        labs[i] = el.querySelector(".mg-line");
+      });
+      const rows = [[2], [3], [4], [5], "chip", [6, 7]];
+      let chipLine = null;
+      rows.forEach((idx, r) => {
+        const el = document.createElement("div");
+        el.className = "w-row";
+        el.style.top = `${560 + r * 48}px`;
+        if (idx === "chip") {
+          el.style.left = "1212px";
+          el.innerHTML = `<span class="w-chip">가정 시나리오 · 부산시와 협의된 것 아님</span>`;
+          q(".w-labels").appendChild(el);
+          chipLine = el; // 테두리가 마스크에 잘리지 않게 칩은 페이드 + 6px 로 들어온다
+          return;
+        }
+        const sq = idx.map((i) => `<span class="w-sq" style="background:var(${COLORS[i]})"></span>`).join("");
+        const txt = idx.length === 2
+          ? `${MG.n(7)} 초과이익 반분 관객 ${MG.eok(WF.steps[6])} · 금융사 ${MG.eok(WF.steps[7])}`
+          : `${NUM[idx[0]]} ${NAMES[idx[0]]} ${MG.eok(WF.steps[idx[0]])}`;
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line" style="display:inline-flex;align-items:center;gap:12px">${sq}<span>${txt}</span></span></span>`;
+        q(".w-labels").appendChild(el);
+        idx.forEach((i) => (labs[i] = el.querySelector(".mg-line")));
+      });
+      // 관객 조각(1 · 4 · 7)을 모을 복사본
+      const fanIdx = [0, 3, 6];
+      let gx = X0;
+      const gs = fanIdx.map((i) => {
+        const el = document.createElement("div");
+        el.className = "w-g";
+        Object.assign(el.style, { left: `${segs[i].x}px`, width: `${Math.max(2, segs[i].w - 2)}px`, background: `var(${COLORS[i]})` });
+        q(".w-gs").appendChild(el);
+        const dx = gx - segs[i].x;
+        gx += segs[i].w;
+        return { el, dx };
+      });
+      q(".w-eq-l").textContent = `관객 선순위 ${MG.comma(WF.seniorPayout)}원 ÷ ${MG.comma(WF.seniorUnits)}주`;
+      const per = MG.roller(q(".w-per-roll"), ["0", MG.comma(WF.perUnit)]);
+      const tl = gsap.timeline({ paused: true });
+      per.set(tl, 0, 0);
+      // 0박: 회수재원 막대 · 사업비 점선
+      MG.rise(tl, q(".w-head-l"), 0, 0.35);
+      tl.fromTo(q(".w-pool"), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: MG.SOFT }, 0);
+      tl.fromTo(q(".w-cap"), { scaleY: 0 }, { scaleY: 1, duration: 0.3, ease: MG.S }, 0.15);
+      tl.fromTo(q(".w-cap-lab"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.2);
+      // 박마다 한 조각: ① 0.25 · ② 0.5 · ③ 1.0 · ④ 1.5 · ⑤ 2.0 · ⑥ 2.5 · ⑦ 3.0
+      const T = [0.25, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0];
+      segs.forEach((s, i) => {
+        tl.fromTo(s.el, { scaleX: 0 }, { scaleX: 1, duration: 0.38, ease: MG.S }, T[i]);
+        if (i !== 7) MG.rise(tl, labs[i], T[i] + 0.05, 0.35);
+      });
+      tl.fromTo(chipLine, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.SOFT }, 2.5);
+      // 8박: 관객 조각이 모여 → 1주당
+      gs.forEach(({ el, dx }, j) => {
+        tl.fromTo(el, { opacity: 0, x: 0, y: -200 }, { opacity: 1, duration: 0.05, ease: "none" }, 3.45);
+        tl.fromTo(el, { x: 0, y: -200 }, { x: dx, y: 0, duration: 0.35, ease: MG.S, immediateRender: false }, 3.45 + j * 0.02);
+      });
+      MG.rise(tl, q(".w-eq-l"), 3.5, 0.3);
+      root.querySelectorAll(".w-per .mg-line").forEach((el) => MG.rise(tl, el, 3.55, 0.3));
+      tl.fromTo(q(".w-per-n"), { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none" }, 3.55);
+      per.roll(tl, 0, 1, 3.58, 0.38, 0.02);
+      tl.set({}, {}, 4.0);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

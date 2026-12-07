@@ -1,0 +1,39 @@
+<template>
+<style>
+@font-face { font-family: "Pretendard"; src: url("assets/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 45 920; font-display: block; }
+#root { position: absolute; inset: 0; }
+#root .fr { position: absolute; overflow: hidden; background: #0b0b0d; box-shadow: 0 0 0 1px #2a2a33; visibility: hidden; }
+#root .cam { position: absolute; left: 0; top: 0; }
+#root .cam video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
+#root .ov { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#root .bx { position: absolute; border: 3px solid #fc2088; border-radius: 8px; opacity: 0; box-sizing: border-box; }
+#root .ring { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border: 4px solid #fc2088; border-radius: 50%; opacity: 0; box-sizing: border-box; }
+#root .cur { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#root .cur-b { position: absolute; left: -7px; top: -4px; width: 32px; height: 32px; transform-origin: 7px 4px; }
+#root .cur-b svg { width: 32px; height: 32px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
+#root .cur-b path { fill: #f4f4f6; stroke: #0b0b0d; stroke-width: 1.4; stroke-linejoin: round; }
+#root .tap { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(244,244,246,0.35); border: 2px solid rgba(244,244,246,0.85); opacity: 0; box-sizing: border-box; }
+</style>
+<div id="root" data-composition-id="s09" data-width="1920" data-height="1080">
+<div class="fr" id="s09-f0" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s09-m0" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s09-v0" class="clip" src="assets/rec/t7-console.mp4" data-start="0" data-duration="2.4" data-media-start="2.5" data-track-index="1" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="cur" id="s09-c0"><div class="cur-b" id="s09-c0b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div><div class="ring" id="s09-r0-0" style="left:320px;top:298px"></div></div></div></div>
+<div class="fr" id="s09-f1" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s09-m1" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s09-v1" class="clip" src="assets/rec/t7-console.mp4" data-start="5.4" data-duration="4.1" data-media-start="6.9" data-track-index="2" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="bx" id="s09-b1-0" style="left:766px;top:276px;width:612px;height:116px"></div><div class="bx" id="s09-b1-1" style="left:766px;top:236px;width:300px;height:34px"></div><div class="cur" id="s09-c1"><div class="cur-b" id="s09-c1b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div></div></div></div>
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+tl.set("#s09-f0",{visibility:"visible"},0);tl.set("#s09-f0",{visibility:"hidden"},2.4);
+tl.set("#s09-c0",{x:893,y:502},0);
+tl.fromTo("#s09-c0",{x:893,y:502},{x:320,y:298,duration:0.383,ease:"power1.inOut",immediateRender:false},1.637);
+tl.fromTo("#s09-r0-0",{opacity:0.95,scale:0.3},{opacity:0,scale:1,duration:0.5,ease:"power2.out",immediateRender:false},2.271);
+tl.fromTo("#s09-c0b",{scale:1},{scale:0.85,duration:0.08,immediateRender:false},2.271);tl.to("#s09-c0b",{scale:1,duration:0.14},2.351);
+tl.set("#s09-f1",{visibility:"visible"},5.4);tl.set("#s09-f1",{visibility:"hidden"},9.5);
+tl.set("#s09-m1",{transformOrigin:"1429.264px 345.189px"},5.449);tl.fromTo("#s09-m1",{scale:1},{scale:1.45,duration:0.45,ease:"power2.inOut",immediateRender:false},5.45);tl.to("#s09-m1",{scale:1,duration:0.45,ease:"power2.inOut"},9);
+tl.fromTo("#s09-b1-0",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},5.6);tl.to("#s09-b1-0",{opacity:0,duration:0.16,ease:"power1.in"},6.94);
+tl.fromTo("#s09-b1-1",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},7.3);tl.to("#s09-b1-1",{opacity:0,duration:0.16,ease:"power1.in"},8.74);
+tl.set("#s09-c1",{x:320,y:298},5.4);
+tl.set({}, {}, 9.5);
+window.__timelines = window.__timelines || {};
+window.__timelines["s09"] = tl;
+})();
+</script>
+</template>

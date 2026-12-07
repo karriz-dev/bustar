@@ -1,0 +1,110 @@
+<!-- MG-T 사업비 인출 (7박 · 3.5초). 신탁 계좌 잔액 → M1 · M2 · M3 · M4 가 한 박에 하나씩 승인되며 잔액은 내려가고 누적 인출은 올라감 →
+     누적 = 사업비(b6) → 그림이 실제 인출 표 자리로(b7). 값은 V.trust · V.drawdown(녹화 런의 신탁 원장 · 인출 응답). 원본: v7/src/mg-drawdown.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .t-head { position: absolute; top: 132px; font-size: 32px; font-weight: 700; color: var(--fg); white-space: nowrap; }
+    #root .t-sub { position: absolute; top: 190px; font-size: 28px; color: var(--fg-muted); white-space: nowrap; }
+    #root .t-num { position: absolute; top: 232px; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+    #root .t-num .t-n { font-size: 64px; font-weight: 800; }
+    #root .t-num small { font-size: 36px; font-weight: 700; color: var(--fg-body); }
+    #root .t-col { position: absolute; top: 0; width: 360px; height: 1080px; }
+    #root .t-ok { position: absolute; top: 350px; left: 160px; width: 40px; height: 40px; border-radius: 50%; background: var(--success);
+      display: flex; align-items: center; justify-content: center; }
+    #root .t-chip-w { position: absolute; top: 416px; left: 0; right: 0; display: flex; justify-content: center; }
+    #root .t-chip { height: 48px; padding: 0 18px; border-radius: 24px; border: 2px solid var(--line-strong); background: var(--surface);
+      font-size: 28px; font-weight: 700; color: var(--fg-body); display: flex; align-items: center; white-space: nowrap; }
+    #root .t-amt { position: absolute; top: 486px; left: 0; right: 0; text-align: center; font-size: 36px; font-weight: 800; color: var(--fg-muted); white-space: nowrap; }
+    #root .t-lab { position: absolute; top: 540px; left: 0; right: 0; text-align: center; font-size: 28px; line-height: 1.3; color: var(--fg-muted); word-break: keep-all; text-wrap: balance; }
+    #root .t-cap { position: absolute; left: 0; right: 0; top: 680px; text-align: center; font-size: 28px; color: var(--fg-body); }
+    #root .t-end { position: absolute; left: 0; right: 0; top: 740px; text-align: center; font-size: 40px; font-weight: 800; color: var(--fg); }
+    #root .t-to { position: absolute; border: 2px solid var(--line-strong); border-radius: 12px; }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <div class="t-all">
+      <svg class="mg-svg" viewBox="0 0 1920 1080">
+        <path class="ln t-l" pathLength="1" d="M 172 440 L 1748 440" stroke="#6e6e7a" />
+      </svg>
+      <div class="mg-dot t-d1" style="left:148px;top:428px;width:24px;height:24px;background:var(--fg-body)"></div>
+      <div class="mg-dot t-d2" style="left:1748px;top:428px;width:24px;height:24px;background:var(--ops)"></div>
+      <div class="t-head" style="left:160px"><span class="mg-mask"><span class="mg-line t-h1"></span></span></div>
+      <div class="t-head" style="right:160px;text-align:right"><span class="mg-mask"><span class="mg-line t-h2"></span></span></div>
+      <div class="t-sub t-s1" style="left:160px">신탁 잔액</div>
+      <div class="t-sub t-s2" style="right:160px;text-align:right">누적 인출</div>
+      <div class="t-num t-bal" style="left:160px;width:760px;overflow:hidden"><span class="t-bal-mv" style="display:flex;align-items:baseline;gap:10px"><span class="t-n"><span class="t-bal-roll"></span></span><small>원</small></span></div>
+      <div class="t-num t-cum" style="right:160px"><span class="t-n"><span class="t-cum-roll"></span></span><small>원</small></div>
+      <div class="t-cols"></div>
+      <div class="t-cap"><span class="mg-mask"><span class="mg-line t-cap-l">발행인(SPC) 요청 → 신탁사 A 승인 · 금융사 A 확인(모의)</span></span></div>
+      <div class="mg-tag">구조도 · 값은 이 런의 API 조회값</div>
+    </div>
+    <div class="t-to"></div>
+    <div class="t-end"><span class="mg-mask"><span class="mg-line t-end-l"></span></span></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const D = V.drawdown, T = V.trust;
+      q(".t-h1").textContent = `${T.account} · ${T.trustee}`;
+      q(".t-h2").textContent = T.payee; // 받는 곳(서버 drawdowns[].payee 그대로)
+      // 잔액은 내려가고 누적은 올라간다(같은 박에)
+      const bal = [T.balanceBefore], cum = [0];
+      D.forEach((d) => { bal.push(bal[bal.length - 1] - d.amount); cum.push(cum[cum.length - 1] + d.amount); });
+      const rb = MG.roller(q(".t-bal-roll"), bal.map(MG.comma));
+      const rc = MG.roller(q(".t-cum-roll"), cum.map(MG.comma));
+      const EM = 64; // 잔액 숫자 글자 크기
+      q(".t-end-l").textContent = `누적 인출 = 사업비 ${MG.eok(cum[cum.length - 1])}억 · 신탁 잔액 ${MG.comma(bal[bal.length - 1])}원`;
+      const CX = [360, 760, 1160, 1560];
+      const cols = D.map((d, i) => {
+        const el = document.createElement("div");
+        el.className = "t-col";
+        el.style.left = `${CX[i] - 180}px`;
+        el.innerHTML =
+          `<div class="t-ok"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0b0b0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>` +
+          `<div class="t-chip-w"><div class="t-chip">${d.m} · ${d.when}</div></div>` +
+          `<div class="t-amt">${MG.comma(d.amount)}원</div>` +
+          `<div class="t-lab">${d.label}</div>`;
+        q(".t-cols").appendChild(el);
+        return { ok: el.querySelector(".t-ok"), chip: el.querySelector(".t-chip"), amt: el.querySelector(".t-amt"), lab: el.querySelector(".t-lab"), all: el };
+      });
+      const TO = V.rects.mgTTo; // 실제 사업비 인출 표(녹화 프레임에서 잰 화면 자리)
+      MG.place(q(".t-to"), TO);
+      const tl = gsap.timeline({ paused: true });
+      rb.set(tl, 0, 0); rc.set(tl, 0, 0);
+      cols.forEach((c) => tl.set(c.ok, { scale: 0 }, 0));
+      // b1 신탁 계좌 · 잔액 · 선 · 마일스톤 넷(계획) · 요청 → 승인 줄
+      MG.rise(tl, q(".t-h1"), 0, 0.3);
+      tl.fromTo([q(".t-s1"), q(".t-bal")], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S }, 0.04);
+      tl.fromTo(q(".t-d1"), { scale: 0 }, { scale: 1, duration: 0.3, ease: MG.S }, 0.04);
+      MG.draw(tl, q(".t-l"), 0.1, 0.35);
+      cols.forEach((c, i) => tl.fromTo(c.all, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S }, 0.14 + i * 0.05));
+      tl.fromTo(q(".t-d2"), { scale: 0 }, { scale: 1, duration: 0.3, ease: MG.S }, 0.3);
+      MG.rise(tl, q(".t-h2"), 0.3, 0.3);
+      tl.fromTo([q(".t-s2"), q(".t-cum")], { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S }, 0.32);
+      MG.rise(tl, q(".t-cap-l"), 0.34, 0.3);
+      // b2 ~ b5 마일스톤 하나씩 승인: 체크 · 칩 테두리 · 금액이 밝아짐 · 잔액 ↓ · 누적 ↑
+      cols.forEach((c, i) => {
+        const t = 0.5 + i * 0.5;
+        tl.fromTo(c.ok, { scale: 0 }, { scale: 1, duration: 0.35, ease: MG.S, immediateRender: false }, t);
+        tl.to(c.chip, { borderColor: "#3ddc84", color: "#f4f4f6", duration: 0.15, ease: "none" }, t);
+        tl.to(c.amt, { color: "#f4f4f6", duration: 0.15, ease: "none" }, t);
+        rb.roll(tl, i, i + 1, t + 0.02, 0.4, 0.01);
+        // 잔액 숫자가 짧아지면(앞 칸이 빔) 왼쪽 맞춤을 지키도록 그만큼 왼쪽으로
+        if (rb.lead(i + 1) !== rb.lead(i)) tl.fromTo(q(".t-bal-mv"), { x: -rb.lead(i) * EM }, { x: -rb.lead(i + 1) * EM, duration: 0.4, ease: MG.S, immediateRender: false }, t + 0.02);
+        rc.roll(tl, i, i + 1, t + 0.02, 0.4, 0.01);
+      });
+      // b6 누적 = 사업비 · 잔액(누적 숫자가 멈춘 뒤)
+      MG.rise(tl, q(".t-end-l"), 2.5, 0.35);
+      // b7 실제 인출 표 자리로
+      tl.fromTo(q(".t-all"), { opacity: 1 }, { opacity: 0, duration: 0.3, ease: MG.SOFT, immediateRender: false }, 3.0);
+      tl.fromTo(q(".t-to"), { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: MG.S }, 3.05);
+      // 누적 = 사업비 줄은 표 상자가 자리 잡을 때까지 남겼다가 빠진다
+      tl.fromTo(q(".t-end"), { opacity: 1 }, { opacity: 0, duration: 0.2, ease: MG.SOFT, immediateRender: false }, 3.28);
+      tl.set({}, {}, 3.5);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

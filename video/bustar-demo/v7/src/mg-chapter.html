@@ -1,0 +1,76 @@
+<!-- 장 전환 MG-C2 ~ C5 (2박 · 1.0초). 지금 녹화 틀이 지금 칩으로 줄고(틀 → 칩), 다음 칩이 핑크, 가운데 단계 이름이 마스크 선 위로 →
+     이름이 내려가고 다음 칩이 다음 녹화 틀로 자람(칩 → 틀). 틀 안의 "녹화 자리"는 본편에서 실제 녹화가 대신한다(같은 clip-path).
+     매개: {{FROM}} → {{TO}}, 틀 {{FROM_LAYOUT}} → {{TO_LAYOUT}}. 원본: v7/src/mg-chapter.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .c-name { position: absolute; left: 0; right: 0; top: 430px; text-align: center; font-size: 96px; font-weight: 800; letter-spacing: -0.02em; }
+    #root .c-num { color: var(--accent); }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <svg class="mg-svg c-svg" viewBox="0 0 1920 1080"></svg>
+    <div class="c-frames"></div>
+    <div class="c-chips"></div>
+    <div class="c-name"><span class="mg-mask"><span class="mg-line c-name-line"><span class="c-num"></span> <span class="c-txt"></span></span></span></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const FROM = {{FROM}}, TO = {{TO}}, FL = "{{FROM_LAYOUT}}", TLY = "{{TO_LAYOUT}}";
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const CH = MG.chips(V.steps);
+      const chipEls = CH.map((c) => {
+        const el = document.createElement("div");
+        el.className = "mg-chip";
+        MG.place(el, c);
+        el.innerHTML = `<span>${c.text}</span><div class="mg-chip-on">${c.text}</div>`;
+        el.setAttribute("data-layout-allow-overlap", "");
+        q(".c-chips").appendChild(el);
+        return el;
+      });
+      q(".c-num").innerHTML = MG.n(TO);
+      q(".c-txt").textContent = V.steps[TO - 1];
+      const NS = "http://www.w3.org/2000/svg";
+      const mk = (r) => {
+        const f = document.createElement("div");
+        f.className = "mg-frame";
+        MG.place(f, r);
+        f.innerHTML = `<div class="mg-frame-label" data-layout-ignore>녹화 자리</div>`;
+        q(".c-frames").appendChild(f);
+        const o = document.createElementNS(NS, "rect");
+        ["x", "y", "width", "height"].forEach((k, i) => o.setAttribute(k, String([r.x, r.y, r.w, r.h][i])));
+        o.setAttribute("rx", "12");
+        o.setAttribute("fill", "none");
+        o.setAttribute("stroke", "#2a2a33");
+        o.setAttribute("stroke-width", "2");
+        q(".c-svg").appendChild(o);
+        return { f, o, r };
+      };
+      const outs = MG.LAYOUT[FL].map(mk);
+      const ins = MG.LAYOUT[TLY].map(mk);
+      const a = CH[FROM - 1], b = CH[TO - 1];
+      const tl = gsap.timeline({ paused: true });
+      tl.set(chipEls[FROM - 1].querySelector(".mg-chip-on"), { opacity: 1 }, 0);
+      // b1 틀 → 지금 칩
+      outs.forEach(({ f, o, r }) => {
+        tl.fromTo(f, { clipPath: MG.inset(r, r, 12), opacity: 1 }, { clipPath: MG.inset(a, r, 24), duration: 0.38, ease: MG.S }, 0);
+        tl.fromTo(o, { attr: { x: r.x, y: r.y, width: r.w, height: r.h, rx: 12 }, opacity: 1 }, { attr: { x: a.x, y: a.y, width: a.w, height: a.h, rx: 24 }, duration: 0.38, ease: MG.S }, 0);
+        tl.to([f, o], { opacity: 0, duration: 0.06, ease: "none" }, 0.38);
+      });
+      tl.fromTo(chipEls[FROM - 1].querySelector(".mg-chip-on"), { opacity: 1 }, { opacity: 0, duration: 0.1, ease: "none", immediateRender: false }, 0.12);
+      tl.fromTo(chipEls[TO - 1].querySelector(".mg-chip-on"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.22);
+      MG.rise(tl, q(".c-name-line"), 0.1, 0.36);
+      // b2 이름이 내려가고 다음 칩 → 다음 틀
+      MG.sink(tl, q(".c-name-line"), 0.45, 0.2);
+      ins.forEach(({ f, o, r }) => {
+        tl.fromTo(f, { clipPath: MG.inset(b, r, 24), opacity: 0 }, { clipPath: MG.inset(r, r, 12), opacity: 1, duration: 0.36, ease: MG.S }, 0.6);
+        tl.fromTo(o, { attr: { x: b.x, y: b.y, width: b.w, height: b.h, rx: 24 }, opacity: 0 }, { attr: { x: r.x, y: r.y, width: r.w, height: r.h, rx: 12 }, opacity: 1, duration: 0.36, ease: MG.S }, 0.6);
+      });
+      tl.set({}, {}, 1.0);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

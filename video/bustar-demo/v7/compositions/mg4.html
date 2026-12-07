@@ -1,0 +1,290 @@
+<!-- 만든 파일: tools/mg-sync.mjs (values.json, run). 고치려면 v7/src · v7/lib 를 고치고 다시 만든다 -->
+<!-- MG-4 워터폴 (8박 · 4.0초). 회수재원 막대가 자라고 사업비 점선 → 1 ~ 8단계 조각이 박마다 하나씩 → 관객 조각(1 · 4 · 7)이 모여
+     관객 선순위 지급 ÷ 주수 → 1주당 지급액. 값은 V.waterfall(녹화 런의 정산 응답). 억 원은 소수 첫째(design.md 4.5). 원본: v7/src/mg-waterfall.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */
+/* MG 공용 스타일 — 정본은 v7/lib/mg-lib.css. tools/mg-sync.mjs 가 각 장면의 MG-CSS 칸에 넣는다. 색은 design.md 토큰만 */
+@font-face {
+  font-family: "Pretendard";
+  src: url("assets/fonts/PretendardVariable.woff2") format("woff2");
+  font-weight: 45 920;
+  font-display: block;
+}
+#root {
+  --bg: #0b0b0d; --surface: #141418; --surface-2: #1b1b21; --surface-3: #26262e;
+  --line: #2a2a33; --line-strong: #6e6e7a; --fg: #f4f4f6; --fg-body: #c9c9d2; --fg-muted: #9a9aa6;
+  --accent: #fc2088; --accent-fill: #d6136f; --success: #3ddc84; --danger: #ff5d6c; --warning: #ffb84d;
+  --sol-purple: #9945ff; --sol-green: #14f195;
+  --fan: #fc2088; --fan-gain: #ff8cc3; --fin: #a774ff; --fin-gain: #cdb2ff; --city: #3ddc84; --ops: #6e6e7a;
+  position: absolute; inset: 0; overflow: hidden; background: var(--bg);
+  font-family: "Pretendard", sans-serif; color: var(--fg);
+  font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+}
+#root * { box-sizing: border-box; }
+.mg-abs { position: absolute; }
+.mg-mask { display: inline-block; overflow: hidden; vertical-align: bottom; line-height: 1.18; padding-bottom: 0.04em; }
+.mg-line { display: inline-block; will-change: auto; }
+.mg-roll { display: inline-flex; line-height: 1.15; white-space: nowrap; }
+.mg-slot { display: inline-block; height: 1.15em; overflow: hidden; text-align: center; }
+.mg-strip { display: flex; flex-direction: column; }
+.mg-cell { display: block; height: 1.15em; }
+.mg-chip { position: absolute; height: 48px; border-radius: 24px; border: 1px solid var(--line-strong); background: var(--surface);
+  color: var(--fg-body); font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.mg-chip-on { position: absolute; inset: -1px; border-radius: 24px; background: var(--accent-fill); color: #ffffff;
+  display: flex; align-items: center; justify-content: center; opacity: 0; }
+.mg-n { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em; border-radius: 50%;
+  border: 0.08em solid currentColor; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; vertical-align: 0.06em; }
+.mg-frame { position: absolute; background: var(--surface); }
+.mg-frame-label { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font-size: 28px; color: var(--fg-muted); }
+.mg-tag { position: absolute; left: 32px; bottom: 182px; font-size: 28px; color: var(--fg-muted); padding: 6px 14px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.mg-guard { position: absolute; right: 24px; bottom: 182px; font-size: 28px; color: var(--warning, #ffb84d); padding: 6px 14px; font-family: "Pretendard", sans-serif; z-index: 50;
+  border: 1px dashed var(--warning, #ffb84d); border-radius: 8px; background: var(--bg, #0b0b0d); }
+.mg-dot { position: absolute; border-radius: 50%; }
+.mg-label { position: absolute; font-size: 32px; font-weight: 600; color: var(--fg); white-space: nowrap; }
+.mg-small { position: absolute; font-size: 28px; color: var(--fg-muted); white-space: nowrap; }
+.mg-pill { position: absolute; font-size: 28px; font-weight: 600; padding: 6px 16px; border-radius: 22px; white-space: nowrap; }
+svg.mg-svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+svg.mg-svg .ln { fill: none; stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; stroke-linecap: round; }
+/* MG-CSS:END */
+    #root .w-head { position: absolute; left: 160px; top: 236px; font-size: 40px; font-weight: 700; }
+    #root .w-unit { position: absolute; left: 1560px; top: 250px; width: 200px; text-align: right; font-size: 28px; color: var(--fg-muted); }
+    #root .w-pool { position: absolute; left: 157px; top: 397px; width: 1606px; height: 102px; border: 2px solid var(--line-strong); border-radius: 6px; transform-origin: 0 50%; }
+    #root .w-seg { position: absolute; top: 400px; height: 96px; transform-origin: 0 50%; }
+    #root .w-cap { position: absolute; top: 352px; width: 0; height: 196px; border-left: 3px dashed var(--fg-muted); }
+    #root .w-cap-lab { position: absolute; top: 306px; font-size: 28px; color: var(--fg-muted); white-space: nowrap; }
+    #root .w-big { position: absolute; top: 520px; font-size: 32px; font-weight: 700; white-space: nowrap; }
+    #root .w-row { position: absolute; left: 1180px; font-size: 28px; font-weight: 600; white-space: nowrap; display: flex; align-items: center; gap: 12px; }
+    #root .w-sq { width: 20px; height: 20px; border-radius: 4px; flex: none; }
+    #root .w-chip { font-size: 28px; font-weight: 500; color: var(--fg-muted); border: 1px solid var(--line-strong); border-radius: 8px; padding: 2px 10px; }
+    #root .w-g { position: absolute; top: 600px; height: 20px; }
+    #root .w-eq { position: absolute; left: 160px; top: 636px; font-size: 32px; color: var(--fg-body); white-space: nowrap; }
+    #root .w-per { position: absolute; left: 160px; top: 690px; display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+    #root .w-per-a { font-size: 44px; font-weight: 700; }
+    #root .w-per-n { font-size: 120px; font-weight: 800; color: var(--accent); line-height: 1.15; }
+  </style>
+  <div id="root" data-composition-id="mg4" data-width="1920" data-height="1080">
+    <div class="w-head"><span class="mg-mask"><span class="mg-line w-head-l"></span></span></div>
+    <div class="w-unit">(억 원)</div>
+    <div class="w-pool"></div>
+    <div class="w-segs"></div>
+    <div class="w-cap"></div>
+    <div class="w-cap-lab"></div>
+    <div class="w-labels"></div>
+    <div class="w-gs"></div>
+    <div class="w-eq"><span class="mg-mask"><span class="mg-line w-eq-l"></span></span></div>
+    <div class="w-per"><span class="mg-mask"><span class="mg-line w-per-a">1주당</span></span><span class="w-per-n"><span class="w-per-roll"></span></span><span class="mg-mask"><span class="mg-line w-per-a w-per-won">원</span></span></div>
+    <div class="mg-tag">구조도 · 값은 이 런의 API · 체인 조회값</div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */
+/* MG 공용 함수 — 정본은 v7/lib/mg-lib.js. tools/mg-sync.mjs 가 각 장면의 MG-LIB 칸에 그대로 넣는다(장면 안에서 고치지 않는다).
+   모든 움직임은 GSAP 타임라인 위의 fromTo(transform · opacity · clip-path · stroke)라 시간의 함수다. 타이머 · 측정 · 네트워크 없음. */
+const MG = (() => {
+  // 닫힌 꼴 스프링(ζ 0.8 · ω 9 → 넘침 약 1.5%). p=1 에서 정확히 1.
+  // ζ = 1(임계 감쇠)은 wd = 0 이라 아래 식이 0 으로 나눠 NaN 이 된다 — 따로 닫힌 꼴 1 − e^(−ωp)(1 + ωp) 를 쓴다
+  const spring = (z = 0.8, w = 9) => {
+    const wd = w * Math.sqrt(Math.max(0, 1 - z * z));
+    const f = z >= 1
+      ? (p) => 1 - Math.exp(-w * p) * (1 + w * p)
+      : (p) => 1 - Math.exp(-z * w * p) * (Math.cos(wd * p) + ((z * w) / wd) * Math.sin(wd * p));
+    const e1 = f(1);
+    return (p) => (p >= 1 ? 1 : f(p) / e1);
+  };
+  const S = spring();
+  const SOFT = spring(1, 7); // 넘침 없음
+  const comma = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const eok = (n) => (n / 1e8).toFixed(1); // design.md 4.5 formatEok(소수 첫째)
+  const CELLS = "0123456789, "; // 굴림 칸 순서(쉼표 · 빈칸 포함)
+  const W_DIGIT = 0.62, W_COMMA = 0.3; // em — 측정하지 않는 고정 폭(고정폭 숫자)
+  // 굴러가는 숫자: el 안에 칸을 만든다. states = 문자열 목록(오른쪽 맞춤으로 같은 칸 수). 반환: { at(tl, k, t, d, stagger) , width(k) }
+  function roller(el, states) {
+    const n = Math.max(...states.map((s) => s.length));
+    const pad = states.map((s) => s.padStart(n, " "));
+    el.classList.add("mg-roll");
+    el.textContent = "";
+    const strips = [];
+    const widths = [];
+    for (let i = 0; i < n; i++) {
+      const chars = pad.map((s) => s[i]);
+      const w = chars.some((c) => /\d/.test(c)) ? W_DIGIT : chars.some((c) => c === ",") ? W_COMMA : 0;
+      widths.push({ w, chars });
+      const slot = document.createElement("span");
+      slot.className = "mg-slot";
+      slot.style.width = `${w}em`;
+      const strip = document.createElement("span");
+      strip.className = "mg-strip";
+      for (const c of CELLS) {
+        const cell = document.createElement("span");
+        cell.className = "mg-cell";
+        cell.textContent = c === " " ? " " : c;
+        strip.appendChild(cell);
+      }
+      slot.appendChild(strip);
+      el.appendChild(slot);
+      strips.push(strip);
+    }
+    const yp = (c) => (-CELLS.indexOf(c) * 100) / CELLS.length;
+    const api = {
+      n,
+      set(tl, k, t = 0) {
+        strips.forEach((s, i) => tl.set(s, { yPercent: yp(pad[k][i]) }, t));
+      },
+      roll(tl, from, to, t, d = 0.45, stagger = 0.025) {
+        strips.forEach((s, i) => {
+          const a = pad[from][i], b = pad[to][i];
+          if (a === b) return;
+          tl.fromTo(s, { yPercent: yp(a) }, { yPercent: yp(b), duration: d, ease: S, immediateRender: false }, t + (n - 1 - i) * stagger);
+        });
+      },
+      // 앞쪽 빈칸 폭(em): 가운데 맞춤 숫자를 x 로 옮길 때
+      lead(k) {
+        let w = 0;
+        for (let i = 0; i < n && pad[k][i] === " "; i++) w += widths[i].w;
+        return w;
+      },
+    };
+    return api;
+  }
+  // 단계 칩(위 막대) 자리 — 영상 전체가 같은 식을 쓴다. 글자 폭은 측정하지 않고 어림(한글 27 · 동그라미 숫자 27 · 빈칸 8 · 가운뎃점 10 · 그 밖 16, 28px)
+  const textW = (s) => [...s].reduce((a, c) => a + (/[가-힣①-⑳]/.test(c) ? 27 : c === " " ? 8 : c === "·" ? 10 : 16), 0);
+  // 동그라미 번호: 글꼴에 ①~⑤ 가 없어 작게 대체되므로 CSS 원 안에 숫자를 쓴다(앱 사이드바와 같은 꼴). 글자 크기는 둘레 글자와 같다
+  const n = (i) => `<span class="mg-n">${i}</span>`;
+  function chips(labels) {
+    const texts = labels.map((l, i) => `${n(i + 1)}&nbsp;${l}`);
+    const ws = labels.map((l) => textW(l) + 39 + 8 + 44);
+    const gap = 12, total = ws.reduce((a, b) => a + b, 0) + gap * 4;
+    let x = Math.round((1920 - total) / 2);
+    return texts.map((text, i) => {
+      const r = { text, x, y: 14, w: ws[i], h: 48 };
+      x += ws[i] + gap;
+      return r;
+    });
+  }
+  // 녹화 틀 자리(영상 전체 공통): C 콘솔 · P 휴대폰 · S 나란히(콘솔 + 휴대폰)
+  const LAYOUT = {
+    C: [{ x: 208, y: 76, w: 1504, h: 846 }],
+    P: [{ x: 764, y: 76, w: 391, h: 846 }],
+    S: [{ x: 94, y: 76, w: 1300, h: 731 }, { x: 1434, y: 76, w: 391, h: 846 }],
+  };
+  // 사각형 a 를 그린 요소(자리 = 틀 b)의 clip-path inset 문자열
+  const inset = (a, b, r) => `inset(${a.y - b.y}px ${b.x + b.w - (a.x + a.w)}px ${b.y + b.h - (a.y + a.h)}px ${a.x - b.x}px round ${r}px)`;
+  const place = (el, r) => Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
+  // 마스크 선 위로 올라오는 글자: wrapper(.mg-mask) 안의 .mg-line
+  const rise = (tl, el, t, d = 0.4) => tl.fromTo(el, { yPercent: 110 }, { yPercent: 0, duration: d, ease: S }, t);
+  const sink = (tl, el, t, d = 0.3) => tl.fromTo(el, { yPercent: 0 }, { yPercent: 110, duration: d, ease: SOFT, immediateRender: false }, t);
+  // 선 그리기: path/line 에 pathLength="1"
+  const draw = (tl, el, t, d = 0.4) => tl.fromTo(el, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: d, ease: SOFT, immediateRender: false }, t);
+  const vars = () => (window.__hyperframes && window.__hyperframes.getVariables ? window.__hyperframes.getVariables() : {});
+  // 자리표시 값 경고 칩(값이 녹화 런의 것이 아니면 보인다)
+  const guard = (root, v) => {
+    if (v.valuesSource === "run") return;
+    const g = document.createElement("div");
+    g.className = "mg-guard";
+    g.textContent = "자리표시 값 · 녹화 런 값으로 바꿀 것";
+    root.appendChild(g);
+  };
+  return { spring, S, SOFT, comma, eok, roller, chips, LAYOUT, inset, place, rise, sink, draw, vars, guard, textW, n };
+})();
+/* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {"valuesSource":"run","film":true,"note":"녹화 런 rec/v7 의 API 응답에서 tools/mg-values.mjs 로 만듦(2026-12-07T07:39:19.853Z). rects 는 tools/mg-rects.json(녹화 프레임에서 잼)","steps":["발행","투자","환매","분배금 입금","소각"],"supply":160000,"mint6":"3A1hwo","issuerRemain":159900,"a":{"units":50,"pk6":"6oMQ6S","payout":592400},"b":{"units":50,"pk6":"6LRDxK","payout":592400},"hook":{"amount":10,"x6":"ALRdkS","customCode":6001,"code":"RECIPIENT_NOT_WHITELISTED","sig6":"3zWTE7"},"trust":{"account":"BRF-27 관리신탁 계좌(모의)","trustee":"신탁사 A (가상)","payee":"기획사 A (가상) · 공급사(모의)","balanceBefore":2432000000,"balanceAfter":0},"drawdown":[{"m":"M1","when":"D-120","label":"청약 완료 · 발행","amount":80000000},{"m":"M2","when":"D-45","label":"헤드라이너 출연 계약 · 공연 취소보험","amount":817000000},{"m":"M3","when":"D-30","label":"업그레이드권 판매 시작","amount":275000000},{"m":"M4","when":"D-7 ~ D-DAY","label":"행사","amount":1260000000}],"waterfall":{"recoveryPool":3177647727,"capex":2432000000,"steps":[1600000000,832000000,74564772,240000000,208000000,111541477,55770739,55770739],"seniorPayout":1895770739,"seniorUnits":160000,"perUnit":11848},"ledger":[{"name":"금융사 A (가상)","amount":1095770739},{"name":"기획사 A (가상)","amount":74564772},{"name":"부산시 환원 (가상)","amount":213541477,"assumption":true,"parts":[{"name":"로열티","amount":102000000},{"name":"축제기금","amount":111541477}]}],"burn":{"preBurn":159900,"remain":100,"supplyAfter":0,"sig6":"G5sDo5"},"rects":{"_note":"녹화 프레임(CSS 픽셀)에서 잰 MG 도착 자리를 본편 배치(C 1504×846 @208,76 · S 콘솔 1300×731 @94,76)로 바꾼 값. 원본 좌표: t7-console 8.5초 실패 카드 두 층(767,332,289,56)·(1084,332,289,56) · t8-trustee 96초 '사업비 인출 — 마일스톤' 카드(260,266,760,544) · t11-console 20.5초 '③ 분배 — 보유자별 서명'(284,150,713,460) · t11-console 58.5초 공급량 카드(1041,202,371,171)","mg3Gate1":{"x":1009,"y":423,"w":302,"h":58},"mg3Gate2":{"x":1340,"y":423,"w":302,"h":58},"mgTTo":{"x":480,"y":354,"w":794,"h":568},"mg5To":{"x":350,"y":211,"w":644,"h":415},"mg6To":{"x":1034,"y":258,"w":335,"h":154}},"end":{"title":"BRF-27 실제 시연","web":"bustar.carl-lee.dev","admin":"bustar-admin.carl-lee.dev","repo":"github.com/karriz-dev/bustar","disclaimer1":"해커톤 참가작 · 데이터는 모두 가상 · 행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다","disclaimer2":"Solana devnet 시험망 · 실제 증권 · 실제 자산이 아니며 원금은 보장되지 않습니다"}} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="mg4"]');
+      const q = (s) => root.querySelector(s);
+      const WF = V.waterfall;
+      const X0 = 160, WID = 1600, k = WID / WF.recoveryPool;
+      const NAMES = ["관객 원금", "금융사 원금", "운영사 성과보수", "관객 목표수익", "금융사 목표수익", "부산 축제기금", "초과이익 반분 · 관객", "초과이익 반분 · 금융사"];
+      const COLORS = ["--fan", "--fin", "--ops", "--fan-gain", "--fin-gain", "--city", "--fan-gain", "--fin-gain"];
+      const NUM = [1, 2, 3, 4, 5, 6, 7, 7].map(MG.n);
+      q(".w-head-l").textContent = `회수재원 ${MG.eok(WF.recoveryPool)}억 원`;
+      // 조각
+      let x = X0;
+      const segs = WF.steps.map((v, i) => {
+        const w = v * k;
+        const el = document.createElement("div");
+        el.className = "w-seg";
+        Object.assign(el.style, { left: `${x}px`, width: `${Math.max(2, w - 2)}px`, background: `var(${COLORS[i]})` });
+        q(".w-segs").appendChild(el);
+        const r = { el, x, w };
+        x += w;
+        return r;
+      });
+      const capX = X0 + WF.capex * k;
+      q(".w-cap").style.left = `${capX}px`;
+      Object.assign(q(".w-cap-lab").style, { left: `${capX - 120}px`, width: "240px", textAlign: "center" });
+      q(".w-cap-lab").textContent = `사업비 ${MG.eok(WF.capex)}`;
+      // 이름 · 금액: ①② 는 막대 아래 조각 가운데, ③ ~ ⑦ 은 오른쪽 목록
+      const labs = [];
+      [0, 1].forEach((i) => {
+        const el = document.createElement("div");
+        el.className = "w-big";
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line">${NUM[i]} ${NAMES[i]} ${MG.eok(WF.steps[i])}</span></span>`;
+        Object.assign(el.style, { left: `${segs[i].x}px`, width: `${segs[i].w}px`, textAlign: "center" });
+        q(".w-labels").appendChild(el);
+        labs[i] = el.querySelector(".mg-line");
+      });
+      const rows = [[2], [3], [4], [5], "chip", [6, 7]];
+      let chipLine = null;
+      rows.forEach((idx, r) => {
+        const el = document.createElement("div");
+        el.className = "w-row";
+        el.style.top = `${560 + r * 48}px`;
+        if (idx === "chip") {
+          el.style.left = "1212px";
+          el.innerHTML = `<span class="w-chip">가정 시나리오 · 부산시와 협의된 것 아님</span>`;
+          q(".w-labels").appendChild(el);
+          chipLine = el; // 테두리가 마스크에 잘리지 않게 칩은 페이드 + 6px 로 들어온다
+          return;
+        }
+        const sq = idx.map((i) => `<span class="w-sq" style="background:var(${COLORS[i]})"></span>`).join("");
+        const txt = idx.length === 2
+          ? `${MG.n(7)} 초과이익 반분 관객 ${MG.eok(WF.steps[6])} · 금융사 ${MG.eok(WF.steps[7])}`
+          : `${NUM[idx[0]]} ${NAMES[idx[0]]} ${MG.eok(WF.steps[idx[0]])}`;
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line" style="display:inline-flex;align-items:center;gap:12px">${sq}<span>${txt}</span></span></span>`;
+        q(".w-labels").appendChild(el);
+        idx.forEach((i) => (labs[i] = el.querySelector(".mg-line")));
+      });
+      // 관객 조각(1 · 4 · 7)을 모을 복사본
+      const fanIdx = [0, 3, 6];
+      let gx = X0;
+      const gs = fanIdx.map((i) => {
+        const el = document.createElement("div");
+        el.className = "w-g";
+        Object.assign(el.style, { left: `${segs[i].x}px`, width: `${Math.max(2, segs[i].w - 2)}px`, background: `var(${COLORS[i]})` });
+        q(".w-gs").appendChild(el);
+        const dx = gx - segs[i].x;
+        gx += segs[i].w;
+        return { el, dx };
+      });
+      q(".w-eq-l").textContent = `관객 선순위 ${MG.comma(WF.seniorPayout)}원 ÷ ${MG.comma(WF.seniorUnits)}주`;
+      const per = MG.roller(q(".w-per-roll"), ["0", MG.comma(WF.perUnit)]);
+      const tl = gsap.timeline({ paused: true });
+      per.set(tl, 0, 0);
+      // 0박: 회수재원 막대 · 사업비 점선
+      MG.rise(tl, q(".w-head-l"), 0, 0.35);
+      tl.fromTo(q(".w-pool"), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: MG.SOFT }, 0);
+      tl.fromTo(q(".w-cap"), { scaleY: 0 }, { scaleY: 1, duration: 0.3, ease: MG.S }, 0.15);
+      tl.fromTo(q(".w-cap-lab"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.2);
+      // 박마다 한 조각: ① 0.25 · ② 0.5 · ③ 1.0 · ④ 1.5 · ⑤ 2.0 · ⑥ 2.5 · ⑦ 3.0
+      const T = [0.25, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.0];
+      segs.forEach((s, i) => {
+        tl.fromTo(s.el, { scaleX: 0 }, { scaleX: 1, duration: 0.38, ease: MG.S }, T[i]);
+        if (i !== 7) MG.rise(tl, labs[i], T[i] + 0.05, 0.35);
+      });
+      tl.fromTo(chipLine, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.SOFT }, 2.5);
+      // 8박: 관객 조각이 모여 → 1주당
+      gs.forEach(({ el, dx }, j) => {
+        tl.fromTo(el, { opacity: 0, x: 0, y: -200 }, { opacity: 1, duration: 0.05, ease: "none" }, 3.45);
+        tl.fromTo(el, { x: 0, y: -200 }, { x: dx, y: 0, duration: 0.35, ease: MG.S, immediateRender: false }, 3.45 + j * 0.02);
+      });
+      MG.rise(tl, q(".w-eq-l"), 3.5, 0.3);
+      root.querySelectorAll(".w-per .mg-line").forEach((el) => MG.rise(tl, el, 3.55, 0.3));
+      tl.fromTo(q(".w-per-n"), { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none" }, 3.55);
+      per.roll(tl, 0, 1, 3.58, 0.38, 0.02);
+      tl.set({}, {}, 4.0);
+      MG.guard(root, V);
+      window.__timelines["mg4"] = tl;
+    })();
+  </script>
+</template>

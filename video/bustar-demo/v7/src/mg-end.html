@@ -1,0 +1,54 @@
+<!-- MG-E 끝 카드 (15박 · 7.5초). 로고 페이드 + 위로 12px → 제목 · 흐름 → 주소 · 저장소 · 고지가 3박 안에 들어오고 정지(고지 6초).
+     원본: v7/src/mg-end.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .e-logo { position: absolute; left: 765px; top: 150px; width: 390px; height: 100px; }
+    #root .e-c { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; }
+    #root .e-title { top: 300px; font-size: 56px; font-weight: 800; }
+    #root .e-flow { top: 386px; font-size: 36px; font-weight: 600; color: var(--fg-body); }
+    #root .e-flow b { color: var(--accent); font-weight: 600; }
+    #root .e-url { top: 500px; font-size: 40px; font-weight: 700; }
+    #root .e-repo { top: 562px; font-size: 32px; color: var(--fg-body); }
+    #root .e-d1 { top: 690px; font-size: 30px; color: var(--fg-body); }
+    #root .e-d2 { top: 740px; font-size: 30px; color: var(--fg-body); }
+    #root .e-rule { position: absolute; left: 560px; top: 660px; width: 800px; border-top: 1px solid var(--line); }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080" data-hold>
+    <img class="e-logo" src="assets/brand/bustar-logo-dark-bg-master.png" alt="BUSTAR" />
+    <div class="e-c e-title"><span class="mg-mask"><span class="mg-line e-title-l"></span></span></div>
+    <div class="e-c e-flow"><span class="mg-mask"><span class="mg-line e-flow-l"></span></span></div>
+    <div class="e-c e-url"><span class="mg-mask"><span class="mg-line e-url-l"></span></span></div>
+    <div class="e-c e-repo"><span class="mg-mask"><span class="mg-line e-repo-l"></span></span></div>
+    <div class="e-rule"></div>
+    <div class="e-c e-d1"><span class="mg-mask"><span class="mg-line e-d1-l"></span></span></div>
+    <div class="e-c e-d2"><span class="mg-mask"><span class="mg-line e-d2-l"></span></span></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const E = V.end;
+      q(".e-title-l").textContent = E.title;
+      q(".e-flow-l").innerHTML = V.steps.map((s, i) => `<b>${MG.n(i + 1)}</b>&nbsp;${s}`).join("&nbsp;&nbsp;→&nbsp;&nbsp;");
+      q(".e-url-l").textContent = `${E.web}  ·  ${E.admin}`;
+      q(".e-repo-l").textContent = E.repo;
+      q(".e-d1-l").textContent = E.disclaimer1;
+      q(".e-d2-l").textContent = E.disclaimer2;
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(q(".e-logo"), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: MG.SOFT }, 0);
+      MG.rise(tl, q(".e-title-l"), 0.5, 0.4);
+      MG.rise(tl, q(".e-flow-l"), 0.6, 0.4);
+      MG.rise(tl, q(".e-url-l"), 1.0, 0.4);
+      MG.rise(tl, q(".e-repo-l"), 1.08, 0.4);
+      tl.fromTo(q(".e-rule"), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: MG.SOFT }, 0.95);
+      MG.rise(tl, q(".e-d1-l"), 1.04, 0.4);
+      MG.rise(tl, q(".e-d2-l"), 1.1, 0.4);
+      tl.set({}, {}, 7.5);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

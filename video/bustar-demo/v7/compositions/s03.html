@@ -1,0 +1,56 @@
+<template>
+<style>
+@font-face { font-family: "Pretendard"; src: url("assets/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 45 920; font-display: block; }
+#root { position: absolute; inset: 0; }
+#root .fr { position: absolute; overflow: hidden; background: #0b0b0d; box-shadow: 0 0 0 1px #2a2a33; visibility: hidden; }
+#root .cam { position: absolute; left: 0; top: 0; }
+#root .cam video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
+#root .ov { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#root .bx { position: absolute; border: 3px solid #fc2088; border-radius: 8px; opacity: 0; box-sizing: border-box; }
+#root .ring { position: absolute; width: 56px; height: 56px; margin: -28px 0 0 -28px; border: 4px solid #fc2088; border-radius: 50%; opacity: 0; box-sizing: border-box; }
+#root .cur { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+#root .cur-b { position: absolute; left: -7px; top: -4px; width: 32px; height: 32px; transform-origin: 7px 4px; }
+#root .cur-b svg { width: 32px; height: 32px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
+#root .cur-b path { fill: #f4f4f6; stroke: #0b0b0d; stroke-width: 1.4; stroke-linejoin: round; }
+#root .tap { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%; background: rgba(244,244,246,0.35); border: 2px solid rgba(244,244,246,0.85); opacity: 0; box-sizing: border-box; }
+</style>
+<div id="root" data-composition-id="s03" data-width="1920" data-height="1080">
+<div class="fr" id="s03-f0" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s03-m0" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s03-v0" class="clip" src="assets/rec/t3-issuer.mp4" data-start="0" data-duration="1.6" data-media-start="4.6" data-track-index="1" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="cur" id="s03-c0"><div class="cur-b" id="s03-c0b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div><div class="ring" id="s03-r0-0" style="left:1056px;top:239px"></div></div></div></div>
+<div class="fr" id="s03-f1" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s03-m1" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s03-v1" class="clip" src="assets/rec/t3-issuer.mp4" data-start="1.6" data-duration="3.1" data-media-start="7.6" data-track-index="2" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="bx" id="s03-b1-0" style="left:282px;top:222px;width:560px;height:80px"></div><div class="cur" id="s03-c1"><div class="cur-b" id="s03-c1b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div><div class="ring" id="s03-r1-0" style="left:1046px;top:299px"></div></div></div></div>
+<div class="fr" id="s03-f2" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s03-m2" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s03-v2" class="clip" src="assets/rec/t3-broker.mp4" data-start="4.7" data-duration="3" data-media-start="1.5" data-track-index="3" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="bx" id="s03-b2-0" style="left:282px;top:316px;width:620px;height:104px"></div><div class="cur" id="s03-c2"><div class="cur-b" id="s03-c2b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div><div class="ring" id="s03-r2-0" style="left:865px;top:249px"></div><div class="ring" id="s03-r2-1" style="left:893px;top:463px"></div></div></div></div>
+<div class="fr" id="s03-f3" style="left:208px;top:76px;width:1504px;height:846px;border-radius:12px"><div class="cam" id="s03-m3" style="width:1504px;height:846px" data-layout-allow-overflow><video id="s03-v3" class="clip" src="assets/rec/t3-broker.mp4" data-start="7.7" data-duration="2.1" data-media-start="8.5" data-track-index="4" muted playsinline></video><div class="ov" style="width:1440px;height:810px;transform:scale(1.044)" data-layout-allow-overflow><div class="cur" id="s03-c3"><div class="cur-b" id="s03-c3b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div><div class="ring" id="s03-r3-0" style="left:1111px;top:364px"></div></div></div></div>
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+tl.set("#s03-f0",{visibility:"visible"},0);tl.set("#s03-f0",{visibility:"hidden"},1.6);
+tl.set("#s03-c0",{x:789,y:172},0);
+tl.fromTo("#s03-c0",{x:789,y:172},{x:1056,y:239,duration:0.374,ease:"power1.inOut",immediateRender:false},0.264);
+tl.fromTo("#s03-r0-0",{opacity:0.95,scale:0.3},{opacity:0,scale:1,duration:0.5,ease:"power2.out",immediateRender:false},0.888);
+tl.fromTo("#s03-c0b",{scale:1},{scale:0.85,duration:0.08,immediateRender:false},0.888);tl.to("#s03-c0b",{scale:1,duration:0.14},0.968);
+tl.set("#s03-f1",{visibility:"visible"},1.6);tl.set("#s03-f1",{visibility:"hidden"},4.7);
+tl.fromTo("#s03-b1-0",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},3.25);tl.to("#s03-b1-0",{opacity:0,duration:0.16,ease:"power1.in"},4.39);
+tl.set("#s03-c1",{x:1046,y:299},1.6);
+tl.fromTo("#s03-c1",{x:1046,y:299},{x:572,y:288,duration:0.375,ease:"power1.inOut",immediateRender:false},2.893);
+tl.fromTo("#s03-r1-0",{opacity:0.95,scale:0.3},{opacity:0,scale:1,duration:0.5,ease:"power2.out",immediateRender:false},1.784);
+tl.fromTo("#s03-c1b",{scale:1},{scale:0.85,duration:0.08,immediateRender:false},1.784);tl.to("#s03-c1b",{scale:1,duration:0.14},1.864);
+tl.set("#s03-f2",{visibility:"visible"},4.7);tl.set("#s03-f2",{visibility:"hidden"},7.7);
+tl.fromTo("#s03-b2-0",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},6.85);tl.to("#s03-b2-0",{opacity:0,duration:0.16,ease:"power1.in"},7.44);
+tl.set("#s03-c2",{x:893,y:502},4.7);
+tl.fromTo("#s03-c2",{x:893,y:502},{x:865,y:249,duration:0.371,ease:"power1.inOut",immediateRender:false},4.736);
+tl.fromTo("#s03-c2",{x:865,y:249},{x:893,y:463,duration:0.378,ease:"power1.inOut",immediateRender:false},5.995);
+tl.fromTo("#s03-r2-0",{opacity:0.95,scale:0.3},{opacity:0,scale:1,duration:0.5,ease:"power2.out",immediateRender:false},5.357);
+tl.fromTo("#s03-c2b",{scale:1},{scale:0.85,duration:0.08,immediateRender:false},5.357);tl.to("#s03-c2b",{scale:1,duration:0.14},5.437);
+tl.fromTo("#s03-r2-1",{opacity:0.95,scale:0.3},{opacity:0,scale:1,duration:0.5,ease:"power2.out",immediateRender:false},6.623);
+tl.fromTo("#s03-c2b",{scale:1},{scale:0.85,duration:0.08,immediateRender:false},6.623);tl.to("#s03-c2b",{scale:1,duration:0.14},6.703);
+tl.set("#s03-f3",{visibility:"visible"},7.7);tl.set("#s03-f3",{visibility:"hidden"},9.8);
+tl.set("#s03-c3",{x:737.542,y:412.418},7.7);
+tl.fromTo("#s03-c3",{x:737.542,y:412.418},{x:1111,y:364,duration:0.14,ease:"power1.inOut",immediateRender:false},7.7);
+tl.fromTo("#s03-r3-0",{opacity:0.95,scale:0.3},{opacity:0,scale:1,duration:0.5,ease:"power2.out",immediateRender:false},8.09);
+tl.fromTo("#s03-c3b",{scale:1},{scale:0.85,duration:0.08,immediateRender:false},8.09);tl.to("#s03-c3b",{scale:1,duration:0.14},8.17);
+tl.set({}, {}, 9.8);
+window.__timelines = window.__timelines || {};
+window.__timelines["s03"] = tl;
+})();
+</script>
+</template>

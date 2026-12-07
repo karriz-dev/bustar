@@ -1,0 +1,56 @@
+<!-- MG-0 표지 (3박 · 1.5초). 로고 페이드 + 위로 12px → 제목 · 단계 칩 → 칩 막대가 위로, ① 칩에서 콘솔 틀이 자람.
+     원본 템플릿: v7/src/. compositions/ 의 파일은 tools/mg-sync.mjs 가 만든다(직접 고치지 않는다). -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .t-logo { position: absolute; left: 726px; top: 300px; width: 467px; height: 120px; }
+    #root .t-title { position: absolute; left: 0; right: 0; top: 470px; text-align: center; font-size: 48px; font-weight: 700; }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <img class="t-logo" src="assets/brand/bustar-logo-dark-bg-master.png" alt="BUSTAR" />
+    <div class="t-title"><span class="mg-mask"><span class="mg-line t-title-line">BRF-27 실제 시연</span></span></div>
+    <svg class="mg-svg t-svg" viewBox="0 0 1920 1080"><rect class="t-outline" x="0" y="0" width="0" height="0" rx="24" fill="none" stroke="#2a2a33" stroke-width="2" /></svg>
+    <div class="mg-frame t-frame"><div class="mg-frame-label" data-layout-ignore>콘솔 녹화 자리</div></div>
+    <div class="t-chips"></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const CH = MG.chips(V.steps);
+      const MID = 600; // 칩이 처음 놓이는 높이
+      const chipEls = CH.map((c, i) => {
+        const el = document.createElement("div");
+        el.className = "mg-chip";
+        MG.place(el, c);
+        el.innerHTML = `<span>${c.text}</span><div class="mg-chip-on">${c.text}</div>`;
+        el.setAttribute("data-layout-allow-overlap", "");
+        q(".t-chips").appendChild(el);
+        return el;
+      });
+      const C = MG.LAYOUT.C[0];
+      const frame = q(".t-frame");
+      MG.place(frame, C);
+      const c1 = CH[0];
+      const outline = q(".t-outline");
+      const tl = gsap.timeline({ paused: true });
+      // b1 로고(페이드 · 위치만, design.md 7.5)
+      tl.fromTo(q(".t-logo"), { opacity: 0.4, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: MG.SOFT }, 0);
+      // b2 제목 · 칩
+      MG.rise(tl, q(".t-title-line"), 0.5, 0.4);
+      chipEls.forEach((el, i) => tl.fromTo(el, { opacity: 0, y: MID - c1.y + 10, scale: 0.9 }, { opacity: 1, y: MID - c1.y, scale: 1, duration: 0.35, ease: MG.S }, 0.5 + i * 0.06));
+      // b3 로고 · 제목이 위로 빠지고, 칩 막대가 맨 위로, ① 이 핑크, ① 에서 콘솔 틀이 자람
+      tl.fromTo([q(".t-logo"), q(".t-title")], { opacity: 1, y: 0 }, { opacity: 0, y: -24, duration: 0.3, ease: MG.SOFT, immediateRender: false }, 1.0);
+      chipEls.forEach((el) => tl.fromTo(el, { y: MID - c1.y }, { y: 0, duration: 0.32, ease: MG.S, immediateRender: false }, 1.0));
+      tl.fromTo(chipEls[0].querySelector(".mg-chip-on"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 1.05);
+      tl.fromTo(frame, { clipPath: MG.inset(c1, C, 24), opacity: 0 }, { clipPath: MG.inset(C, C, 12), opacity: 1, duration: 0.33, ease: MG.S }, 1.14);
+      tl.fromTo(outline, { attr: { x: c1.x, y: c1.y, width: c1.w, height: c1.h, rx: 24 }, opacity: 0 },
+        { attr: { x: C.x, y: C.y, width: C.w, height: C.h, rx: 12 }, opacity: 1, duration: 0.33, ease: MG.S }, 1.14);
+      tl.set({}, {}, 1.5);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

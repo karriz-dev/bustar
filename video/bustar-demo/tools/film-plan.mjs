@@ -1,0 +1,279 @@
+// BUSTAR 시연 영상 v7 본편 계획 — 장면 · 녹화 구간 · 강조 상자 · 확대 · 내레이션 자리.
+// 시각은 모두 녹화 파일 안의 초(events.json 의 t − videoStartT)이고, 내레이션 `at` 만 장면 안의 초다.
+// 상자 · 확대 자리(r)는 녹화 화면의 CSS px(콘솔 1440×810, 휴대폰 390×844). 상자 자리는 녹화기의 box 기록이나
+// 녹화 프레임에서 잰 값이다(rec/v7/<take>/<shot>/events.json, 프레임은 ffmpeg 로 뽑아 봄).
+// 빌더: tools/film-build.mjs. 대본: SCRIPT-v7.md(장면 #0~#17).
+
+// ---- 꼬리표(SCRIPT-v7.md 표기 규칙) ----
+export const TAG = {
+  REAL: "실제 화면 · 가상 데이터",
+  DEVNET: "devnet 실제 실행",
+  AI: "AI 초안 · STAR Agent · 캐시 응답",
+  EVENT: "부산국제록페스티벌 2027 · 예시 · 주최 측과 협의된 상품 아님",
+  BUSAN: "가정 시나리오 · 부산시와 협의된 것 아님",
+  VKRW: "가상 원화 · 실제 원화 아님",
+  EXPLORER: "Solana Explorer(devnet)",
+  MOCK: (x) => `모의 연동(${x})`,
+};
+export const GUARD = {
+  SENIOR: "하방 방어 · 관객 선순위",
+  TRUST: "하방 방어 · 신탁 보관",
+  DRAW: "하방 방어 · 마일스톤 인출",
+};
+const ROLE = {
+  SPC: "발행인(SPC)",
+  SPC_REQ: "발행인(SPC) · 요청",
+  BROKER_REQ: "증권사 A · 요청",
+  BROKER_OK: "증권사 A · 승인",
+  TRUSTEE: "신탁사 A",
+  TRUSTEE_OK: "신탁사 A · 승인",
+  OP: "플랫폼 운영자(BUSTAR)",
+  INV: "투자자 B",
+};
+
+// ---- 자리(CSS px) ----
+const R = {
+  PROCURE: { x: 250, y: 632, w: 1164, h: 116 }, // t1 4.5: 조달 구조 · 관객 선순위 16억 · 금융사 후순위 8.3억
+  GATE1: { x: 280, y: 211, w: 366, h: 279 }, // t1 9.0: 기본 65.1 · 발행 적합
+  GATE2: { x: 655, y: 211, w: 366, h: 279 }, // t1 21.5: 보수 91.1 · 발행하지 않음
+  MISS1: { x: 966, y: 152, w: 424, h: 150 }, // t2 15.0: 누락 1건
+  MISS0: { x: 966, y: 264, w: 424, h: 106 }, // t2 22.5: 필수 기재 누락이 없습니다
+  MAKER: { x: 282, y: 222, w: 560, h: 80 }, // t3-issuer 10.5: Maker 발행인(SPC) → Checker 증권사 A · 보낸 사람은 승인 못 함
+  APPROVED: { x: 282, y: 316, w: 620, h: 104 }, // t3-broker 4.5: 승인했습니다
+  PH_BAR: { x: 12, y: 748, w: 366, h: 28 }, // t4: 고정 줄 "원금 비보장 · 42.8% 미만이면 원금 손실"
+  PH_SUB: { x: 16, y: 406, w: 358, h: 106 }, // t4 7.0(스크롤 501): 금융사 후순위 출자 8.3억
+  PH_LOSS: { x: 196, y: 364, w: 178, h: 108 }, // t4 12.0(스크롤 429): 관객 손실 시작 42.8% 미만
+  PH_CUSTODY: { x: 20, y: 368, w: 350, h: 80 }, // t4 17.6: 청약금 650,000원 · 보관 신탁사 A (가상)
+  PH_APPLIED: { x: 30, y: 356, w: 345, h: 90 }, // t4 25.5: 청약 65주 · 650,000원 · 신탁 보관
+  BROW: { x: 284, y: 403, w: 713, h: 54 }, // t5-trustee 기록: B 65 → 50 · 환급
+  FUNDIN: { x: 474, y: 384, w: 184, h: 66 }, // t5-trustee 12.5: 금융사 후순위 출자금 · 들어옴 832,000,000원
+  BAL5: { x: 284, y: 577, w: 363, h: 93 }, // t5-trustee 기록: 지금 잔액 2,432,000,000
+  LEDGER5: { x: 280, y: 380, w: 380, h: 294 },
+  CHECK5: { x: 284, y: 406, w: 1104, h: 64 }, // t5-trustee 기록: 대사 일치 · 잔액 = 사업비
+  SUPPLY160: { x: 280, y: 280, w: 180, h: 36 }, // t6 13.8: 발행 수량 160,000주
+  MINT: { x: 752, y: 290, w: 636, h: 112 }, // t6 13.8: 이 종목의 mint
+  ISSUE: { x: 276, y: 276, w: 1116, h: 130 },
+  DROW_B: { x: 284, y: 400, w: 716, h: 56 }, // t6 29.5: 데모 투자자 B 50주 · 전송 완료
+  PH_50: { x: 24, y: 313, w: 62, h: 46 }, // t6-phone 기록: 50주
+  CARD7: { x: 752, y: 164, w: 636, h: 333 }, // t7: 실패 카드
+  L6001: { x: 766, y: 276, w: 612, h: 116 }, // t7 9.5: Transfer Hook 오류 6001 · 두 층
+  SIG7: { x: 766, y: 236, w: 300, h: 34 }, // t7 9.5: 실패 서명 3zWTE7
+  BAL8: { x: 1046, y: 270, w: 360, h: 40 }, // t8 기록: 신탁 잔액
+  APPR8: { x: 878, y: 386, w: 112, h: 37 }, // t8-trustee 기록: M1 승인됨 · 인출
+  P85: { x: 1040, y: 316, w: 372, h: 106 }, // t9 14.2: 지금 판매율 85%
+  BAL9: { x: 282, y: 575, w: 367, h: 97 }, // t9-trustee 기록: 지금 잔액 3,279,647,727
+  PREUNIT: { x: 276, y: 641, w: 244, h: 38 }, // t10-trustee 기록: 1주당 11,848원(미리보기)
+  UNIT: { x: 318, y: 463, w: 681, h: 58 }, // t10-trustee 기록: 1주당 지급액 11,848
+  DROW: { x: 318, y: 391, w: 681, h: 55 }, // t11 기록: B 50주 · 592,400 · 서명
+  OFFCHAIN: { x: 1054, y: 500, w: 344, h: 306 }, // t11 27.5: 금융사 · 기획사 · 부산시 환원 신탁 지급(모의)
+  PH_DIST: { x: 24, y: 270, w: 342, h: 176 }, // t11-phone 42.5: 받은 분배 592,400 vKRW · 서명
+  PH_PRIN: { x: 24, y: 304, w: 342, h: 60 }, // t11b 5.0: 분배금(확정) 592,400원 · 투자원금 500,000원
+  SUP0: { x: 1056, y: 222, w: 340, h: 124 }, // t11 59.0: SUPPLY · 공급량 0주
+  EXROW: { x: 236, y: 682, w: 984, h: 58 }, // t12 8.0: 맨 위 줄 G5sDo5 · Burn Checked
+  EXHOOK: { x: 741, y: 353, w: 663, h: 43 }, // t12b 기록: BUSTAR_HOOK_REJECT 로그
+};
+
+// 구간 = { shot, from, to, role, role2?, phone?, tags, boxes:[{r, at, until}], zooms:[{r, at, until, z}] }
+// 인서트 = { mg, dur }
+// 장면 = { id, name, step, layout(C|P|S), guard?, items[], narr:[{sid, at}] }
+export const SCENES = [
+  { id: "s00", name: "#0 시작 · BRF-27", step: 1, layout: "C",
+    items: [
+      { mg: "mg0", dur: 1.5 },
+      { shot: "t1-console", from: 0.8, to: 6.6, role: ROLE.SPC, tags: [TAG.REAL, TAG.EVENT],
+        boxes: [{ r: R.PROCURE, at: 3.75, until: 5.95 }], zooms: [{ r: R.PROCURE, at: 3.6, until: 6.05, z: 1.2 }] },
+    ],
+    narr: [{ sid: "s0", at: 1.8 }] },
+  { id: "s01", name: "#1 STAR Score · 발행 게이트", step: 1, layout: "C",
+    items: [
+      { shot: "t1-console", from: 7.1, to: 10.1, role: ROLE.SPC, tags: [TAG.REAL],
+        boxes: [{ r: R.GATE1, at: 7.75, until: 9.5 }], zooms: [{ r: R.GATE1, at: 7.6, until: 9.55, z: 1.35 }] },
+      { shot: "t1-console", from: 19.4, to: 25.1, role: ROLE.SPC, tags: [TAG.REAL],
+        boxes: [{ r: R.GATE2, at: 21.95, until: 23.3 }], zooms: [{ r: R.GATE2, at: 21.8, until: 23.35, z: 1.35 }] },
+    ],
+    narr: [{ sid: "s1a", at: 0.25 }, { sid: "s1b", at: 4.7 }] },
+  { id: "s02", name: "#2 신고서 초안 · 누락 점검", step: 1, layout: "C",
+    items: [
+      { shot: "t2-console", from: 3.4, to: 5.4, role: ROLE.SPC, tags: [TAG.REAL] },
+      { shot: "t2-console", from: 9.9, to: 11.4, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI] },
+      { shot: "t2-console", from: 14.2, to: 16.9, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI],
+        boxes: [{ r: R.MISS1, at: 14.45, until: 16.35 }], zooms: [{ r: R.MISS1, at: 14.3, until: 16.4, z: 1.5 }] },
+      { shot: "t2-console", from: 18.0, to: 19.8, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI] },
+      { shot: "t2-console", from: 21.9, to: 23.2, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI],
+        boxes: [{ r: R.MISS0, at: 22.0, until: 23.05 }] },
+    ],
+    narr: [{ sid: "s2", at: 0.4 }] },
+  { id: "s03", name: "#3 광고 심사 · 승인 · 청약 열기", step: 1, layout: "C",
+    items: [
+      { shot: "t3-issuer", from: 4.6, to: 6.2, role: ROLE.SPC_REQ, tags: [TAG.REAL] },
+      { shot: "t3-issuer", from: 7.6, to: 10.7, role: ROLE.SPC_REQ, tags: [TAG.REAL],
+        boxes: [{ r: R.MAKER, at: 9.25, until: 10.55 }] },
+      { shot: "t3-broker", from: 1.5, to: 4.5, role: ROLE.BROKER_OK, tags: [TAG.REAL],
+        boxes: [{ r: R.APPROVED, at: 3.65, until: 4.4 }] },
+      { shot: "t3-broker", from: 8.5, to: 10.6, role: ROLE.BROKER_OK, tags: [TAG.REAL] },
+    ],
+    narr: [{ sid: "s3a", at: 0.2 }, { sid: "s3b", at: 4.35 }] },
+  { mgOnly: true, id: "c2", mg: "mgc2", dur: 1.0 },
+  { id: "s04", name: "#4 투자자 앱 · 위험 먼저", step: 2, layout: "P", guard: GUARD.SENIOR,
+    items: [
+      { shot: "t4-phone", from: 1.9, to: 9.9, role: ROLE.INV, tags: [TAG.REAL],
+        boxes: [{ r: R.PH_BAR, at: 3.9, until: 5.5 }, { r: R.PH_SUB, at: 6.6, until: 9.7 }] },
+      { shot: "t4-phone", from: 10.7, to: 14.3, role: ROLE.INV, tags: [TAG.REAL],
+        boxes: [{ r: R.PH_LOSS, at: 10.75, until: 13.05 }] },
+    ],
+    narr: [{ sid: "s4a", at: 1.8 }, { sid: "s4b", at: 3.95 }] },
+  { id: "s05", name: "#5 청약하기 · 청약금 신탁", step: 2, layout: "P", guard: GUARD.TRUST,
+    items: [
+      { shot: "t4-phone", from: 14.3, to: 20.0, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.PH_CUSTODY, at: 17.4, until: 19.9 }] },
+      { shot: "t4-phone", from: 23.9, to: 26.2, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.PH_APPLIED, at: 24.6, until: 26.1 }] },
+    ],
+    narr: [{ sid: "s5", at: 1.9 }] },
+  { id: "s06", name: "#6 배정 · 신탁 계좌", step: 2, layout: "C", guard: GUARD.TRUST,
+    items: [
+      { shot: "t5-broker", from: 1.8, to: 4.0, role: ROLE.BROKER_REQ, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")] },
+      { shot: "t5-trustee", from: 1.8, to: 5.9, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.BROW, at: 4.0, until: 5.4 }], zooms: [{ r: R.BROW, at: 3.9, until: 5.4, z: 1.4 }] },
+      { shot: "t5-trustee", from: 10.9, to: 14.1, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.FUNDIN, at: 11.25, until: 12.4 }, { r: R.BAL5, at: 12.5, until: 13.55 }],
+        zooms: [{ r: R.LEDGER5, at: 11.0, until: 13.6, z: 1.6 }] },
+      { shot: "t5-trustee", from: 18.4, to: 19.9, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.CHECK5, at: 18.5, until: 19.8 }] },
+    ],
+    narr: [{ sid: "s6a", at: 0.6 }, { sid: "s6b", at: 5.6 }] },
+  { id: "s07", name: "#7 devnet 발행 · 배정분 전송", step: 2, layout: "S",
+    items: [
+      { shot: "t6-console", phone: "t6-phone", from: 2.7, to: 4.4, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET] },
+      { shot: "t6-console", phone: "t6-phone", from: 12.3, to: 15.3, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET],
+        boxes: [{ r: R.SUPPLY160, at: 12.55, until: 13.5 }, { r: R.MINT, at: 13.6, until: 14.75 }],
+        zooms: [{ r: R.ISSUE, at: 12.35, until: 14.8, z: 1.25 }] },
+      { shot: "t6-console", phone: "t6-phone", from: 19.0, to: 21.0, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET] },
+      { shot: "t6-console", phone: "t6-phone", from: 27.9, to: 30.4, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET],
+        boxes: [{ r: R.DROW_B, at: 28.15, until: 29.85 }], zooms: [{ r: R.DROW_B, at: 28.0, until: 29.9, z: 1.4 }] },
+    ],
+    narr: [{ sid: "s7", at: 0.3 }] },
+  { id: "s08", name: "#8 지갑에 50주", step: 2, layout: "P",
+    items: [
+      { mg: "mg2", dur: 3.0 },
+      { shot: "t6-phone", from: 30.1, to: 32.9, role: ROLE.INV, tags: [TAG.DEVNET],
+        boxes: [{ r: R.PH_50, at: 30.6, until: 32.8 }] },
+    ],
+    narr: [{ sid: "s8", at: 3.2 }] },
+  { id: "s09", name: "#9 Transfer Hook 거부", step: 2, layout: "C",
+    items: [
+      { shot: "t7-console", from: 2.5, to: 4.9, role: ROLE.OP, tags: [TAG.DEVNET] },
+      { mg: "mg3", dur: 3.0 },
+      { shot: "t7-console", from: 6.9, to: 11.0, role: ROLE.OP, tags: [TAG.DEVNET],
+        boxes: [{ r: R.L6001, at: 7.1, until: 8.6 }, { r: R.SIG7, at: 8.8, until: 10.4 }],
+        zooms: [{ r: R.CARD7, at: 6.95, until: 10.5, z: 1.45 }] },
+    ],
+    narr: [{ sid: "s9a", at: 1.2 }, { sid: "s9b", at: 5.55 }] },
+  { id: "s10", name: "#10 사업비 인출 M1~M4", step: 2, layout: "C", guard: GUARD.DRAW,
+    items: [
+      { shot: "t8-issuer", from: 0.3, to: 1.9, role: ROLE.SPC_REQ, tags: [TAG.MOCK("신탁 · 사업비 인출")],
+        boxes: [{ r: R.BAL8, at: 0.45, until: 1.35 }], zooms: [{ r: R.BAL8, at: 0.35, until: 1.4, z: 1.6 }] },
+      { shot: "t8-issuer", from: 6.0, to: 9.0, role: ROLE.SPC_REQ, tags: [TAG.MOCK("신탁 · 사업비 인출")] },
+      { shot: "t8-trustee", from: 19.1, to: 22.3, role: ROLE.TRUSTEE_OK, tags: [TAG.MOCK("신탁 · 사업비 인출")],
+        boxes: [{ r: R.APPR8, at: 21.0, until: 22.2 }] },
+      { mg: "mgt", dur: 3.5 },
+      { shot: "t8-trustee", from: 95.0, to: 96.9, role: ROLE.TRUSTEE_OK, tags: [TAG.MOCK("신탁 · 사업비 인출")],
+        boxes: [{ r: R.BAL8, at: 95.15, until: 96.35 }], zooms: [{ r: R.BAL8, at: 95.05, until: 96.4, z: 1.6 }] },
+    ],
+    narr: [{ sid: "s10", at: 0.2 }] },
+  { mgOnly: true, id: "c3", mg: "mgc3", dur: 1.0 },
+  { id: "s11", name: "#11 판매 · 매출금 신탁", step: 3, layout: "C",
+    items: [
+      { shot: "t9-console", from: 2.4, to: 3.6, role: ROLE.OP, tags: [TAG.MOCK("가상 판매 배치 · 신탁 집계")] },
+      { shot: "t9-console", from: 5.4, to: 6.6, role: ROLE.OP, tags: [TAG.MOCK("가상 판매 배치 · 신탁 집계")] },
+      { shot: "t9-console", from: 8.4, to: 9.6, role: ROLE.OP, tags: [TAG.MOCK("가상 판매 배치 · 신탁 집계")] },
+      { shot: "t9-console", from: 11.4, to: 14.4, role: ROLE.OP, tags: [TAG.MOCK("가상 판매 배치 · 신탁 집계")],
+        boxes: [{ r: R.P85, at: 12.2, until: 13.8 }], zooms: [{ r: R.P85, at: 12.0, until: 13.85, z: 1.4 }] },
+      { shot: "t9-trustee", from: 0.7, to: 3.3, role: ROLE.TRUSTEE, tags: [TAG.MOCK("가상 판매 배치 · 신탁 집계")],
+        boxes: [{ r: R.BAL9, at: 1.0, until: 2.75 }], zooms: [{ r: R.BAL9, at: 0.8, until: 2.8, z: 1.5 }] },
+    ],
+    narr: [{ sid: "s11", at: 1.0 }] },
+  { id: "s12", name: "#12 정산 요청 · 확정 · 1주당 상환액", step: 3, layout: "C",
+    items: [
+      { shot: "t10-issuer", from: 1.9, to: 4.2, role: ROLE.SPC_REQ, tags: [TAG.REAL] },
+      { shot: "t10-trustee", from: 4.4, to: 7.3, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.BUSAN],
+        boxes: [{ r: R.PREUNIT, at: 5.5, until: 6.75 }], zooms: [{ r: R.PREUNIT, at: 5.4, until: 6.8, z: 1.5 }] },
+      { shot: "t10-trustee", from: 8.8, to: 11.8, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL] },
+      { mg: "mg4", dur: 4.0 },
+      { shot: "t10-trustee", from: 22.0, to: 24.4, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL],
+        boxes: [{ r: R.UNIT, at: 22.3, until: 23.85 }], zooms: [{ r: R.UNIT, at: 22.1, until: 23.9, z: 1.4 }] },
+    ],
+    narr: [{ sid: "s12a", at: 1.4 }, { sid: "s12b", at: 8.3 }] },
+  { mgOnly: true, id: "c4", mg: "mgc4", dur: 1.0 },
+  { id: "s13", name: "#13 분배 · 신탁 지급", step: 4, layout: "S",
+    items: [
+      { shot: "t11-console", phone: "t11-phone", from: 7.0, to: 9.1, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET, TAG.VKRW] },
+      { mg: "mg5", dur: 3.0 },
+      { shot: "t11-console", phone: "t11-phone", from: 20.6, to: 24.2, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET, TAG.VKRW],
+        boxes: [{ r: R.DROW, at: 21.05, until: 23.7 }], zooms: [{ r: R.DROW, at: 20.9, until: 23.75, z: 1.4 }] },
+      { shot: "t11-console", phone: "t11-phone", from: 26.2, to: 29.9, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.MOCK("신탁 지급"), TAG.BUSAN],
+        boxes: [{ r: R.OFFCHAIN, at: 26.5, until: 29.2 }], zooms: [{ r: R.OFFCHAIN, at: 26.35, until: 29.3, z: 1.3 }] },
+    ],
+    narr: [{ sid: "s13a", at: 2.2 }, { sid: "s13b", at: 8.1 }] },
+  { id: "s14", name: "#14 지갑에 분배금", step: 4, layout: "P",
+    items: [
+      { shot: "t11-phone", from: 41.0, to: 44.4, role: ROLE.INV, tags: [TAG.DEVNET, TAG.VKRW],
+        boxes: [{ r: R.PH_DIST, at: 41.3, until: 44.3 }] },
+      { shot: "t11b-phone", from: 2.8, to: 6.5, role: ROLE.INV, tags: [TAG.REAL],
+        boxes: [{ r: R.PH_PRIN, at: 3.1, until: 6.4 }] },
+    ],
+    narr: [{ sid: "s14a", at: 0.2 }, { sid: "s14b", at: 4.15 }] },
+  { mgOnly: true, id: "c5", mg: "mgc5", dur: 1.0 },
+  { id: "s15", name: "#15 소각 · 공급량 0", step: 5, layout: "S",
+    items: [
+      { shot: "t11-console", phone: "t11-phone", from: 51.0, to: 53.6, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET] },
+      { mg: "mg6", dur: 2.5 },
+      { shot: "t11-console", phone: "t11-phone", from: 57.3, to: 60.4, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET],
+        boxes: [{ r: R.SUP0, at: 57.5, until: 59.85 }], zooms: [{ r: R.SUP0, at: 57.35, until: 59.9, z: 1.6 }] },
+    ],
+    narr: [{ sid: "s15", at: 0.2 }] },
+  { id: "s16", name: "#16 Solana Explorer", step: 5, layout: "C",
+    items: [
+      { shot: "t12-explorer", from: 6.2, to: 9.4, role: null, tags: [TAG.DEVNET, TAG.EXPLORER],
+        boxes: [{ r: R.EXROW, at: 6.5, until: 8.85 }], zooms: [{ r: R.EXROW, at: 6.3, until: 8.9, z: 1.3 }] },
+      { shot: "t12b-explorer-tx", from: 0.9, to: 3.2, role: null, tags: [TAG.DEVNET, TAG.EXPLORER] },
+      { shot: "t12b-explorer-tx", from: 11.4, to: 14.4, role: null, tags: [TAG.DEVNET, TAG.EXPLORER],
+        boxes: [{ r: R.EXHOOK, at: 11.55, until: 13.85 }], zooms: [{ r: R.EXHOOK, at: 11.45, until: 13.9, z: 1.5 }] },
+    ],
+    narr: [{ sid: "s16", at: 0.3 }] },
+  { id: "s17", name: "#17 끝 카드", step: null, layout: null, end: true,
+    items: [{ mg: "mge", dur: 7.5 }],
+    narr: [{ sid: "s17", at: 0.3 }] },
+];
+
+// ---- 내레이션 문장(ElevenLabs words[] 시각, 장 파일 안의 초) · 자막 ----
+// cut = 자막을 둘로 나누는 문장 안의 초(뒤 조각의 첫 낱말 시작)
+export const TAKES = { ch1: "ch1-a", ch2: "ch2-a", ch3: "ch3-b", s13b: "s13b-a" };
+export const SENTENCES = {
+  s0: { ch: "ch1", t0: 0, t1: 4.88, cap: ["BRF-27, 부산국제록페스티벌 관객 선순위 증권입니다."] },
+  s1a: { ch: "ch1", t0: 5.04, t1: 9.36, cap: ["STAR Score 손익분기 65.1%로 발행 적합입니다."] },
+  s1b: { ch: "ch1", t0: 9.52, t1: 13.52, cap: ["보수 시나리오는 91.1%라 발행하지 않습니다."] },
+  s2: { ch: "ch1", t0: 13.6, t1: 20.08, cut: [3.68], cap: ["구조를 확정하면 STAR Agent가 신고서 초안을 쓰고,", "규칙 점검이 빠진 기재 사항을 잡아냅니다."] },
+  s3a: { ch: "ch1", t0: 20.16, t1: 24.16, cap: ["신고서는 발행인(SPC)이 올리고 증권사가 승인합니다."] },
+  s3b: { ch: "ch1", t0: 24.32, t1: 28.0, cap: ["올린 사람은 승인할 수 없고, 승인이 나면 청약을 엽니다."] },
+  s4a: { ch: "ch2", t0: 0, t1: 2.0, cap: ["원금은 보장되지 않습니다."] },
+  s4b: { ch: "ch2", t0: 2.16, t1: 10.24, cut: [3.68], cap: ["손실은 금융사 후순위 8.3억이 먼저 떠안고,", "판매율 42.8% 아래부터 관객 원금이 줄어듭니다."] },
+  s5: { ch: "ch2", t0: 10.4, t1: 15.12, cap: ["65주를 청약하면 청약금 65만 원은 신탁사에 보관됩니다."] },
+  s6a: { ch: "ch2", t0: 15.2, t1: 19.92, cap: ["증권사가 요청하고 신탁사가 승인해 65주가 50주가 됩니다."] },
+  s6b: { ch: "ch2", t0: 20.08, t1: 25.28, cap: ["금융사 출자금까지 더해 신탁 계좌에 사업비 24.3억이 모입니다."] },
+  s7: { ch: "ch2", t0: 25.36, t1: 33.12, cut: [4.96], cap: ["배정이 끝나면 devnet에 Token-2022로 16만 주를 발행하고,", "허가 목록에 올린 지갑으로 배정분을 보냅니다."] },
+  s8: { ch: "ch2", t0: 33.2, t1: 35.6, cap: ["투자자 지갑에 50주가 들어옵니다."] },
+  s9a: { ch: "ch2", t0: 35.68, t1: 39.36, cap: ["허가 목록 밖 지갑으로 보내면 Transfer Hook이 거부합니다."] },
+  s9b: { ch: "ch2", t0: 39.44, t1: 42.4, cap: ["오류 코드 6001과 서명이 남습니다."] },
+  s10: { ch: "ch2", t0: 42.56, t1: 48.64, cut: [4.32], cap: ["사업비 24.3억은 마일스톤마다 SPC가 요청하고", "신탁사가 승인해야 나갑니다."] },
+  s11: { ch: "ch3", t0: 0, t1: 6.96, cut: [4.64], cap: ["업그레이드권 판매율이 두 기준선을 넘어 85%까지 오르고,", "매출금은 신탁 계좌에 모입니다."] },
+  s12a: { ch: "ch3", t0: 7.04, t1: 11.76, cap: ["축제가 끝나면 SPC가 정산을 요청하고 신탁사가 확정합니다."] },
+  s12b: { ch: "ch3", t0: 11.92, t1: 17.76, cut: [2.64], cap: ["관객 원금부터 워터폴 순서로 나눠,", "1주당 11,848원이 정해집니다."] },
+  s13a: { ch: "ch3", t0: 17.92, t1: 21.2, cap: ["관객 몫은 devnet에서 가상 원화로 보냅니다."] },
+  s13b: { ch: "s13b", t0: 0, t1: 4.32, cap: ["금융사 · 기획사 · 부산시 몫은 신탁사가 지급했습니다."] },
+  s14a: { ch: "ch3", t0: 26.0, t1: 29.84, cap: ["지갑에 가상 원화 592,400원이 들어옵니다."] },
+  s14b: { ch: "ch3", t0: 30.0, t1: 32.0, cap: ["원금은 50만 원이었습니다."] },
+  s15: { ch: "ch3", t0: 32.08, t1: 37.92, cut: [4.08], cap: ["발행인 잔량은 분배 전에, 투자자 보유분은 마지막에 소각해", "공급량이 0이 됩니다."] },
+  s16: { ch: "ch3", t0: 38.04, t1: 43.92, cut: [3.24], cap: ["탐색기에도 방금 소각한 서명이 맨 위에 있고,", "거부된 전송은 실패로 남아 있습니다."] },
+  s17: { ch: "ch3", t0: 44.053, t1: 48.8, cap: [] }, // 끝 카드: 자막 띠 없음(고지가 화면에 있음)
+};

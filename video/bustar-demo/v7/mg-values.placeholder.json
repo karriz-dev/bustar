@@ -1,0 +1,154 @@
+{
+  "valuesSource": "placeholder",
+  "note": "자리표시 값 — 덱 v7 · api.md 계약의 기대값(A 50 + B 50 체인, 사업비 인출은 신고서 부록 drawdownPlan). 서명 · 주소는 '······'. 녹화 뒤 rec/v7 의 API · 체인 응답에서 같은 꼴의 assets/mg/values.json(valuesSource: run)을 만든다(빼내는 도구는 녹화 응답 모양을 본 뒤 tools/ 에 둔다).",
+  "steps": [
+    "발행",
+    "투자",
+    "환매",
+    "분배금 입금",
+    "소각"
+  ],
+  "supply": 160000,
+  "mint6": "······",
+  "issuerRemain": 159900,
+  "a": {
+    "units": 50,
+    "pk6": "······",
+    "payout": 592400
+  },
+  "b": {
+    "units": 50,
+    "pk6": "······",
+    "payout": 592400
+  },
+  "hook": {
+    "amount": 10,
+    "x6": "······",
+    "customCode": 6001,
+    "code": "RECIPIENT_NOT_WHITELISTED",
+    "sig6": "······"
+  },
+  "trust": {
+    "account": "BRF-27 관리신탁 계좌(모의)",
+    "trustee": "신탁사 A (가상)",
+    "payee": "기획사 A (가상) · 공급사(모의)",
+    "balanceBefore": 2432000000,
+    "balanceAfter": 0,
+    "note": "api.md §0.15.2 BRF-27 기본 흐름의 값(배정 확정 뒤 2,432,000,000 = 사업비 → 인출 M1~M4 뒤 0). 녹화 런의 GET /events/{id}/trust 응답(account.name · account.trustee · drawdowns[].payee · balance)으로 바꾼다"
+  },
+  "drawdown": [
+    {
+      "m": "M1",
+      "when": "D-120",
+      "label": "청약 완료 · 발행",
+      "amount": 80000000
+    },
+    {
+      "m": "M2",
+      "when": "D-45",
+      "label": "헤드라이너 출연 계약 · 공연 취소보험",
+      "amount": 817000000
+    },
+    {
+      "m": "M3",
+      "when": "D-30",
+      "label": "업그레이드권 판매 시작",
+      "amount": 275000000
+    },
+    {
+      "m": "M4",
+      "when": "D-7 ~ D-DAY",
+      "label": "행사",
+      "amount": 1260000000
+    }
+  ],
+  "waterfall": {
+    "recoveryPool": 3177647727,
+    "capex": 2432000000,
+    "steps": [
+      1600000000,
+      832000000,
+      74564772,
+      240000000,
+      208000000,
+      111541477,
+      55770739,
+      55770739
+    ],
+    "seniorPayout": 1895770739,
+    "seniorUnits": 160000,
+    "perUnit": 11848
+  },
+  "ledger": [
+    {
+      "name": "금융사 A (가상)",
+      "amount": 1095770739
+    },
+    {
+      "name": "기획사 A (가상)",
+      "amount": 74564772
+    },
+    {
+      "name": "부산 축제기금 (가상)",
+      "amount": 213541477,
+      "assumption": true,
+      "parts": [
+        {
+          "name": "로열티",
+          "amount": 102000000
+        },
+        {
+          "name": "기금",
+          "amount": 111541477
+        }
+      ]
+    }
+  ],
+  "burn": {
+    "preBurn": 159900,
+    "remain": 100,
+    "supplyAfter": 0,
+    "sig6": "······"
+  },
+  "rects": {
+    "mg3Gate1": {
+      "x": 560,
+      "y": 470,
+      "w": 380,
+      "h": 120
+    },
+    "mg3Gate2": {
+      "x": 980,
+      "y": 470,
+      "w": 380,
+      "h": 120
+    },
+    "mg5To": {
+      "x": 94,
+      "y": 400,
+      "w": 860,
+      "h": 380
+    },
+    "mg6To": {
+      "x": 1000,
+      "y": 420,
+      "w": 560,
+      "h": 200
+    },
+    "mgTTo": {
+      "x": 260,
+      "y": 300,
+      "w": 1400,
+      "h": 420
+    }
+  },
+  "rectsNote": "rects 는 녹화 프레임에서 잰 화면 좌표(1920×1080, 녹화 틀 배치 적용 뒤)로 바꾼다 — 지금은 자리표시",
+  "end": {
+    "title": "BRF-27 실제 시연",
+    "web": "bustar.carl-lee.dev",
+    "admin": "bustar-admin.carl-lee.dev",
+    "repo": "github.com/karriz-dev/bustar",
+    "disclaimer1": "해커톤 참가작 · 데이터는 모두 가상 · 행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다",
+    "disclaimer2": "Solana devnet 시험망 · 실제 증권 · 실제 자산이 아니며 원금은 보장되지 않습니다"
+  }
+}

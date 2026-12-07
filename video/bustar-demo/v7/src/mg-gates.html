@@ -1,0 +1,82 @@
+<!-- MG-3 두 관문 (6박 · 3.0초). issuer → investor-x 10주: ① Token-2022(계정 잠김) 통과 → ② Transfer Hook(허가 목록)에서 거부 · 오류 →
+     두 관문이 실제 실패 카드의 두 층 상자 자리로. 값은 V.hook(녹화 런의 전송 응답). 원본: v7/src/mg-gates.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .g-txt { position: absolute; text-align: center; width: 320px; }
+    #root .g-t1 { font-size: 32px; font-weight: 700; }
+    #root .g-t2 { font-size: 28px; color: var(--fg-muted); margin-top: 6px; }
+    #root .g-mark { position: absolute; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    #root .g-tok { position: absolute; left: 236px; top: 496px; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--accent-fill); color: #fff;
+      font-size: 28px; font-weight: 700; display: flex; align-items: center; border: 2px solid transparent; }
+    #root .g-err { position: absolute; left: 0; right: 0; top: 700px; text-align: center; font-size: 44px; font-weight: 800; color: var(--danger); }
+    #root .g-sig { position: absolute; left: 0; right: 0; top: 770px; text-align: center; font-size: 28px; color: var(--fg-muted); }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <svg class="mg-svg" viewBox="0 0 1920 1080">
+      <path class="ln g-l" pathLength="1" d="M 316 520 L 1604 520" stroke="#6e6e7a" />
+      <rect class="g-b1" x="660" y="520" width="320" height="0" rx="12" fill="#141418" stroke="#6e6e7a" stroke-width="3" />
+      <rect class="g-b2" x="1100" y="520" width="320" height="0" rx="12" fill="#141418" stroke="#6e6e7a" stroke-width="3" />
+    </svg>
+    <div class="g-fade">
+      <div class="mg-dot g-iss" style="left:284px;top:504px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="mg-small" style="left:200px;top:560px;width:200px;text-align:center">issuer</div>
+      <div class="mg-dot g-x" style="left:1604px;top:504px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="mg-small g-x-lab" style="left:1470px;top:560px;width:300px;text-align:center"></div>
+      <div class="mg-small" style="left:1470px;top:600px;width:300px;text-align:center">허가 목록 밖</div>
+      <div class="g-txt" style="left:660px;top:468px"><div class="g-t1"><span class="mg-n">1</span> Token-2022</div><div class="g-t2">계정 잠김 확인</div></div>
+      <div class="g-txt" style="left:1100px;top:468px"><div class="g-t1"><span class="mg-n">2</span> Transfer Hook</div><div class="g-t2">허가 목록 확인</div></div>
+      <div class="g-mark g-ok" style="left:872px;top:392px;background:var(--success)"><svg width="30" height="30" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#0b0b0d" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="g-mark g-no" style="left:1312px;top:392px;background:var(--danger)"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#0b0b0d" stroke-width="3.2" stroke-linecap="round"/></svg></div>
+      <div class="g-tok"></div>
+      <div class="g-err"><span class="mg-mask"><span class="mg-line g-err-l"></span></span></div>
+      <div class="g-sig"><span class="mg-mask"><span class="mg-line g-sig-l"></span></span></div>
+      <div class="mg-tag">구조도 · 값은 이 런의 API · 체인 조회값</div>
+    </div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const H = V.hook;
+      q(".g-tok").textContent = `${H.amount}주`;
+      q(".g-x-lab").textContent = `investor-x · ${H.x6}`;
+      q(".g-err-l").textContent = `오류 ${H.customCode} · ${H.code}`;
+      q(".g-sig-l").textContent = `실패 서명 ${H.sig6} · Solana devnet`;
+      const B1 = { x: 660, y: 420, w: 320, h: 200 }, B2 = { x: 1100, y: 420, w: 320, h: 200 };
+      const T1 = V.rects.mg3Gate1, T2 = V.rects.mg3Gate2; // 실제 실패 카드의 두 층 상자(녹화 프레임에서 잰 자리)
+      const at = (r, rx) => ({ x: r.x, y: r.y, width: r.w, height: r.h, rx });
+      const tl = gsap.timeline({ paused: true });
+      // b1 선 · 두 관문 · 토큰 출발
+      MG.draw(tl, q(".g-l"), 0, 0.35);
+      tl.fromTo(q(".g-b1"), { attr: at({ x: B1.x, y: 520, w: B1.w, h: 0 }, 12) }, { attr: at(B1, 12), duration: 0.35, ease: MG.S }, 0.05);
+      tl.fromTo(q(".g-b2"), { attr: at({ x: B2.x, y: 520, w: B2.w, h: 0 }, 12) }, { attr: at(B2, 12), duration: 0.35, ease: MG.S }, 0.1);
+      tl.fromTo(root.querySelectorAll(".g-txt"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.2);
+      tl.fromTo(q(".g-tok"), { opacity: 0, x: 0 }, { opacity: 1, x: 120, duration: 0.3, ease: MG.SOFT }, 0.2);
+      // b2 첫 관문 체크
+      tl.fromTo(q(".g-ok"), { scale: 0 }, { scale: 1, duration: 0.35, ease: MG.S }, 0.5);
+      tl.to(q(".g-b1"), { attr: { stroke: "#3ddc84" }, duration: 0.15, ease: "none" }, 0.5);
+      // b3 첫 관문을 지남
+      tl.fromTo(q(".g-tok"), { x: 120 }, { x: 760, duration: 0.42, ease: "power2.inOut", immediateRender: false }, 1.0);
+      // b4 둘째 관문에서 거부 — 부딪혀 반 칸 튕김
+      tl.fromTo(q(".g-no"), { scale: 0 }, { scale: 1, duration: 0.35, ease: MG.S }, 1.5);
+      tl.to(q(".g-b2"), { attr: { stroke: "#ff5d6c" }, duration: 0.15, ease: "none" }, 1.5);
+      tl.fromTo(q(".g-tok"), { x: 760 }, { x: 820, duration: 0.14, ease: "power2.in", immediateRender: false }, 1.5);
+      tl.fromTo(q(".g-tok"), { x: 820 }, { x: 750, duration: 0.3, ease: MG.S, immediateRender: false }, 1.64);
+      tl.to(q(".g-tok"), { borderColor: "#ff5d6c", backgroundColor: "#141418", color: "#ff5d6c", duration: 0.15, ease: "none" }, 1.64);
+      // b5 오류 코드 · 실패 서명
+      MG.rise(tl, q(".g-err-l"), 2.0, 0.35);
+      MG.rise(tl, q(".g-sig-l"), 2.08, 0.35);
+      // b6 두 관문 → 실제 카드의 두 층 상자
+      tl.fromTo(q(".g-fade"), { opacity: 1 }, { opacity: 0, duration: 0.25, ease: MG.SOFT, immediateRender: false }, 2.5);
+      tl.to(q(".g-l"), { opacity: 0, duration: 0.2, ease: "none" }, 2.5);
+      tl.fromTo(q(".g-b1"), { attr: at(B1, 12) }, { attr: at(T1, 8), duration: 0.45, ease: MG.S, immediateRender: false }, 2.52);
+      tl.fromTo(q(".g-b2"), { attr: at(B2, 12) }, { attr: at(T2, 8), duration: 0.45, ease: MG.S, immediateRender: false }, 2.52);
+      tl.set({}, {}, 3.0);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

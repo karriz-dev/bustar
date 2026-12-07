@@ -1,0 +1,89 @@
+<!-- MG-2 토큰 흐름 (6박 · 3.0초 — 발행인 잔량이 굴러 멈춘 뒤 한 박 쉰다). 발행 수량이 발행인 점에 → 선이 허가 목록 관문을 지나 A · B 지갑으로 → 토큰 · 50주 → 발행인 잔량 →
+     B 지갑 점이 휴대폰 틀로 커짐. 값은 V(녹화 런의 발행 · 배정분 전송 응답). 원본: v7/src/mg-token.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .k-num { position: absolute; font-size: 64px; font-weight: 800; }
+    #root .k-unit { font-size: 40px; font-weight: 700; margin-left: 6px; color: var(--fg-body); }
+    #root .k-gate { position: absolute; left: 948px; top: 380px; width: 24px; height: 240px; border-radius: 12px; border: 3px solid var(--line-strong); background: var(--surface-2); }
+    #root .k-tok { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--accent); }
+    #root .k-phone { position: absolute; background: var(--surface); }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <div class="k-all">
+      <svg class="mg-svg" viewBox="0 0 1920 1080">
+        <path class="ln k-l0" pathLength="1" d="M 348 500 L 944 500" stroke="#6e6e7a" />
+        <path class="ln k-la" pathLength="1" d="M 976 500 L 1544 384" stroke="#6e6e7a" />
+        <path class="ln k-lb" pathLength="1" d="M 976 500 L 1544 616" stroke="#6e6e7a" />
+      </svg>
+      <div class="mg-dot k-iss" style="left:316px;top:484px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="k-num k-iss-num" style="left:160px;top:392px"><span class="k-iss-roll"></span><span class="k-unit">주</span></div>
+      <div class="mg-small k-iss-lab" style="left:160px;top:540px"><span class="mg-mask"><span class="mg-line k-iss-lab-l"></span></span></div>
+      <div class="mg-small k-iss-note" style="left:160px;top:584px"><span class="mg-mask"><span class="mg-line k-iss-note-l"></span></span></div>
+      <div class="k-gate"></div>
+      <div class="mg-label k-gate-lab" style="left:760px;top:316px;width:400px;text-align:center"><span class="mg-mask"><span class="mg-line k-gate-l">허가 목록(KYC)</span></span></div>
+      <div class="mg-dot k-a" style="left:1544px;top:368px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="mg-dot k-b" style="left:1544px;top:600px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="k-num k-a-num" style="left:1600px;top:300px"><span class="k-a-roll"></span><span class="k-unit">주</span></div>
+      <div class="k-num k-b-num" style="left:1600px;top:532px"><span class="k-b-roll"></span><span class="k-unit">주</span></div>
+      <div class="mg-small k-a-lab" style="left:1600px;top:384px"></div>
+      <div class="mg-small k-b-lab" style="left:1600px;top:616px"></div>
+      <div class="k-tok k-ta" style="left:332px;top:500px"></div>
+      <div class="k-tok k-tb" style="left:332px;top:500px"></div>
+      <div class="mg-tag">구조도 · 값은 이 런의 API · 체인 조회값</div>
+    </div>
+    <div class="k-phone"><div class="mg-frame-label" data-layout-ignore>휴대폰 녹화 자리</div></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const sup = MG.comma(V.supply), rem = MG.comma(V.issuerRemain);
+      q(".k-iss-lab-l").textContent = `발행인 · mint ${V.mint6}`;
+      q(".k-iss-note-l").textContent = "발행인 지갑에 남음 · 체인 밖 배정분(모의)";
+      q(".k-a-lab").textContent = `투자자 A · ${V.a.pk6}`;
+      q(".k-b-lab").textContent = `투자자 B · ${V.b.pk6}`;
+      const iss = MG.roller(q(".k-iss-roll"), [sup, rem]);
+      const ra = MG.roller(q(".k-a-roll"), ["0", MG.comma(V.a.units)]);
+      const rb = MG.roller(q(".k-b-roll"), ["0", MG.comma(V.b.units)]);
+      const P = MG.LAYOUT.S[1]; // 나란히 배치의 휴대폰 틀
+      const phone = q(".k-phone");
+      MG.place(phone, P);
+      const dotB = { x: 1544, y: 600, w: 32, h: 32 };
+      const tl = gsap.timeline({ paused: true });
+      iss.set(tl, 0, 0); ra.set(tl, 0, 0); rb.set(tl, 0, 0);
+      // b1 발행 수량이 발행인 점 위로
+      tl.fromTo(q(".k-iss"), { scale: 0 }, { scale: 1, duration: 0.35, ease: MG.S }, 0);
+      tl.fromTo(q(".k-iss-num"), { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: MG.S }, 0.05);
+      MG.rise(tl, q(".k-iss-lab-l"), 0.15, 0.35);
+      // b2 선 → 관문 → 두 지갑
+      MG.draw(tl, q(".k-l0"), 0.5, 0.3);
+      tl.fromTo(q(".k-gate"), { scaleY: 0 }, { scaleY: 1, duration: 0.3, ease: MG.S }, 0.55);
+      MG.rise(tl, q(".k-gate-l"), 0.6, 0.3);
+      MG.draw(tl, q(".k-la"), 0.75, 0.25);
+      MG.draw(tl, q(".k-lb"), 0.75, 0.25);
+      [".k-a", ".k-b"].forEach((s) => tl.fromTo(q(s), { scale: 0 }, { scale: 1, duration: 0.3, ease: MG.S }, 0.85));
+      [".k-a-num", ".k-b-num", ".k-a-lab", ".k-b-lab"].forEach((s) => tl.fromTo(q(s), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.9));
+      // b3 토큰 둘이 선을 따라 가고 0 → 50
+      [[".k-ta", 384], [".k-tb", 616]].forEach(([s, y]) => {
+        tl.fromTo(q(s), { opacity: 0, x: 0, y: 0 }, { opacity: 1, duration: 0.05, ease: "none" }, 1.0);
+        tl.fromTo(q(s), { x: 0 }, { x: 628, duration: 0.22, ease: "power1.in", immediateRender: false }, 1.0);
+        tl.fromTo(q(s), { x: 628, y: 0 }, { x: 1228, y: y - 500, duration: 0.2, ease: "power1.out", immediateRender: false }, 1.22);
+        tl.to(q(s), { opacity: 0, duration: 0.05, ease: "none" }, 1.42);
+      });
+      ra.roll(tl, 0, 1, 1.38, 0.4);
+      rb.roll(tl, 0, 1, 1.38, 0.4);
+      // b4 발행인 잔량
+      iss.roll(tl, 0, 1, 1.5, 0.4, 0.02);
+      MG.rise(tl, q(".k-iss-note-l"), 1.55, 0.35);
+      // b5 B 지갑 점이 휴대폰 틀로
+      tl.fromTo(q(".k-all"), { opacity: 1 }, { opacity: 0, duration: 0.3, ease: MG.SOFT, immediateRender: false }, 2.55);
+      tl.fromTo(phone, { clipPath: MG.inset(dotB, P, 16), opacity: 0 }, { clipPath: MG.inset(P, P, 24), opacity: 1, duration: 0.42, ease: MG.S }, 2.52);
+      tl.set({}, {}, 3.0);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

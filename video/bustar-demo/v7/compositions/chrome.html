@@ -1,0 +1,189 @@
+<template>
+<style>
+@font-face { font-family: "Pretendard"; src: url("assets/fonts/PretendardVariable.woff2") format("woff2"); font-weight: 45 920; font-display: block; }
+#root { position: absolute; inset: 0; font-family: "Pretendard", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+#root #bar { position: absolute; left: 0; top: 0; width: 1920px; height: 70px; visibility: hidden; }
+#root .chip { position: absolute; top: 14px; height: 48px; border-radius: 24px; border: 1px solid #6e6e7a; background: #141418; color: #c9c9d2; font-size: 28px; font-weight: 600; display: flex; align-items: center; justify-content: center; white-space: nowrap; box-sizing: border-box; }
+#root .n { display: inline-flex; align-items: center; justify-content: center; width: 1.4em; height: 1.4em; border-radius: 50%; border: 0.08em solid currentColor; line-height: 1; font-weight: 800; vertical-align: 0.06em; box-sizing: border-box; }
+#root .role { position: absolute; top: 14px; height: 48px; padding: 0 20px; border-radius: 24px; background: #1b1b21; border: 1px solid #2a2a33; color: #f4f4f6; font-size: 28px; font-weight: 600; display: flex; align-items: center; white-space: nowrap; visibility: hidden; box-sizing: border-box; }
+#root .tags { position: absolute; top: 934px; height: 44px; display: flex; gap: 12px; white-space: nowrap; visibility: hidden; }
+#root .tag { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; font-size: 28px; color: #9a9aa6; border: 1px solid #2a2a33; border-radius: 8px; background: #141418; box-sizing: border-box; }
+#root .guard { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; font-size: 28px; color: #ffb84d; border: 1px dashed #ffb84d; border-radius: 8px; background: #0b0b0d; box-sizing: border-box; }
+</style>
+<div id="root" data-composition-id="chrome" data-width="1920" data-height="1080">
+<div id="bar"><div class="chip" id="ch-1" style="left:529px;width:145px"><span class="n">1</span>&nbsp;발행</div><div class="chip" id="ch-2" style="left:686px;width:145px"><span class="n">2</span>&nbsp;투자</div><div class="chip" id="ch-3" style="left:843px;width:145px"><span class="n">3</span>&nbsp;환매</div><div class="chip" id="ch-4" style="left:1000px;width:234px"><span class="n">4</span>&nbsp;분배금 입금</div><div class="chip" id="ch-5" style="left:1246px;width:145px"><span class="n">5</span>&nbsp;소각</div></div>
+<div class="role" id="ro-1" style="left:24px">발행인(SPC)</div>
+<div class="tags" id="tg-1" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span><span class="tag">부산국제록페스티벌 2027 · 예시 · 주최 측과 협의된 상품 아님</span></div>
+<div class="role" id="ro-2" style="left:24px">발행인(SPC)</div>
+<div class="tags" id="tg-2" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-3" style="left:24px">발행인(SPC)</div>
+<div class="tags" id="tg-3" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span><span class="tag">AI 초안 · STAR Agent · 캐시 응답</span></div>
+<div class="role" id="ro-4" style="left:24px">발행인(SPC) · 요청</div>
+<div class="tags" id="tg-4" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-5" style="left:24px">증권사 A · 승인</div>
+<div class="tags" id="tg-5" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-7" style="left:24px">투자자 B</div>
+<div class="tags" id="tg-7" style="left:764px"><span class="tag">실제 화면 · 가상 데이터</span><span class="guard">하방 방어 · 관객 선순위</span></div>
+<div class="role" id="ro-8" style="left:24px">투자자 B</div>
+<div class="tags" id="tg-8" style="left:764px"><span class="tag">실제 화면 · 가상 데이터</span><span class="tag">모의 연동(신탁 계좌)</span><span class="guard">하방 방어 · 신탁 보관</span></div>
+<div class="role" id="ro-9" style="left:24px">증권사 A · 요청</div>
+<div class="tags" id="tg-9" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span><span class="tag">모의 연동(신탁 계좌)</span><span class="guard">하방 방어 · 신탁 보관</span></div>
+<div class="role" id="ro-10" style="left:24px">신탁사 A · 승인</div>
+<div class="tags" id="tg-10" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span><span class="tag">모의 연동(신탁 계좌)</span><span class="guard">하방 방어 · 신탁 보관</span></div>
+<div class="role" id="ro-11" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="role" id="rt-11" style="left:1434px">투자자 B</div>
+<div class="tags" id="tg-11" style="left:94px"><span class="tag">devnet 실제 실행</span></div>
+<div class="role" id="ro-13" style="left:24px">투자자 B</div>
+<div class="tags" id="tg-13" style="left:764px"><span class="tag">devnet 실제 실행</span></div>
+<div class="role" id="ro-14" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="tags" id="tg-14" style="left:208px"><span class="tag">devnet 실제 실행</span></div>
+<div class="role" id="ro-16" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="tags" id="tg-16" style="left:208px"><span class="tag">devnet 실제 실행</span></div>
+<div class="role" id="ro-17" style="left:24px">발행인(SPC) · 요청</div>
+<div class="tags" id="tg-17" style="left:208px"><span class="tag">모의 연동(신탁 · 사업비 인출)</span><span class="guard">하방 방어 · 마일스톤 인출</span></div>
+<div class="role" id="ro-18" style="left:24px">신탁사 A · 승인</div>
+<div class="tags" id="tg-18" style="left:208px"><span class="tag">모의 연동(신탁 · 사업비 인출)</span><span class="guard">하방 방어 · 마일스톤 인출</span></div>
+<div class="role" id="ro-20" style="left:24px">신탁사 A · 승인</div>
+<div class="tags" id="tg-20" style="left:208px"><span class="tag">모의 연동(신탁 · 사업비 인출)</span><span class="guard">하방 방어 · 마일스톤 인출</span></div>
+<div class="role" id="ro-22" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="tags" id="tg-22" style="left:208px"><span class="tag">모의 연동(가상 판매 배치 · 신탁 집계)</span></div>
+<div class="role" id="ro-23" style="left:24px">신탁사 A</div>
+<div class="tags" id="tg-23" style="left:208px"><span class="tag">모의 연동(가상 판매 배치 · 신탁 집계)</span></div>
+<div class="role" id="ro-24" style="left:24px">발행인(SPC) · 요청</div>
+<div class="tags" id="tg-24" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-25" style="left:24px">신탁사 A · 승인</div>
+<div class="tags" id="tg-25" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span><span class="tag">가정 시나리오 · 부산시와 협의된 것 아님</span></div>
+<div class="role" id="ro-26" style="left:24px">신탁사 A · 승인</div>
+<div class="tags" id="tg-26" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-28" style="left:24px">신탁사 A · 승인</div>
+<div class="tags" id="tg-28" style="left:208px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-30" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="role" id="rt-30" style="left:1434px">투자자 B</div>
+<div class="tags" id="tg-30" style="left:94px"><span class="tag">devnet 실제 실행</span><span class="tag">가상 원화 · 실제 원화 아님</span></div>
+<div class="role" id="ro-32" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="role" id="rt-32" style="left:1434px">투자자 B</div>
+<div class="tags" id="tg-32" style="left:94px"><span class="tag">devnet 실제 실행</span><span class="tag">가상 원화 · 실제 원화 아님</span></div>
+<div class="role" id="ro-33" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="role" id="rt-33" style="left:1434px">투자자 B</div>
+<div class="tags" id="tg-33" style="left:94px"><span class="tag">모의 연동(신탁 지급)</span><span class="tag">가정 시나리오 · 부산시와 협의된 것 아님</span></div>
+<div class="role" id="ro-34" style="left:24px">투자자 B</div>
+<div class="tags" id="tg-34" style="left:764px"><span class="tag">devnet 실제 실행</span><span class="tag">가상 원화 · 실제 원화 아님</span></div>
+<div class="role" id="ro-35" style="left:24px">투자자 B</div>
+<div class="tags" id="tg-35" style="left:764px"><span class="tag">실제 화면 · 가상 데이터</span></div>
+<div class="role" id="ro-37" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="role" id="rt-37" style="left:1434px">투자자 B</div>
+<div class="tags" id="tg-37" style="left:94px"><span class="tag">devnet 실제 실행</span></div>
+<div class="role" id="ro-39" style="left:24px">플랫폼 운영자(BUSTAR)</div>
+<div class="role" id="rt-39" style="left:1434px">투자자 B</div>
+<div class="tags" id="tg-39" style="left:94px"><span class="tag">devnet 실제 실행</span></div>
+<div class="tags" id="tg-40" style="left:208px"><span class="tag">devnet 실제 실행</span><span class="tag">Solana Explorer(devnet)</span></div>
+</div>
+<script>
+(function(){
+const tl = gsap.timeline({ paused: true });
+tl.set("#bar",{visibility:"visible"},1.5);
+tl.set("#ch-1",{backgroundColor:"#d6136f",borderColor:"#d6136f",color:"#ffffff"},1.5);
+tl.set("#ch-2",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},1.5);
+tl.set("#ch-3",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},1.5);
+tl.set("#ch-4",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},1.5);
+tl.set("#ch-5",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},1.5);
+tl.set("#ro-1",{visibility:"visible"},1.5);tl.set("#ro-1",{visibility:"hidden"},7.3);
+tl.set("#tg-1",{visibility:"visible"},1.5);tl.set("#tg-1",{visibility:"hidden"},7.3);
+tl.set("#ro-2",{visibility:"visible"},7.3);tl.set("#ro-2",{visibility:"hidden"},18);
+tl.set("#tg-2",{visibility:"visible"},7.3);tl.set("#tg-2",{visibility:"hidden"},18);
+tl.set("#ro-3",{visibility:"visible"},18);tl.set("#ro-3",{visibility:"hidden"},25.3);
+tl.set("#tg-3",{visibility:"visible"},18);tl.set("#tg-3",{visibility:"hidden"},25.3);
+tl.set("#ro-4",{visibility:"visible"},25.3);tl.set("#ro-4",{visibility:"hidden"},30);
+tl.set("#tg-4",{visibility:"visible"},25.3);tl.set("#tg-4",{visibility:"hidden"},30);
+tl.set("#ro-5",{visibility:"visible"},30);tl.set("#ro-5",{visibility:"hidden"},35.1);
+tl.set("#tg-5",{visibility:"visible"},30);tl.set("#tg-5",{visibility:"hidden"},35.1);
+tl.set("#bar",{visibility:"hidden"},35.1);
+tl.set("#bar",{visibility:"visible"},36.1);
+tl.set("#ch-1",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},36.1);
+tl.set("#ch-2",{backgroundColor:"#d6136f",borderColor:"#d6136f",color:"#ffffff"},36.1);
+tl.set("#ch-3",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},36.1);
+tl.set("#ch-4",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},36.1);
+tl.set("#ch-5",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},36.1);
+tl.set("#ro-7",{visibility:"visible"},36.1);tl.set("#ro-7",{visibility:"hidden"},47.7);
+tl.set("#tg-7",{visibility:"visible"},36.1);tl.set("#tg-7",{visibility:"hidden"},47.7);
+tl.set("#ro-8",{visibility:"visible"},47.7);tl.set("#ro-8",{visibility:"hidden"},55.7);
+tl.set("#tg-8",{visibility:"visible"},47.7);tl.set("#tg-8",{visibility:"hidden"},55.7);
+tl.set("#ro-9",{visibility:"visible"},55.7);tl.set("#ro-9",{visibility:"hidden"},57.9);
+tl.set("#tg-9",{visibility:"visible"},55.7);tl.set("#tg-9",{visibility:"hidden"},57.9);
+tl.set("#ro-10",{visibility:"visible"},57.9);tl.set("#ro-10",{visibility:"hidden"},66.7);
+tl.set("#tg-10",{visibility:"visible"},57.9);tl.set("#tg-10",{visibility:"hidden"},66.7);
+tl.set("#ro-11",{visibility:"visible"},66.7);tl.set("#ro-11",{visibility:"hidden"},75.9);
+tl.set("#rt-11",{visibility:"visible"},66.7);tl.set("#rt-11",{visibility:"hidden"},75.9);
+tl.set("#tg-11",{visibility:"visible"},66.7);tl.set("#tg-11",{visibility:"hidden"},75.9);
+tl.set("#ro-13",{visibility:"visible"},78.9);tl.set("#ro-13",{visibility:"hidden"},81.7);
+tl.set("#tg-13",{visibility:"visible"},78.9);tl.set("#tg-13",{visibility:"hidden"},81.7);
+tl.set("#ro-14",{visibility:"visible"},81.7);tl.set("#ro-14",{visibility:"hidden"},84.1);
+tl.set("#tg-14",{visibility:"visible"},81.7);tl.set("#tg-14",{visibility:"hidden"},84.1);
+tl.set("#ro-16",{visibility:"visible"},87.1);tl.set("#ro-16",{visibility:"hidden"},91.2);
+tl.set("#tg-16",{visibility:"visible"},87.1);tl.set("#tg-16",{visibility:"hidden"},91.2);
+tl.set("#ro-17",{visibility:"visible"},91.2);tl.set("#ro-17",{visibility:"hidden"},95.8);
+tl.set("#tg-17",{visibility:"visible"},91.2);tl.set("#tg-17",{visibility:"hidden"},95.8);
+tl.set("#ro-18",{visibility:"visible"},95.8);tl.set("#ro-18",{visibility:"hidden"},99);
+tl.set("#tg-18",{visibility:"visible"},95.8);tl.set("#tg-18",{visibility:"hidden"},99);
+tl.set("#ro-20",{visibility:"visible"},102.5);tl.set("#ro-20",{visibility:"hidden"},104.4);
+tl.set("#tg-20",{visibility:"visible"},102.5);tl.set("#tg-20",{visibility:"hidden"},104.4);
+tl.set("#bar",{visibility:"hidden"},104.4);
+tl.set("#bar",{visibility:"visible"},105.4);
+tl.set("#ch-1",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},105.4);
+tl.set("#ch-2",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},105.4);
+tl.set("#ch-3",{backgroundColor:"#d6136f",borderColor:"#d6136f",color:"#ffffff"},105.4);
+tl.set("#ch-4",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},105.4);
+tl.set("#ch-5",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},105.4);
+tl.set("#ro-22",{visibility:"visible"},105.4);tl.set("#ro-22",{visibility:"hidden"},112);
+tl.set("#tg-22",{visibility:"visible"},105.4);tl.set("#tg-22",{visibility:"hidden"},112);
+tl.set("#ro-23",{visibility:"visible"},112);tl.set("#ro-23",{visibility:"hidden"},114.6);
+tl.set("#tg-23",{visibility:"visible"},112);tl.set("#tg-23",{visibility:"hidden"},114.6);
+tl.set("#ro-24",{visibility:"visible"},114.6);tl.set("#ro-24",{visibility:"hidden"},116.9);
+tl.set("#tg-24",{visibility:"visible"},114.6);tl.set("#tg-24",{visibility:"hidden"},116.9);
+tl.set("#ro-25",{visibility:"visible"},116.9);tl.set("#ro-25",{visibility:"hidden"},119.8);
+tl.set("#tg-25",{visibility:"visible"},116.9);tl.set("#tg-25",{visibility:"hidden"},119.8);
+tl.set("#ro-26",{visibility:"visible"},119.8);tl.set("#ro-26",{visibility:"hidden"},122.8);
+tl.set("#tg-26",{visibility:"visible"},119.8);tl.set("#tg-26",{visibility:"hidden"},122.8);
+tl.set("#ro-28",{visibility:"visible"},126.8);tl.set("#ro-28",{visibility:"hidden"},129.2);
+tl.set("#tg-28",{visibility:"visible"},126.8);tl.set("#tg-28",{visibility:"hidden"},129.2);
+tl.set("#bar",{visibility:"hidden"},129.2);
+tl.set("#bar",{visibility:"visible"},130.2);
+tl.set("#ch-1",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},130.2);
+tl.set("#ch-2",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},130.2);
+tl.set("#ch-3",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},130.2);
+tl.set("#ch-4",{backgroundColor:"#d6136f",borderColor:"#d6136f",color:"#ffffff"},130.2);
+tl.set("#ch-5",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},130.2);
+tl.set("#ro-30",{visibility:"visible"},130.2);tl.set("#ro-30",{visibility:"hidden"},132.3);
+tl.set("#rt-30",{visibility:"visible"},130.2);tl.set("#rt-30",{visibility:"hidden"},132.3);
+tl.set("#tg-30",{visibility:"visible"},130.2);tl.set("#tg-30",{visibility:"hidden"},132.3);
+tl.set("#ro-32",{visibility:"visible"},135.3);tl.set("#ro-32",{visibility:"hidden"},138.9);
+tl.set("#rt-32",{visibility:"visible"},135.3);tl.set("#rt-32",{visibility:"hidden"},138.9);
+tl.set("#tg-32",{visibility:"visible"},135.3);tl.set("#tg-32",{visibility:"hidden"},138.9);
+tl.set("#ro-33",{visibility:"visible"},138.9);tl.set("#ro-33",{visibility:"hidden"},142.6);
+tl.set("#rt-33",{visibility:"visible"},138.9);tl.set("#rt-33",{visibility:"hidden"},142.6);
+tl.set("#tg-33",{visibility:"visible"},138.9);tl.set("#tg-33",{visibility:"hidden"},142.6);
+tl.set("#ro-34",{visibility:"visible"},142.6);tl.set("#ro-34",{visibility:"hidden"},146);
+tl.set("#tg-34",{visibility:"visible"},142.6);tl.set("#tg-34",{visibility:"hidden"},146);
+tl.set("#ro-35",{visibility:"visible"},146);tl.set("#ro-35",{visibility:"hidden"},149.7);
+tl.set("#tg-35",{visibility:"visible"},146);tl.set("#tg-35",{visibility:"hidden"},149.7);
+tl.set("#bar",{visibility:"hidden"},149.7);
+tl.set("#bar",{visibility:"visible"},150.7);
+tl.set("#ch-1",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},150.7);
+tl.set("#ch-2",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},150.7);
+tl.set("#ch-3",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},150.7);
+tl.set("#ch-4",{backgroundColor:"#141418",borderColor:"#6e6e7a",color:"#c9c9d2"},150.7);
+tl.set("#ch-5",{backgroundColor:"#d6136f",borderColor:"#d6136f",color:"#ffffff"},150.7);
+tl.set("#ro-37",{visibility:"visible"},150.7);tl.set("#ro-37",{visibility:"hidden"},153.3);
+tl.set("#rt-37",{visibility:"visible"},150.7);tl.set("#rt-37",{visibility:"hidden"},153.3);
+tl.set("#tg-37",{visibility:"visible"},150.7);tl.set("#tg-37",{visibility:"hidden"},153.3);
+tl.set("#ro-39",{visibility:"visible"},155.8);tl.set("#ro-39",{visibility:"hidden"},158.9);
+tl.set("#rt-39",{visibility:"visible"},155.8);tl.set("#rt-39",{visibility:"hidden"},158.9);
+tl.set("#tg-39",{visibility:"visible"},155.8);tl.set("#tg-39",{visibility:"hidden"},158.9);
+tl.set("#tg-40",{visibility:"visible"},158.9);tl.set("#tg-40",{visibility:"hidden"},167.4);
+tl.set("#bar",{visibility:"hidden"},167.4);
+tl.set({}, {}, 174.9);
+window.__timelines = window.__timelines || {};
+window.__timelines["chrome"] = tl;
+})();
+</script>
+</template>

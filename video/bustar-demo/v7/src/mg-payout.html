@@ -1,0 +1,111 @@
+<!-- MG-5 분배 흐름 (6박 · 3.0초). 1주당 vKRW → 체인 위 두 지갑(A · B) → 체인 밖 신탁 지급 세 줄 → 콘솔 ③ 분배 칸 자리로.
+     값은 V(녹화 런의 분배 응답 distribution · ledgerPayments). 원본: v7/src/mg-payout.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .p-band { position: absolute; left: 160px; top: 150px; font-size: 28px; color: var(--fg-muted); display: flex; align-items: center; gap: 10px; }
+    #root .p-src { position: absolute; left: 160px; top: 236px; }
+    #root .p-src-a { font-size: 28px; color: var(--fg-muted); }
+    #root .p-src-n { font-size: 56px; font-weight: 800; color: var(--accent); }
+    #root .p-chip { position: absolute; left: 160px; top: 420px; font-size: 28px; color: var(--fg-muted); border: 1px solid var(--line-strong); border-radius: 8px; padding: 4px 12px; }
+    #root .p-amt { position: absolute; left: 1520px; font-size: 56px; font-weight: 800; display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+    #root .p-amt small { font-size: 32px; font-weight: 700; color: var(--fg-body); }
+    #root .p-who { position: absolute; left: 1520px; font-size: 28px; color: var(--fg-muted); white-space: nowrap; }
+    #root .p-div { position: absolute; left: 160px; top: 540px; width: 1600px; height: 0; border-top: 2px solid var(--line-strong); transform-origin: 0 0; }
+    #root .p-div-lab { position: absolute; left: 160px; top: 556px; font-size: 28px; font-weight: 600; color: var(--fg-body); }
+    #root .p-row { position: absolute; left: 160px; width: 1600px; display: flex; align-items: baseline; gap: 16px; white-space: nowrap; }
+    #root .p-row-n { font-size: 32px; font-weight: 600; width: 420px; }
+    #root .p-row-v { font-size: 40px; font-weight: 800; width: 520px; text-align: right; }
+    #root .p-row-c { font-size: 28px; color: var(--fg-muted); border: 1px solid var(--line-strong); border-radius: 8px; padding: 2px 10px; margin-left: 24px; }
+    #root .p-part { position: absolute; left: 160px; font-size: 28px; color: var(--fg-muted); white-space: nowrap; }
+    #root .p-to { position: absolute; border: 2px solid var(--line-strong); border-radius: 12px; }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <div class="p-all">
+      <div class="p-band"><span class="mg-dot" style="position:relative;width:14px;height:14px;background:var(--sol-green)"></span>체인 위 · Solana devnet</div>
+      <svg class="mg-svg" viewBox="0 0 1920 1080">
+        <path class="ln p-la" pathLength="1" d="M 520 330 L 1476 260" stroke="#6e6e7a" />
+        <path class="ln p-lb" pathLength="1" d="M 520 330 L 1476 430" stroke="#6e6e7a" />
+      </svg>
+      <div class="mg-dot p-dot" style="left:504px;top:314px;width:32px;height:32px;background:var(--fan)"></div>
+      <div class="p-src"><div class="mg-mask"><div class="mg-line p-src-a">1주당</div></div><div class="mg-mask"><div class="mg-line p-src-n"></div></div></div>
+      <div class="p-chip">가상 원화 · 실제 원화 아님</div>
+      <div class="mg-dot p-a" style="left:1476px;top:244px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="mg-dot p-b" style="left:1476px;top:414px;width:32px;height:32px;background:var(--sol-purple)"></div>
+      <div class="p-amt p-a-amt" style="top:196px"><span class="p-a-roll"></span><small>vKRW</small></div>
+      <div class="p-who p-a-who" style="top:270px"></div>
+      <div class="p-amt p-b-amt" style="top:366px"><span class="p-b-roll"></span><small>vKRW</small></div>
+      <div class="p-who p-b-who" style="top:440px"></div>
+      <div class="p-div"></div>
+      <div class="p-div-lab"><span class="mg-mask"><span class="mg-line p-div-l">체인 밖 · 신탁사 A 지급(모의)</span></span></div>
+      <div class="p-rows"></div>
+      <div class="mg-tag">구조도 · 값은 이 런의 API · 체인 조회값</div>
+    </div>
+    <div class="p-to"></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      q(".p-src-n").textContent = `${MG.comma(V.waterfall.perUnit)} vKRW`;
+      q(".p-a-who").textContent = `투자자 A · ${MG.comma(V.a.units)}주`;
+      q(".p-b-who").textContent = `투자자 B · ${MG.comma(V.b.units)}주`;
+      const ra = MG.roller(q(".p-a-roll"), ["0", MG.comma(V.a.payout)]);
+      const rb = MG.roller(q(".p-b-roll"), ["0", MG.comma(V.b.payout)]);
+      const lines = V.ledger.map((l, i) => {
+        const el = document.createElement("div");
+        el.className = "p-row";
+        el.style.top = `${620 + i * 60}px`;
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line" style="display:inline-flex;align-items:baseline">` +
+          `<span class="p-row-n">${l.name}</span><span class="p-row-v">${MG.comma(l.amount)}원</span>` +
+          (l.assumption ? `<span class="p-row-c">가정 시나리오 · 부산시와 협의된 것 아님</span>` : "") + `</span></span>`;
+        q(".p-rows").appendChild(el);
+        return el.querySelector(".mg-line");
+      });
+      // 나눠 적힌 줄(부산: 로열티 + 기금) — 워터폴 ⑥ 의 기금 금액과 이 줄의 합계가 어떻게 이어지는지 보인다
+      const partRow = V.ledger.findIndex((l) => l.parts);
+      if (partRow >= 0) {
+        const el = document.createElement("div");
+        el.className = "p-part";
+        el.style.top = `${620 + V.ledger.length * 60 - 8}px`;
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line">` +
+          V.ledger[partRow].parts.map((x) => `${x.name} ${(x.amount / 1e8).toFixed(2)}억`).join(" + ") + `</span></span>`;
+        q(".p-rows").appendChild(el);
+        lines.push(el.querySelector(".mg-line"));
+      }
+      const TO = V.rects.mg5To; // 콘솔 ③ 분배 칸(녹화 프레임에서 잰 화면 자리)
+      MG.place(q(".p-to"), TO);
+      const tl = gsap.timeline({ paused: true });
+      ra.set(tl, 0, 0); rb.set(tl, 0, 0);
+      // b1 1주당 vKRW 점 + 가상 원화 칩
+      tl.fromTo(q(".p-dot"), { scale: 0 }, { scale: 1, duration: 0.3, ease: MG.S }, 0);
+      MG.rise(tl, q(".p-src-a"), 0.02, 0.3);
+      MG.rise(tl, q(".p-src-n"), 0.06, 0.35);
+      tl.fromTo(q(".p-chip"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.25);
+      // b2 체인 위 띠 · 두 선 · 두 지갑
+      tl.fromTo(q(".p-band"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.5);
+      MG.draw(tl, q(".p-la"), 0.5, 0.35);
+      MG.draw(tl, q(".p-lb"), 0.55, 0.35);
+      [".p-a", ".p-b"].forEach((s, i) => tl.fromTo(q(s), { scale: 0 }, { scale: 1, duration: 0.3, ease: MG.S }, 0.8 + i * 0.05));
+      [".p-a-amt", ".p-b-amt", ".p-a-who", ".p-b-who"].forEach((s) => tl.fromTo(q(s), { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "none" }, 0.85));
+      // b3 0 → 지급액
+      ra.roll(tl, 0, 1, 1.0, 0.42);
+      rb.roll(tl, 0, 1, 1.05, 0.42);
+      // b4 체인 밖 구분선
+      tl.fromTo(q(".p-div"), { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: MG.SOFT }, 1.5);
+      MG.rise(tl, q(".p-div-l"), 1.55, 0.3);
+      // b5 세 줄
+      lines.forEach((el, i) => MG.rise(tl, el, 2.0 + i * 0.1, 0.32));
+      // b6 콘솔 ③ 분배 칸 자리로
+      const scale = TO.w / 1920;
+      tl.fromTo(q(".p-all"), { scale: 1, x: 0, y: 0, opacity: 1, transformOrigin: "0 0" },
+        { scale, x: TO.x, y: TO.y, opacity: 0, duration: 0.45, ease: MG.S, immediateRender: false }, 2.5);
+      tl.fromTo(q(".p-to"), { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "none" }, 2.65);
+      tl.set({}, {}, 3.0);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

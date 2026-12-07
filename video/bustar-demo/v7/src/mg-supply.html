@@ -1,0 +1,74 @@
+<!-- MG-6 공급량 카운트다운 (5박 · 2.5초). 160,000 → 분배 전 발행인 잔량 소각 → 100(A · B) → 소각 → 0 → 실제 "0주" 상자 자리로.
+     값은 V(발행 수량 · preBurn · 소각 응답 supplyBefore · supplyAfter · RPC getTokenSupply). 원본: v7/src/mg-supply.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .s-lab { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font-size: 40px; font-weight: 700; color: var(--fg-body); }
+    #root .s-num { position: absolute; left: 0; right: 0; top: 370px; text-align: center; white-space: nowrap; }
+    #root .s-n { font-size: 120px; font-weight: 800; color: var(--fg); }
+    #root .s-u { font-size: 64px; font-weight: 700; color: var(--fg-body); margin-left: 10px; }
+    #root .s-cap { position: absolute; left: 0; right: 0; top: 640px; height: 48px; text-align: center; font-size: 32px; color: var(--fg-muted); }
+    #root .s-cap .mg-mask { position: absolute; left: 0; right: 0; }
+    #root .s-hold { position: absolute; top: 560px; font-size: 28px; color: var(--fg-body); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    #root .s-to { position: absolute; border: 2px solid var(--line-strong); border-radius: 12px; }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <div class="s-all">
+      <div class="s-lab"><span class="mg-mask"><span class="mg-line s-lab-l">공급량</span></span></div>
+      <div class="s-num"><span class="s-move" style="display:inline-block"><span class="s-n"><span class="s-roll"></span></span><span class="s-u">주</span></span></div>
+      <div class="s-cap">
+        <span class="mg-mask"><span class="mg-line s-c1"></span></span>
+        <span class="mg-mask"><span class="mg-line s-c2"></span></span>
+        <span class="mg-mask"><span class="mg-line s-c3"></span></span>
+      </div>
+      <div class="s-hold s-ha" style="left:780px"><span class="mg-dot" style="position:relative;width:20px;height:20px;background:var(--sol-purple)"></span><span class="s-ha-t"></span></div>
+      <div class="s-hold s-hb" style="left:1000px"><span class="mg-dot" style="position:relative;width:20px;height:20px;background:var(--sol-purple)"></span><span class="s-hb-t"></span></div>
+      <div class="mg-tag">구조도 · 값은 이 런의 API · 체인 조회값</div>
+    </div>
+    <div class="s-to"></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const B = V.burn;
+      q(".s-c1").textContent = `발행 · Token-2022 · mint ${V.mint6}`;
+      q(".s-c2").textContent = `분배 전 발행인 잔량 소각 ${MG.comma(B.preBurn)}주`;
+      q(".s-c3").textContent = `소각 · Permanent Delegate · 서명 ${B.sig6}`;
+      q(".s-ha-t").textContent = `투자자 A ${MG.comma(V.a.units)}주`;
+      q(".s-hb-t").textContent = `투자자 B ${MG.comma(V.b.units)}주`;
+      const r = MG.roller(q(".s-roll"), [MG.comma(V.supply), MG.comma(B.remain), MG.comma(B.supplyAfter)]);
+      const EM = 120; // 숫자 글자 크기 — 앞 빈칸 폭의 절반만큼 옮겨 가운데를 지킨다
+      const shift = (k) => -(r.lead(k) * EM) / 2;
+      const TO = V.rects.mg6To; // 실제 화면 "소각 뒤 공급량 0주" 상자
+      MG.place(q(".s-to"), TO);
+      const tl = gsap.timeline({ paused: true });
+      r.set(tl, 0, 0);
+      // b1 공급량 160,000
+      MG.rise(tl, q(".s-lab-l"), 0, 0.3);
+      tl.fromTo(q(".s-move"), { opacity: 0, y: 16, x: shift(0) }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S }, 0.02);
+      MG.rise(tl, q(".s-c1"), 0.1, 0.3);
+      // b2 → 100 (분배 전 발행인 잔량 소각)
+      r.roll(tl, 0, 1, 0.5, 0.42, 0.02);
+      tl.fromTo(q(".s-move"), { x: shift(0) }, { x: shift(1), duration: 0.42, ease: MG.S, immediateRender: false }, 0.5);
+      MG.sink(tl, q(".s-c1"), 0.5, 0.2);
+      MG.rise(tl, q(".s-c2"), 0.62, 0.3);
+      // b3 A 50 · B 50
+      [".s-ha", ".s-hb"].forEach((s, i) => tl.fromTo(q(s), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S }, 1.0 + i * 0.06));
+      // b4 → 0 (소각)
+      r.roll(tl, 1, 2, 1.5, 0.42, 0.03);
+      tl.fromTo(q(".s-move"), { x: shift(1) }, { x: shift(2), duration: 0.42, ease: MG.S, immediateRender: false }, 1.5);
+      tl.to([q(".s-ha"), q(".s-hb")], { opacity: 0, duration: 0.3, ease: MG.SOFT }, 1.6);
+      MG.sink(tl, q(".s-c2"), 1.5, 0.2);
+      MG.rise(tl, q(".s-c3"), 1.62, 0.3);
+      // b5 "0주" → 실제 상자 자리
+      tl.fromTo(q(".s-all"), { opacity: 1 }, { opacity: 0, duration: 0.35, ease: MG.SOFT, immediateRender: false }, 2.05);
+      tl.fromTo(q(".s-to"), { opacity: 0, scale: 1.2 }, { opacity: 1, scale: 1, duration: 0.35, ease: MG.S }, 2.1);
+      tl.set({}, {}, 2.5);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>
