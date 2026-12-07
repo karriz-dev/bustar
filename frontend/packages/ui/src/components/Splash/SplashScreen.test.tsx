@@ -20,7 +20,8 @@ describe("SplashScreen — design.md 7.5 · 12.15", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     const text = container.textContent ?? "";
-    expect(text).toContain("BUSTAR");
+    // 워드마크 = 정식 로고 그림(이름 "BUSTAR")
+    expect(container.querySelector('img[alt="BUSTAR"]')).toBeTruthy();
     expect(text).toContain("부산의 무대를 금융으로, 투자자를 관객으로");
     expect(text).toContain(SPLASH_NOTICE_TEXT);
     // 화면 전체 층(fixed · 100dvh · 안전 영역)

@@ -1,6 +1,7 @@
 import { Alert, cx, DataNotice, Wordmark } from "@bustar/ui";
 import { Moon, Sun } from "lucide-react";
 import { type JSX, useEffect, useState } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { ComponentsBasic } from "./ComponentsBasic";
 import { ComponentsDisplay } from "./ComponentsDisplay";
 import { ComponentsEngine } from "./ComponentsEngine";
@@ -21,6 +22,15 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "tokens-contrast", label: "대비" },
       { id: "tokens-type", label: "글자" },
       { id: "tokens-space", label: "간격 · 반경" },
+    ],
+  },
+  {
+    id: "c-logo",
+    label: "로고",
+    sub: [
+      { id: "c-logo-tone", label: "다크 · 흰 종이" },
+      { id: "c-logo-mark", label: "mark · 크기" },
+      { id: "c-logo-icons", label: "파비콘 · 아이콘 · 공유" },
     ],
   },
   {
@@ -140,6 +150,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
 const groups: Record<string, () => JSX.Element> = {
   principles: Principles,
   tokens: Tokens,
+  "c-logo": BrandLogo,
   "c-structure": ComponentsStructure,
   "c-basic": ComponentsBasic,
   "c-display": ComponentsDisplay,
@@ -268,6 +279,7 @@ export function Gallery() {
               <>
                 <Principles />
                 <Tokens />
+                <BrandLogo />
                 <ComponentsStructure />
                 <ComponentsBasic />
                 <ComponentsDisplay />

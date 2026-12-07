@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <title>BUSTAR</title>
-  <!-- BUSTAR 앱 아이콘 — design.md 11장. 검정 bg(#0b0b0d) 꽉 찬 사각 + 핑크 accent(#fc2088) 별 하나.
-       별은 가운데 지름 80% 안전 원(maskable) 안에 든다. 별 모양: Lucide "star"(ISC 라이선스) -->
-  <rect width="512" height="512" fill="#0b0b0d"/>
-  <g transform="translate(76 81.25) scale(15)">
-    <path fill="#fc2088" stroke="#fc2088" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>
-  </g>
-</svg>

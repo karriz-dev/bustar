@@ -221,8 +221,10 @@ export function ConsoleShell() {
         value={current?.id ?? ""}
         label="백오피스 메뉴"
         header={
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col">
+          // 위아래 12px — 사이드바 머리는 세로 여백이 없어 로고가 맨 위에 붙는다(로고 여백 25% = 6px 이상)
+          <div className="flex flex-col gap-3 py-3">
+            {/* 정식 로고 sm 24px(Wordmark → Logo auto) — 여백 25%(6px) 밖에 부제 */}
+            <div className="flex flex-col gap-1.5">
               <Wordmark size="sm" />
               <span className="text-2xs text-fg-muted">Issuer Console · Back Office</span>
             </div>

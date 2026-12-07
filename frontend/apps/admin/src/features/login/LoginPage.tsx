@@ -136,7 +136,8 @@ export function LoginPage() {
     <div className="flex min-h-dvh flex-col bg-bg">
       <main className="flex flex-1 items-center justify-center p-6">
         <Card padding="lg" className="flex w-full max-w-md flex-col gap-5">
-          <div className="flex flex-col gap-1">
+          {/* 정식 로고 md 32px — 여백 25%(8px) 밖에 부제 */}
+          <div className="flex flex-col gap-2">
             <Wordmark />
             <span className="text-xs text-fg-muted">Issuer Console · Back Office</span>
           </div>

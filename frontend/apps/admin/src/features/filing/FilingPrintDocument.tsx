@@ -1,4 +1,11 @@
-import { FlagBadge, formatPercent, formatShares, formatWon } from "@bustar/ui";
+import {
+  BRAND_FILES,
+  FlagBadge,
+  formatPercent,
+  formatShares,
+  formatWon,
+  LOGO_ASPECT,
+} from "@bustar/ui";
 import { Check, FileText, X } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DataFrom } from "../../api/queries/agent";
@@ -194,8 +201,21 @@ function Cover({
       : undefined;
   return (
     <section aria-labelledby="fp-title" className="fp-cover flex flex-col gap-7">
-      <div className="flex items-center justify-between text-xs text-fg-muted">
-        <span>BUSTAR · STAR Launch 발행 콘솔 출력본</span>
+      <div className="flex items-center justify-between gap-6 text-xs text-fg-muted">
+        {/*
+         * 정식 로고 흰 종이판(design.md 7.5 — 글자 · 테두리만 잉크색, 원본 크기 1260 × 324). 높이 48px(인쇄 zoom 0.8 → 약 10mm,
+         * 최소 10mm). 여백 25%(12px) 밖에 글자. <img> 는 "배경 그래픽" 설정과 관계없이 인쇄된다.
+         */}
+        <span className="flex items-center gap-3">
+          <img
+            src={BRAND_FILES.printLight}
+            alt="BUSTAR"
+            width={Math.round(48 * LOGO_ASPECT)}
+            height={48}
+            className="block h-12 w-auto"
+          />
+          <span>STAR Launch 발행 콘솔 출력본</span>
+        </span>
         <span className="font-mono">
           {event.code} · v{f.version}
         </span>

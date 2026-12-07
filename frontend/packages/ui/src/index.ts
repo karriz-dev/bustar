@@ -76,6 +76,17 @@ export {
   type BottomNavProps,
 } from "./components/BottomNav/BottomNav";
 export { BottomSheet, type BottomSheetProps } from "./components/BottomSheet/BottomSheet";
+export { BRAND_FILES, BRAND_PUBLIC_FILES } from "./components/Brand/brandFiles";
+export {
+  LOGO_ASPECT,
+  LOGO_HEIGHTS,
+  LOGO_MIN_HEIGHT,
+  Logo,
+  type LogoProps,
+  type LogoSize,
+  type LogoTone,
+  type LogoVariant,
+} from "./components/Brand/Logo";
 export { Wordmark } from "./components/Brand/Wordmark";
 export {
   Button,

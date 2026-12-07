@@ -1,15 +1,10 @@
-import { Star } from "lucide-react";
-import { cx } from "../../utils/cx";
+import { Logo, type LogoSize } from "./Logo";
 
-const sizes = {
-  sm: { text: "gap-1 text-md", star: "size-4" },
-  md: { text: "gap-1 text-h3", star: "size-5" },
-  lg: { text: "gap-2 text-display", star: "size-10" },
-} as const;
+const sizes: Record<"sm" | "md" | "lg", LogoSize> = { sm: "sm", md: "md", lg: "xl" };
 
 /**
- * 글자 로고(임시). 정식 로고 SVG 가 생기면 바꾼다.
- * sm: 갤러리 머리 · md: 머리말 · 로그인 머리 · lg(40px): 스플래시만(design.md 7.5)
+ * 로고 자리(이름은 예전 그대로) — 이제 정식 로고(Logo full · tone auto)를 그린다.
+ * sm 24px: 갤러리 머리 · 콘솔 사이드바 · md 32px: 머리말 · 로그인 머리 · lg 64px: 스플래시(design.md 7.5)
  */
 export function Wordmark({
   size = "md",
@@ -18,17 +13,7 @@ export function Wordmark({
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const s = sizes[size];
   return (
-    <span
-      className={cx(
-        "inline-flex items-center font-bold italic tracking-tight text-fg",
-        s.text,
-        className,
-      )}
-    >
-      <Star aria-hidden className={cx("shrink-0 fill-accent text-accent", s.star)} />
-      BUSTAR
-    </span>
+    <Logo variant="full" tone="auto" size={sizes[size]} {...(className ? { className } : {})} />
   );
 }

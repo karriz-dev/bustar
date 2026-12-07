@@ -1,5 +1,8 @@
 /* Tailwind v4 테마 연결 — 값은 쓰지 않고 tokens.css 의 변수만 가리킨다.
    기본 팔레트 · 크기 · 그림자 · 흐림을 지워서 토큰 밖의 값이 클래스로 나오지 않게 한다. */
+/* 라이트 묶음 안(인쇄 · 신고서 PDF · 라이트 미리보기) — 로고 tone="auto" 가 흰 글자 판을 숨긴다(design.md 7.5) */
+@custom-variant theme-light (&:where([data-theme="light"], [data-theme="light"] *));
+
 @theme inline {
   --color-*: initial;
   --color-bg: var(--bx-bg);

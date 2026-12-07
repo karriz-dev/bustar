@@ -3,7 +3,7 @@
 //   사라진 뒤에 한다. 공개 주소(/events/:code)는 그대로. 로그인 뒤(데모 투자자 A): /wallet 새로고침 유지 → /portfolio(GET /me/portfolio)
 //   → /notifications(안 읽은 알림이 있으면 "열면 모두 읽음" 쓰기가 생기므로 건너뛰고 주의).
 // 백오피스: 깊은 주소(로그인 전) → 로그인(미리 채운 데모 계정) → 깊은 주소 새로고침 → 신고서 인쇄 화면(/issue/filing/print, 콘솔 셸 밖).
-// 그 밖: /manifest.webmanifest · 아이콘, U+2212 Pretendard woff2(/assets), /api 호출 상태, 실패 요청 · 콘솔 오류.
+// 그 밖: /manifest.webmanifest · 아이콘 · 파비콘 · og-image(두 앱), U+2212 Pretendard woff2(/assets), /api 호출 상태, 실패 요청 · 콘솔 오류.
 // 실시간 스트림(GET /api/v1/me/stream · /api/v1/admin/stream, D-33): 로그인 뒤에는 늘 열려 있어 networkidle 이 오지 않는다 →
 //   로그인 뒤 단계는 domcontentloaded + 화면 요소 + "같은 출처 요청이 스트림 말고 0개인 채 0.5초"(settle)로 기다린다.
 //   화면 이동 · 새로고침으로 끊기는 스트림(ERR_ABORTED)은 실패로 세지 않는다. 스트림 응답 200 · text/event-stream 은 구간마다 한 번 확인.
@@ -300,11 +300,19 @@ try {
     if (/^application\/manifest\+json\b/.test(ct)) check("web manifest Content-Type application/manifest+json", true);
     else if (MANIFEST_MIME === "warn") warn("web manifest Content-Type", `${ct} (application/manifest+json 아님 — MANIFEST_MIME=warn)`);
     else check("web manifest Content-Type application/manifest+json", false, ct);
-    const icons = [...new Set([...(m?.icons ?? []).map((i) => i.src), "/icons/apple-touch-icon.png", "/icons/icon.svg"])];
+    // 정식 로고(design.md 7.5 · 11장) — 두 앱 public 의 같은 이름 파일. 예전 /icons/icon.svg 는 지웠다
+    const BRAND = ["/favicon.ico", "/icons/favicon-32.png", "/icons/favicon-48.png", "/icons/apple-touch-icon.png", "/og-image.png"];
+    const icons = [...new Set([...(m?.icons ?? []).map((i) => i.src), ...BRAND])];
     for (const src of icons) {
       const r = await page.request.get(new URL(src, WEB).href);
       const ict = r.headers()["content-type"] ?? "";
       check(`web ${src} 200 · image/*`, r.status() === 200 && ict.startsWith("image/"), `${r.status()} ${ict}`);
+    }
+    check("web manifest 아이콘 192 · 512 any maskable", ["192x192", "512x512"].every((sz) => (m?.icons ?? []).some((i) => i.sizes === sz && /\bmaskable\b/.test(i.purpose ?? "") && /\bany\b/.test(i.purpose ?? ""))), JSON.stringify(m?.icons ?? []));
+    for (const src of BRAND) {
+      const r = await page.request.get(new URL(src, ADM).href);
+      const ict = r.headers()["content-type"] ?? "";
+      check(`admin ${src} 200 · image/*`, r.status() === 200 && ict.startsWith("image/"), `${r.status()} ${ict}`);
     }
     // 행사 이미지(덱 v7 · D-37) — 웹은 public/media, 콘솔은 vite 공용 경로(sharedMedia)로 같은 파일을 dist 에 싣는다
     for (const [app, base] of [["web", WEB], ["admin", ADM]]) {
