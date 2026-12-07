@@ -9,6 +9,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
@@ -33,6 +34,7 @@ type publicEventDTO struct {
 	Sales         *publicSalesDTO      `json:"sales"`      // 승인 뒤 · 매출 원장이 있을 때만(S8, 가상)
 	Settlement    *publicSettlementDTO `json:"settlement"` // 정산 뒤에만(S9)
 	Booking       bookingDTO           `json:"booking"`    // 가상 예매(모의, 승인 여부 무관 — §5.3.7)
+	Festival      *festival.View       `json:"festival"`   // 축제(v7) 종목 설명 · 모집 구조(api.md §0.4) — 예전 종목 null
 	Disclosure    Disclosure           `json:"disclosure"`
 	CreatedAt     time.Time            `json:"createdAt"`
 	UpdatedAt     time.Time            `json:"updatedAt"`
@@ -140,8 +142,18 @@ func toPublicEventDTO(ev *store.Event, x publicExtras) (publicEventDTO, error) {
 		Offering:   offeringDTO{UnitPrice: in.UnitPrice, Units: in.Units, Amount: in.Offering()},
 		Metrics:    publicMetrics(ev, in, run),
 		Booking:    bookingOf(ev, in),
+		Festival:   publicFestivalView(ev, in),
 		Disclosure: disclosure, CreatedAt: ev.CreatedAt, UpdatedAt: ev.UpdatedAt,
 	}, nil
+}
+
+// publicFestivalView 는 공개 종목의 festival 이다 — 승인 전에는 투자 숫자를 지운다(D-24, festival.View.Redact).
+func publicFestivalView(ev *store.Event, in score.Input) *festival.View {
+	v := festivalView(ev, in)
+	if !domain.InvestmentInfoDisclosed(domain.Status(ev.Status)) {
+		v.Redact()
+	}
+	return v
 }
 
 func disclosedIDs(evs []store.Event) []string {
@@ -206,7 +218,7 @@ func (s *server) publicListEvents(c fiber.Ctx) error {
 	return c.JSON(fiber.Map{"items": items, "page": page, "pageSize": size, "total": total})
 }
 
-// publicGetEvent 는 GET /api/v1/public/events/:code — 종목 코드(예: WAVE-27, 대소문자 무관)로 하나.
+// publicGetEvent 는 GET /api/v1/public/events/:code — 종목 코드(예: BRF-27, 대소문자 무관)로 하나.
 func (s *server) publicGetEvent(c fiber.Ctx) error {
 	code := strings.ToUpper(strings.TrimSpace(c.Params("code")))
 	if !codeRe.MatchString(code) {

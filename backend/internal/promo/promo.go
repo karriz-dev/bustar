@@ -148,7 +148,12 @@ func RequiredNotice(c Category, kf score.KeyFigures) string {
 	}
 	b := strings.Builder{}
 	b.WriteString("원금 비보장")
-	if kf.LossStart.Exists {
+	if kf.LossStart.Exists && kf.Senior != nil { // 축제(v7): 업그레이드권 판매율 · 관객 원금
+		b.WriteString(" · 업그레이드권 판매율 " + fmtRate(kf.LossStart.SellThrough) + " 미만이면 관객 원금 손실")
+		if kf.BreakEven.Exists {
+			b.WriteString("(손익분기 " + fmtRate(kf.BreakEven.SellThrough) + ")")
+		}
+	} else if kf.LossStart.Exists {
 		b.WriteString(" · 판매율 " + fmtRate(kf.LossStart.SellThrough) + " 미만이면 원금 손실")
 		if kf.BreakEven.Exists {
 			b.WriteString("(손익분기 " + fmtRate(kf.BreakEven.SellThrough) + ")")

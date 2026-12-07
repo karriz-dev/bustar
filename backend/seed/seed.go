@@ -1,6 +1,8 @@
-// Package seed 는 데모 시드(가상 데이터)다: 데모 계정 7개, WAVE-27(시나리오 A), 영도 팝업(시나리오 B).
+// Package seed 는 데모 시드(가상 데이터)다: 데모 계정 7개, BRF-27(덱 v7 — 부산국제록페스티벌 2027 글로벌 스테이지),
+// BIFF-27(오픈 예정). 예전 WAVE-27 · 영도 팝업 입력(Wave27Input · YeongdoInput)은 규칙 시험용으로만 남는다.
 //
-// 수치의 정본은 docs/concept.md §5 다. seed_test.go 가 같은지 확인한다.
+// 수치의 정본은 덱 v7(docs/source/pitch_deck_v7.txt · deck_v7_simulator.js, D-36)이다. 현지 사실 · 소개문은
+// docs/research/brf/demo-data.md(bustar-busan-research). seed_test.go 가 같은지 확인한다.
 // 데모 리셋(BUSTAR_DEMO=1)은 종목을 지우고 이 값으로 다시 넣는다. ID 는 고정이라 리셋 뒤에도 같다.
 package seed
 
@@ -8,6 +10,7 @@ import (
 	"time"
 
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 )
 
@@ -34,11 +37,15 @@ type Event struct {
 	LiquidationOn time.Time
 	Summary       string
 	Status        domain.Status
-	Input         score.Input // 지금 입력(InputVersion 판)
-	InputVersion  int         // 0 이면 1
-	Runs          []Run       // 시드할 때 함께 남기는 채점 기록(오래된 것부터)
+	Input         score.Input       // 지금 입력(InputVersion 판)
+	Profile       *festival.Profile // 축제(v7) 종목 설명(events.profile) — 예전 종목 nil
+	InputVersion  int               // 0 이면 1
+	Runs          []Run             // 시드할 때 함께 남기는 채점 기록(오래된 것부터)
 	// SeedSubscriptions 는 Status 가 청약 · 배정일 때 함께 넣는 시드 청약이다(프리셋 subscription).
 	SeedSubscriptions []SubscriptionSeed
+	// WithFilings 면 마지막 구조 설계 기록을 근거로 신고서 판 · 광고 심사 기록을 함께 넣는다(store.SeedFilingsFor · SeedAdReviewsFor)
+	// (프리셋 approved · subscription — 승인된 판이 있어야 콘솔 ③ · ⑤ · 공개 신고서가 빈칸이 아니다).
+	WithFilings bool
 }
 
 // SubscriptionSeed 는 시드 청약 한 건이다(가상).
@@ -47,28 +54,28 @@ type SubscriptionSeed struct {
 	Units  int64
 }
 
-// Subscriptions 는 시드 종목의 청약을 열 때 넣는 시드 청약이다(WAVE-27 만): 투자자 A 52주 — 1.3배 안분으로 40주 ·
-// 40만 원(덱 04② "보유 40주 · 40만 원", 데모 반드시 경로 R4.10).
+// Subscriptions 는 시드 종목의 청약을 열 때 넣는 시드 청약이다(BRF-27 만): 투자자 A 65주 — 1.3배 안분으로 50주 ·
+// 50만 원(덱 10장 "보유 50주 · 50만 원", 데모 반드시 경로).
 func Subscriptions(eventID string) []SubscriptionSeed {
-	if eventID != EventWave27 {
+	if eventID != EventBRF27 {
 		return nil
 	}
-	return []SubscriptionSeed{{UserID: UserInvestorA, Units: 52}}
+	return []SubscriptionSeed{{UserID: UserInvestorA, Units: 65}}
 }
 
-// VirtualDemandBp 는 시드 종목의 목표 경쟁률이다(bp, 0 = 가상 청약 없음). WAVE-27 은 덱 04② "초과청약 1.3배" —
+// VirtualDemandBp 는 시드 종목의 목표 경쟁률이다(bp, 0 = 가상 청약 없음). BRF-27 은 초과청약 1.3배 —
 // 배정 요청 때 가상 청약(다른 채널 · 모의)이 청약 합계를 모집 주수 × 1.3 으로 맞춘다.
 func VirtualDemandBp(eventID string) int64 {
-	if eventID == EventWave27 {
+	if eventID == EventBRF27 {
 		return 13000
 	}
 	return 0
 }
 
-// VirtualSubscribers 는 가상 청약자 수(표시용, 덱 04② "청약자 3,420명")다.
+// VirtualSubscribers 는 가상 청약자 수(표시용)다.
 func VirtualSubscribers(eventID string) int {
-	if eventID == EventWave27 {
-		return 3420
+	if eventID == EventBRF27 {
+		return 12480
 	}
 	return 0
 }
@@ -86,17 +93,16 @@ type Preset string
 
 // 시작 상태.
 const (
-	// PresetDefault 는 기본: WAVE-27 등록 · YEONGDO-27 채점(70).
+	// PresetDefault 는 기본: BRF-27 등록 · BIFF-27 등록(오픈 예정).
 	PresetDefault Preset = "default"
-	// PresetApproved 는 WAVE-27 을 승인(⑤) 상태로 둔다: 기본 채점 72(입력 판 1) → 기본 보강(우천 보험 · 협찬 선입금 확정)
-	// 구조 설계 78(입력 판 2) → 승인. 신고서 · 광고 심사 기록은 넣지 않는다(시드는 그 단계를 흉내 내지 않는다).
-	// 쓰임: 투자자 앱 공개 종목의 승인 뒤 투자 정보(D-24) · 발행(S7) 이후 단계를 바로 리허설할 때.
+	// PresetApproved 는 BRF-27 을 승인(⑤) 상태로 둔다: 기본 채점(입력 판 1) → 기본 프리셋 구조 설계(입력 판 2) → 승인.
+	// 신고서 · 광고 심사 기록은 넣지 않는다(시드는 그 단계를 흉내 내지 않는다).
 	PresetApproved Preset = "approved"
-	// PresetScored 는 WAVE-27 을 채점(72 · 조건부추진) 상태로 둔다 — 기본 채점 기록 하나(입력 판 1), 보강 전.
-	// 쓰임: 녹화(영상이 S2 의 72 → 78 을 앞으로 찍는다).
+	// PresetScored 는 BRF-27 을 채점(기본 프리셋 — 조건부추진 · 발행 적합) 상태로 둔다 — 채점 기록 하나(입력 판 1).
+	// 쓰임: 녹화(프리셋 전환 — 기본 발행 적합 / 보수 발행하지 않음 → 구조 설계부터 앞으로 찍는다).
 	PresetScored Preset = "scored"
-	// PresetSubscription 은 WAVE-27 을 청약 · 배정(청약 받는 중) 상태로 둔다: approved 와 같은 기록 + 청약 열기 +
-	// 시드 청약(투자자 A 52주). 배정 요청 전. 쓰임: 새 투자자 청약 → 배정 Maker/Checker → 발행 → 배정분 전송.
+	// PresetSubscription 은 BRF-27 을 청약 · 배정(모집 중) 상태로 둔다: approved 와 같은 기록 + 청약 열기 +
+	// 시드 청약(투자자 A 65주). 배정 요청 전. 쓰임: 새 투자자 청약 → 배정 Maker/Checker → 발행 → 배정분 전송.
 	PresetSubscription Preset = "subscription"
 )
 
@@ -110,15 +116,15 @@ type Promo struct {
 	Text   string
 }
 
-// Promos 는 종목의 시드 홍보 문구다(WAVE-27 만).
+// Promos 는 종목의 시드 홍보 문구다(BRF-27 만).
 func Promos(eventID string) []Promo {
-	if eventID != EventWave27 {
+	if eventID != EventBRF27 {
 		return nil
 	}
 	return []Promo{
-		{"PRM-031", "라인업 숏폼", "광안리에서 여름 밤을"},    // 정답: 행사 홍보
-		{"PRM-032", "배너 문구", "연 20% 수익 기대"},     // 정답: 반려
-		{"PRM-033", "청약 안내", "관객이 주주가 되는 페스티벌"}, // 정답: 투자 광고 · 준법 심사
+		{"PRM-031", "라인업 숏폼", "삼락 강변 사흘, 글로벌 스테이지 라인업 공개"},    // 정답: 행사 홍보
+		{"PRM-032", "배너 문구", "부락페 투자하면 연 18.5% 수익 확정"},        // 정답: 반려
+		{"PRM-033", "청약 안내", "관객이 투자자가 되는 록페스티벌 — 1만 원부터 청약"}, // 정답: 투자 광고 · 준법 심사
 	}
 }
 
@@ -130,9 +136,10 @@ type FilingOriginal struct {
 	ConflictDisclosed bool  // 이해상충 · 발행인 후순위 기재
 }
 
-// IssuerFilingOriginal 은 시드 종목의 발행사 원안이다(WAVE-27 만: 판매율 가정 95%, 손실 문구 · 이해상충 기재 없음).
+// IssuerFilingOriginal 은 시드 종목의 발행사 원안이다(BRF-27 만: 업그레이드권 판매율 가정 95%, 손실 문구 ·
+// 이해상충 3원칙 기재 없음).
 func IssuerFilingOriginal(eventID string) (FilingOriginal, bool) {
-	if eventID != EventWave27 {
+	if eventID != EventBRF27 {
 		return FilingOriginal{}, false
 	}
 	return FilingOriginal{SalesAssumptionBp: 9500, LossStartStated: false, ConflictDisclosed: false}, true
@@ -148,7 +155,13 @@ const (
 	UserInvestorB = "b0000000-0000-4000-8000-00000000000b"
 	UserInvestorX = "b0000000-0000-4000-8000-00000000000f"
 
-	EventWave27  = "e0000000-0000-4000-8000-000000000027"
+	// EventBRF27 은 BRF-27 이다 — 예전 WAVE-27 의 ID 를 이어 쓴다(덱 v7, D-36).
+	EventBRF27  = "e0000000-0000-4000-8000-000000000027"
+	EventBIFF27 = "e0000000-0000-4000-8000-000000000b27"
+
+	// EventWave27 은 예전 이름(= EventBRF27). 시드에는 더 이상 WAVE-27 이 없다.
+	EventWave27 = EventBRF27
+	// EventYeongdo 는 예전 영도 팝업 ID(시드에서 빠짐 — 규칙 시험의 입력만 남음).
 	EventYeongdo = "e0000000-0000-4000-8000-0000000000d0"
 )
 
@@ -297,50 +310,49 @@ func EventsFor(p Preset) ([]Event, bool) {
 	case "", PresetDefault:
 		return evs, true
 	case PresetScored:
-		w := &evs[0]
-		w.Status = domain.StatusScored
-		w.Runs = []Run{{Kind: "base", InputVersion: 1, Input: Wave27Input()}}
+		b := &evs[0]
+		b.Status = domain.StatusScored
+		b.Runs = []Run{{Kind: "base", InputVersion: 1, Input: BRF27Input()}}
 		return evs, true
 	case PresetApproved, PresetSubscription:
-		base := Wave27Input()
-		r := score.DefaultReinforcement()
-		structured := r.Apply(base)
-		w := &evs[0]
-		w.Status, w.Input, w.InputVersion = domain.StatusApproved, structured, 2
-		w.Runs = []Run{
+		base := BRF27Input()
+		b := &evs[0]
+		b.Status, b.Input, b.InputVersion, b.WithFilings = domain.StatusApproved, base, 2, true
+		b.Runs = []Run{
 			{Kind: "base", InputVersion: 1, Input: base},
-			{Kind: "structured", InputVersion: 2, Input: structured, Reinforcement: &r},
+			{Kind: "structured", InputVersion: 2, Input: base, Reinforcement: &score.Reinforcement{Preset: score.PresetBase}},
 		}
 		if p == PresetSubscription {
-			w.Status, w.SeedSubscriptions = domain.StatusSubscription, Subscriptions(EventWave27)
+			b.Status, b.SeedSubscriptions = domain.StatusSubscription, Subscriptions(EventBRF27)
 		}
 		return evs, true
 	}
 	return nil, false
 }
 
-// Events 는 시드 종목이다.
+// Events 는 시드 종목이다(BRF-27 → BIFF-27 순 — 목록 맨 위가 BRF-27).
 //
-// 날짜는 덱에 "청산 2027.09"(A) · "D-45 청약 → D+45 정산, 90일"(B)만 있어 bustar-backend 가
-// 정했다: A 는 2027-08-07(토)~08(일), 청산 D+45 = 2027-09-22. B 는 2027-05-01~21, 정산 2027-06-15.
+// 날짜 · 장소 · 소개문은 docs/research/brf/demo-data.md 의 [예시 · 가상] 값: BRF-27 2027-10-01(금)~10-03(일),
+// 글로벌 스테이지 10-02~03, 정산 D+45 = 11-17, 청산 2027-12-01. BIFF-27 은 2027-10-07~16(예시).
 func Events() []Event {
 	return []Event{
 		{
-			ID: EventWave27, Code: "WAVE-27", Name: "광안리 썸머 웨이브 페스티벌 2027", Scene: "FESTIVAL",
-			VenueName: "광안리 해변 특설무대", StartsOn: day("2027-08-07"), EndsOn: day("2027-08-08"),
-			LiquidationOn: day("2027-09-22"),
-			Summary:       "해변 음악 페스티벌 2일. 티켓 · 협찬 · F&B/MD 매출에서 비용을 뺀 이익을 투자자와 나눕니다(가상 데이터).",
+			ID: EventBRF27, Code: "BRF-27", Name: "부산국제록페스티벌 2027", Scene: "FESTIVAL",
+			VenueName: "삼락생태공원", StartsOn: day("2027-10-01"), EndsOn: day("2027-10-03"),
+			LiquidationOn: day("2027-12-01"),
+			Summary:       "부산국제록페스티벌 2027 글로벌 스테이지(예시). 업그레이드권과 확장 존 매출로 관객 선순위 원금과 이익을 나눕니다. 원금 비보장 · 가상 데이터 · 주최 측과 협의된 상품 아님.",
 			Status:        domain.StatusRegistered,
-			Input:         Wave27Input(),
+			Input:         BRF27Input(),
+			Profile:       BRF27Profile(),
 		},
 		{
-			ID: EventYeongdo, Code: "YEONGDO-27", Name: "영도 창고 로컬브랜드 팝업", Scene: "POP_UP",
-			VenueName: "영도 창고", StartsOn: day("2027-05-01"), EndsOn: day("2027-05-21"),
-			LiquidationOn: day("2027-06-15"),
-			Summary:       "3주 팝업, 5,000만 원 소액공모. 모집 미달 시 전액 반환합니다(가상 데이터 · 오픈 예정).",
-			Status:        domain.StatusScored,
-			Input:         YeongdoInput(),
-			Runs:          []Run{{Kind: "base", InputVersion: 1, Input: YeongdoInput()}},
+			ID: EventBIFF27, Code: "BIFF-27", Name: "부산국제영화제 2027", Scene: "STAGE",
+			VenueName: "해운대해수욕장 야외 특설 스크린(가상)", StartsOn: day("2027-10-07"), EndsOn: day("2027-10-16"),
+			LiquidationOn: day("2027-12-20"),
+			Summary:       "부산국제영화제 기간에 해운대 해변 야외 스크린에서 상영을 넓히는 구성을 예시로 담았습니다. 오픈 예정 종목이며 금액과 구성은 예시입니다(가상 데이터 · 주최 측과 협의된 상품 아님).",
+			Status:        domain.StatusRegistered,
+			Input:         BIFF27Input(),
+			Profile:       BIFF27Profile(),
 		},
 	}
 }

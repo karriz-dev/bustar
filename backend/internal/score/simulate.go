@@ -17,6 +17,7 @@ const (
 	MarkerBase      = "base"      // 기본 판매율 가정
 	MarkerBreakEven = "breakEven" // 손익분기
 	MarkerLossStart = "lossStart" // 원금 손실 시작
+	MarkerCurrent   = "current"   // 요청한 지점(at — 슬라이더 "현재")
 )
 
 // Row 는 판매율 한 지점의 손익이다. 돈은 원.
@@ -35,6 +36,8 @@ type Row struct {
 	InvestorReturn       Rate     `json:"investorReturn"`       // 투자자 수익률
 	Zone                 Zone     `json:"zone"`
 	Markers              []string `json:"markers"`
+	// Festival 은 축제(v7) 종목의 워터폴 세부다(예전 종목은 null).
+	Festival *FestRow `json:"festival"`
 }
 
 // Threshold 는 판매율 문턱값이다.
@@ -64,6 +67,7 @@ type Simulation struct {
 	StepBp              int64     `json:"stepBp"`              // Rows 의 간격
 	Rows                []Row     `json:"rows"`                // 0~100% 격자 + 기준선 지점(오름차순)
 	Assumptions         []string  `json:"assumptions"`         // 계산 가정(화면 각주용)
+	Festival            *FestSim  `json:"festival"`            // 축제(v7) 종목만(예전 종목은 null)
 }
 
 // 덱 05A 민감도 표의 판매율.
@@ -76,6 +80,9 @@ func RowAt(in Input, s int64) Row {
 	}
 	if s > BpOne {
 		s = BpOne
+	}
+	if in.Festival != nil {
+		return festivalRow(in.Normalized(), s)
 	}
 	tickets := in.TicketCapacity * s / BpOne // 장 단위 버림
 	ticketRev := tickets * in.TicketPrice
@@ -154,6 +161,14 @@ func (in Input) thresholdAt(cushion int64) (r ratio, ok bool, always bool) {
 
 // BreakEvenRatio 는 손익분기 판매율의 정확한 분수(bp)와 존재 여부다.
 func breakEven(in Input) (ratio, Threshold) {
+	if in.Festival != nil {
+		f := in.Normalized().Festival
+		r, ok, always := f.festThreshold(f.Capex())
+		return thresholdFrom(r, ok, always,
+			"판매율 0%에서도 사업 손실이 없습니다.",
+			"판매율 100%에서도 사업 손실이 납니다.",
+			"업그레이드권 매출이 없어 판매율로 손익분기에 닿지 않습니다.")
+	}
 	r, ok, always := in.thresholdAt(0)
 	return thresholdFrom(r, ok, always,
 		"판매율 0%에서도 영업손실이 없습니다.",
@@ -162,6 +177,14 @@ func breakEven(in Input) (ratio, Threshold) {
 }
 
 func lossStart(in Input) (ratio, Threshold) {
+	if in.Festival != nil {
+		f := in.Normalized().Festival
+		r, ok, always := f.festThreshold(f.Senior())
+		return thresholdFrom(r, ok, always,
+			"판매율 0%에서도 금융사 후순위가 손실을 모두 흡수해 관객 원금 손실이 없습니다.",
+			"판매율 100%에서도 관객 원금 손실이 납니다.",
+			"업그레이드권 매출이 없어 판매율과 무관합니다.")
+	}
 	r, ok, always := in.thresholdAt(in.SubordinatedAmount)
 	return thresholdFrom(r, ok, always,
 		"판매율 0%에서도 후순위가 손실을 모두 흡수해 원금 손실이 없습니다.",
@@ -185,8 +208,15 @@ func thresholdFrom(r ratio, ok, always bool, belowZero, aboveFull, noTicket stri
 
 // Simulate 는 판매율 손익을 0~100% 격자(stepBp 간격)와 기준선 지점에서 일괄 계산한다.
 // stepBp 는 10(0.1%)~2500(25%) 로 잘린다.
-func Simulate(in Input, stepBp int64) Simulation {
+func Simulate(in Input, stepBp int64) Simulation { return SimulateAt(in, stepBp, -1) }
+
+// SimulateAt 은 Simulate 에 "현재" 지점(at, bp)을 더한다. at < 0 이면 없음.
+func SimulateAt(in Input, stepBp, at int64) Simulation {
+	in = in.Normalized()
 	stepBp = min(max(stepBp, 10), 2500)
+	if at > BpOne {
+		at = BpOne
+	}
 	_, be := breakEven(in)
 	_, ls := lossStart(in)
 	offering := in.Offering()
@@ -211,6 +241,11 @@ func Simulate(in Input, stepBp int64) Simulation {
 			"가상 데이터 · 원금 비보장.",
 		},
 	}
+	if in.Festival != nil {
+		sim.Assumptions = festivalAssumptions()
+		fs := festSim(in, be, ls)
+		sim.Festival = &fs
+	}
 
 	marks := map[int64][]string{in.BaseSellThroughBp: {MarkerBase}}
 	if be.Exists {
@@ -218,6 +253,9 @@ func Simulate(in Input, stepBp int64) Simulation {
 	}
 	if ls.Exists {
 		marks[ls.SellThrough.Bp] = append(marks[ls.SellThrough.Bp], MarkerLossStart)
+	}
+	if at >= 0 {
+		marks[at] = append(marks[at], MarkerCurrent)
 	}
 	points := map[int64]struct{}{}
 	for s := int64(0); s <= BpOne; s += stepBp {
@@ -245,17 +283,41 @@ func Simulate(in Input, stepBp int64) Simulation {
 	sim.Base = RowAt(in, in.BaseSellThroughBp)
 	sim.Base.Markers = append(sim.Base.Markers, MarkerBase)
 
+	// 민감도 표: 예전 종목은 덱 05A(100 · 기본 · 60 · 30%), 축제 종목은 덱 11 · 12장(100 · 90 · 85 · 70 · 60 · 50 · 40 ·
+	// 30% + 기본 + 손익분기 + 손실 시작). 둘 다 요청한 지점(at)을 끼운다. 같은 판매율은 한 행(markers 합침).
+	var pts []int64
+	if in.Festival != nil {
+		pts = append([]int64{}, festivalSensitivityPoints...)
+		pts = append(pts, in.BaseSellThroughBp)
+		if be.Exists {
+			pts = append(pts, be.SellThrough.Bp)
+		}
+		if ls.Exists {
+			pts = append(pts, ls.SellThrough.Bp)
+		}
+	} else {
+		pts = append([]int64{}, sensitivityPoints...)
+		pts[1] = in.BaseSellThroughBp // 기본 판매율 자리(WAVE-27 은 85%)
+	}
+	if at >= 0 {
+		pts = append(pts, at)
+	}
 	seen := map[int64]bool{}
-	pts := append([]int64{}, sensitivityPoints...)
-	pts[1] = in.BaseSellThroughBp // 기본 판매율 자리(WAVE-27 은 85%)
 	for _, s := range pts {
 		if seen[s] {
 			continue
 		}
 		seen[s] = true
 		r := RowAt(in, s)
-		if s == in.BaseSellThroughBp {
-			r.Markers = append(r.Markers, MarkerBase)
+		if in.Festival != nil {
+			r.Markers = append(r.Markers, marks[s]...)
+		} else {
+			if s == in.BaseSellThroughBp {
+				r.Markers = append(r.Markers, MarkerBase)
+			}
+			if s == at {
+				r.Markers = append(r.Markers, MarkerCurrent)
+			}
 		}
 		sim.Sensitivity = append(sim.Sensitivity, r)
 	}

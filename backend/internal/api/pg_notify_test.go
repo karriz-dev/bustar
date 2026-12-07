@@ -362,17 +362,17 @@ func TestPGNotificationFlow(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"subscription"}`, op); st != 200 {
 		t.Fatalf("리셋 = %d %v", st, m)
 	}
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 	name := w["name"].(string)
 	steps := []struct{ path, body, tok string }{
-		{"/api/v1/me/subscriptions", `{"eventCode":"WAVE-27","units":26}`, tb},
+		{"/api/v1/me/subscriptions", `{"eventCode":"BRF-27","units":26}`, tb},
 		{"/api/v1/events/" + id + "/allocation/request", "", br},
 		{"/api/v1/events/" + id + "/allocation/approve", "", tr},
 		{"/api/v1/events/" + id + "/issue", "", op},
 		{"/api/v1/events/" + id + "/allocation/deliver", "", op},
-		{"/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"investor-b","units":5}`, ta},
-		{"/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"investor-x","units":1}`, ta}, // Hook 거부 — 알림 없음
+		{"/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-b","units":5}`, ta},
+		{"/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-x","units":1}`, ta}, // Hook 거부 — 알림 없음
 		{"/api/v1/events/" + id + "/sales/batch", `{"batches":4}`, op},
 		{"/api/v1/events/" + id + "/settle", "", tr},
 		{"/api/v1/events/" + id + "/distribute", "", op},
@@ -393,22 +393,22 @@ func TestPGNotificationFlow(t *testing.T) {
 		}
 		return ts, ns
 	}
-	// A: 52주 청약 → 40주 배정 → 40주 도착 → (5주 보냄) → 35주 분배 → 35주 소각.
+	// A: 65주 청약 → 50주 배정 → 50주 도착 → (5주 보냄) → 45주 분배 → 45주 소각.
 	ats, ans := types(ta)
 	if strings.Join(ats, ",") != "subscription.allocated,allocation.delivered,distribution.paid,holding.burned" {
 		t.Fatalf("A 알림 = %v", ats)
 	}
-	if ans[0]["title"] != "배정 확정 · "+name || ans[0]["body"] != "40주가 배정되었습니다. 토큰은 발행 뒤 내 지갑으로 들어옵니다." ||
-		ans[0]["eventCode"] != "WAVE-27" || ans[0]["link"] != "/portfolio" || mapOf(ans[0]["data"])["refund"] != float64(120_000) {
+	if ans[0]["title"] != "배정 확정 · "+name || ans[0]["body"] != "50주가 배정되었습니다. 토큰은 발행 뒤 내 지갑으로 들어옵니다." ||
+		ans[0]["eventCode"] != "BRF-27" || ans[0]["link"] != "/portfolio" || mapOf(ans[0]["data"])["refund"] != float64(150_000) {
 		t.Errorf("A 배정 = %v", ans[0])
 	}
-	if d := mapOf(ans[1]["data"]); d["units"] != float64(40) || d["signature"] != "SigTx1" || d["mint"] != "FakeMint1111" {
+	if d := mapOf(ans[1]["data"]); d["units"] != float64(50) || d["signature"] != "SigTx1" || d["mint"] != "FakeMint1111" {
 		t.Errorf("A 도착 = %v", ans[1])
 	}
-	if ans[2]["body"] != fmt.Sprintf("가상 원화 %s vKRW(1주당 11,420 vKRW)가 내 지갑에 들어왔습니다.", notify.Comma(35*11_420)) || mapOf(ans[2]["data"])["units"] != float64(35) {
+	if ans[2]["body"] != fmt.Sprintf("가상 원화 %s vKRW(1주당 11,848 vKRW)가 내 지갑에 들어왔습니다.", notify.Comma(45*11_848)) || mapOf(ans[2]["data"])["units"] != float64(45) {
 		t.Errorf("A 분배 = %v", ans[2])
 	}
-	if ans[3]["body"] != "정산 · 분배가 끝나 토큰 35주가 소각되었습니다." || ans[3]["title"] != "토큰 소각 · "+name {
+	if ans[3]["body"] != "정산 · 분배가 끝나 토큰 45주가 소각되었습니다." || ans[3]["title"] != "토큰 소각 · "+name {
 		t.Errorf("A 소각 = %v", ans[3])
 	}
 	// B: 26주 → 20주 배정 → 20주 도착 → A 에게서 5주 받음 → 25주 분배 → 25주 소각.

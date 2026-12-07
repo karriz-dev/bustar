@@ -50,7 +50,7 @@ func (s *Store) GetEvent(ctx context.Context, id string) (*Event, error) {
 	return &ev, nil
 }
 
-// GetEventByCode 는 종목 코드(예: WAVE-27)로 종목 하나를 돌려준다.
+// GetEventByCode 는 종목 코드(예: BRF-27)로 종목 하나를 돌려준다.
 func (s *Store) GetEventByCode(ctx context.Context, code string) (*Event, error) {
 	db, cancel, err := s.DB(ctx)
 	defer cancel()

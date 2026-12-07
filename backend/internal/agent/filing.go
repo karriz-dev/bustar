@@ -76,9 +76,47 @@ func filingPrompt(in FilingInput) string {
 	b.WriteString("- 상태가 '확인필요'인 항목은 무엇을 확인해야 하는지 함께 적는다.\n")
 	b.WriteString("- <입력> 의 '예' · '아니오' 값을 '(아니오)'처럼 괄호로 옮겨 적지 말고 '적용하지 않습니다' · '체결했습니다'처럼 문장으로 풀어 쓴다.\n\n")
 	b.WriteString(in.Event.block())
-	b.WriteString(factsBlock(in.Facts))
+	facts := in.Facts
+	if in.Input.IsFestival() { // 이해상충 기재는 입력값이 아니라 신고서 기재 사항으로(입력 '아니오'와 어긋나 보이지 않게)
+		facts = append([]Fact{}, in.Facts...)
+		for i := range facts {
+			if facts[i].Field == "conflictDisclosed" {
+				facts[i].Value = map[bool]string{true: "예(신고서에 기재)", false: "아니오"}[filing.ConflictDisclosed(in.Input, in.Filing)]
+			}
+		}
+	}
+	b.WriteString(factsBlock(facts))
 	kf := in.KeyFigures
 	b.WriteString("<핵심값>\n")
+	if in.Input.IsFestival() {
+		b.WriteString("구조: Baseline(예산 · 협찬 · 기본 입장권 — 증권과 무관) / Upside(글로벌 스테이지 · 확장 존 — 이 증권). 판매율은 업그레이드권 판매율이다.\n")
+		fmt.Fprintf(&b, "업그레이드권 판매율 가정: %s\n", filing.FmtRate(kf.BaseSellThrough))
+		fmt.Fprintf(&b, "관객 선순위 수익률(1회차 정산 기준): %s\n", filing.FmtRate(kf.BaseReturn))
+		if kf.JuniorReturn != nil {
+			fmt.Fprintf(&b, "금융사 후순위 수익률: %s\n", filing.FmtRate(*kf.JuniorReturn))
+		}
+		if kf.CityReturn != nil {
+			fmt.Fprintf(&b, "부산시 환원(로열티 + 초과이익 기금): %s\n", filing.Won(*kf.CityReturn))
+		}
+		fmt.Fprintf(&b, "워터폴 순서: %s\n", score.WaterfallOrder)
+		if kf.BreakEven.Exists {
+			fmt.Fprintf(&b, "손익분기 업그레이드권 판매율: %s\n", filing.FmtRate(kf.BreakEven.SellThrough))
+		}
+		if kf.LossStart.Exists {
+			fmt.Fprintf(&b, "관객 원금 손실 시작: 업그레이드권 판매율 %s 미만(금융사 후순위 소진 뒤)\n", filing.FmtRate(kf.LossStart.SellThrough))
+		}
+		fmt.Fprintf(&b, "이해상충 3원칙 · 금융사 후순위 출자: %s\n", map[bool]string{true: "신고서에 기재함", false: "아직 기재하지 않음"}[filing.ConflictDisclosed(in.Input, in.Filing)])
+		for _, r := range in.Info.RiskNotes {
+			fmt.Fprintf(&b, "지난 위험 사례(사실 — 투자위험 항목에만): %s\n", r)
+		}
+		b.WriteString("회사 · 기관 · 아티스트 이름은 쓰지 않는다(실존 이름 금지 — '금융사 후순위' · '신탁' 처럼 역할로 적는다).\n")
+		b.WriteString("</핵심값>\n<목차>\n")
+		for _, s := range in.writable() {
+			fmt.Fprintf(&b, "%s %d. %s — 상태 %s\n", s.Key, s.No, s.Title, s.Status.Label)
+		}
+		b.WriteString("</목차>")
+		return b.String()
+	}
 	fmt.Fprintf(&b, "기본 판매율 가정: %s\n", filing.FmtRate(kf.BaseSellThrough))
 	fmt.Fprintf(&b, "기본 판매율의 투자자 수익률: %s\n", filing.FmtRate(kf.BaseReturn))
 	if kf.BreakEven.Exists {

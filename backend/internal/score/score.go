@@ -48,13 +48,21 @@ type Group struct {
 // KeyFigures 는 채점과 함께 보여 줄 손익 핵심값이다(시뮬레이션의 요약).
 type KeyFigures struct {
 	BaseSellThrough Rate      `json:"baseSellThrough"`
-	BaseReturn      Rate      `json:"baseReturn"` // 기본 판매율의 투자자 수익률
+	BaseReturn      Rate      `json:"baseReturn"` // 기본 판매율의 투자자(축제 종목은 관객 선순위) 수익률
 	BreakEven       Threshold `json:"breakEven"`
-	LossStart       Threshold `json:"lossStart"`
+	LossStart       Threshold `json:"lossStart"` // 축제 종목은 관객 원금 손실 시작
+	// 축제(v7) 종목만(예전 종목은 null): 기본 판매율의 금융사 수익률 · 부산시 환원 · 사업 손익, 사업비 · 선순위 · 후순위.
+	JuniorReturn   *Rate  `json:"juniorReturn"`
+	CityReturn     *int64 `json:"cityReturn"`
+	BusinessProfit *int64 `json:"businessProfit"`
+	Capex          *int64 `json:"capex"`
+	Senior         *int64 `json:"senior"`
+	Junior         *int64 `json:"junior"`
 }
 
 // Result 는 STAR Score 한 번의 채점 결과다.
 type Result struct {
+	Model        string     `json:"model"` // festival_v7 · legacy
 	RulesVersion string     `json:"rulesVersion"`
 	Total        int        `json:"total"`
 	Max          int        `json:"max"`
@@ -62,6 +70,7 @@ type Result struct {
 	Bands        []int      `json:"bands"`
 	Groups       []Group    `json:"groups"`
 	KeyFigures   KeyFigures `json:"keyFigures"`
+	Gate         Gate       `json:"gate"` // 발행 게이트(손익분기 ≤ 80%)
 }
 
 // Indicator 는 key 로 지표를 찾는다(없으면 false).
@@ -78,11 +87,16 @@ func (r Result) Indicator(key string) (Indicator, bool) {
 
 // Score 는 입력을 채점한다. 입력은 Validate 를 통과했다고 본다.
 func Score(in Input) Result {
+	in = in.Normalized()
 	c := newCalc(in)
-	res := Result{RulesVersion: RulesVersion, Max: 100, Bands: Bands}
+	defs, version := indicatorDefs, RulesVersion
+	if in.Festival != nil {
+		defs, version = festivalIndicatorDefs, FestivalRulesVersion
+	}
+	res := Result{Model: in.Model(), RulesVersion: version, Max: 100, Bands: Bands}
 	for _, gd := range groupDefs {
 		g := Group{Key: gd.key, Name: gd.name, Max: gd.max}
-		for _, d := range indicatorDefs {
+		for _, d := range defs {
 			if d.group != gd.key {
 				continue
 			}
@@ -105,12 +119,19 @@ func Score(in Input) Result {
 
 	_, be := breakEven(in)
 	_, ls := lossStart(in)
+	base := RowAt(in, in.BaseSellThroughBp)
 	res.KeyFigures = KeyFigures{
 		BaseSellThrough: RateFromBp(in.BaseSellThroughBp),
-		BaseReturn:      RowAt(in, in.BaseSellThroughBp).InvestorReturn,
+		BaseReturn:      base.InvestorReturn,
 		BreakEven:       be,
 		LossStart:       ls,
 	}
+	if fr := base.Festival; fr != nil {
+		jr, city, bp, capex, sen, jun := fr.Junior.Return, fr.City.Total, fr.BusinessProfit, fr.Capex, fr.Senior.Principal, fr.Junior.Principal
+		res.KeyFigures.JuniorReturn, res.KeyFigures.CityReturn, res.KeyFigures.BusinessProfit = &jr, &city, &bp
+		res.KeyFigures.Capex, res.KeyFigures.Senior, res.KeyFigures.Junior = &capex, &sen, &jun
+	}
+	res.Gate = GateFor(be)
 	return res
 }
 
@@ -119,10 +140,23 @@ type Reinforcement struct {
 	SubordinatedAmount     *int64 `json:"subordinatedAmount,omitempty"`     // 발행인 후순위 자기투자(원). 0 이면 없음
 	RainInsurance          *bool  `json:"rainInsurance,omitempty"`          // 우천 · 취소 보험
 	SponsorPrepayConfirmed *bool  `json:"sponsorPrepayConfirmed,omitempty"` // 협찬 선입금 확정
+	// Preset 은 축제(v7) 종목의 프리셋(base · conservative · optimistic)이다 — 위 토글과 함께 쓰지 않는다.
+	Preset string `json:"preset,omitempty"`
 }
 
-// Apply 는 입력에 보강 토글을 덮어쓴 새 입력을 돌려준다.
+// HasToggles 는 예전 보강 토글이 하나라도 있는가.
+func (r Reinforcement) HasToggles() bool {
+	return r.SubordinatedAmount != nil || r.RainInsurance != nil || r.SponsorPrepayConfirmed != nil
+}
+
+// Apply 는 입력에 보강 토글(또는 프리셋)을 덮어쓴 새 입력을 돌려준다.
 func (r Reinforcement) Apply(in Input) Input {
+	if r.Preset != "" {
+		if p, ok := FindPreset(r.Preset); ok {
+			out, _ := p.Apply(in)
+			return out
+		}
+	}
 	out := in
 	if r.SubordinatedAmount != nil {
 		out.SubordinatedAmount = *r.SubordinatedAmount
@@ -153,6 +187,7 @@ type IndicatorDelta struct {
 
 // Comparison 은 보강 재채점 결과다.
 type Comparison struct {
+	Preset     string           `json:"preset,omitempty"` // 프리셋 비교일 때 그 코드(축제 종목)
 	Applied    Reinforcement    `json:"applied"`
 	Before     Result           `json:"before"`
 	After      Result           `json:"after"`
@@ -162,9 +197,18 @@ type Comparison struct {
 
 // Reinforce 는 입력을 보강 전(입력 그대로)과 보강 후(토글 적용)로 두 번 채점해 비교한다.
 func Reinforce(in Input, r Reinforcement) Comparison {
+	return compare(in, r.Apply(in), r, r.Preset)
+}
+
+// ComparePreset 은 입력(지금 저장된 것)과 프리셋을 건 입력을 채점해 비교한다(축제 종목).
+func ComparePreset(in Input, p PresetDef) Comparison {
+	return Reinforce(in, Reinforcement{Preset: p.Code})
+}
+
+func compare(in, next Input, r Reinforcement, preset string) Comparison {
 	before := Score(in)
-	after := Score(r.Apply(in))
-	cmp := Comparison{Applied: r, Before: before, After: after, TotalDelta: after.Total - before.Total, Deltas: []IndicatorDelta{}}
+	after := Score(next)
+	cmp := Comparison{Preset: preset, Applied: r, Before: before, After: after, TotalDelta: after.Total - before.Total, Deltas: []IndicatorDelta{}}
 	for _, d := range indicatorDefs {
 		b, _ := before.Indicator(d.key)
 		a, _ := after.Indicator(d.key)

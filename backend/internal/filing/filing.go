@@ -203,6 +203,14 @@ func Evaluate(in score.Input, kf score.KeyFigures, f Facts) Result {
 		"referralTicketOnly":  {"공유 보상은 예매 · 방문에만 연결됩니다.", "공유 보상을 청약 전환에 걸 수 없습니다."},
 		"settlementProcedure": {"정산 · 분배 · 소각 절차가 있습니다.", "정산 · 분배 · 소각 절차를 적어야 합니다."},
 	}
+	if in.IsFestival() {
+		for k, v := range festivalChecks(in, kf, assumed) {
+			msgs[k] = [2]string{v[1], v[2]}
+		}
+		for i := range checks {
+			checks[i].Label = festivalChecks(in, kf, assumed)[checks[i].Key][0]
+		}
+	}
 	failed := 0
 	for i := range checks {
 		m := msgs[checks[i].Key]
@@ -224,7 +232,7 @@ func Evaluate(in score.Input, kf score.KeyFigures, f Facts) Result {
 		st["summaryRisk"] = StatusDone
 	}
 	st["offering"] = pick(in.UnitPrice > 0 && in.Units > 0, StatusDone, StatusMissing)
-	st["businessDistribution"] = pick(in.PrincipalFirst && in.InvestorProfitShareBp > 0, StatusDone, StatusCheck)
+	st["businessDistribution"] = pick(in.PrincipalFirst && (in.InvestorProfitShareBp > 0 || in.IsFestival()), StatusDone, StatusCheck)
 	riskOpen := in.Venue == score.VenueOutdoor && (!in.RainInsurance || !in.HeadlinerConfirmed)
 	st["investmentRisk"] = pick(riskOpen || in.EventDays < 1, StatusCheck, StatusDone)
 	st["businessReality"] = pick(in.ArtistContractSigned && in.VenueContractSigned, StatusEvidence, StatusMissing)
@@ -247,10 +255,10 @@ func Evaluate(in score.Input, kf score.KeyFigures, f Facts) Result {
 	}
 
 	res := Result{Checks: checks}
-	for _, d := range Sections {
+	for _, d := range SectionsFor(in) {
 		srcs := make([]Source, 0, len(d.Fields))
 		for _, fld := range d.Fields {
-			srcs = append(srcs, Source{Field: fld, Label: score.FieldLabel(fld)})
+			srcs = append(srcs, Source{Field: fld, Label: labelFor(in, fld)})
 		}
 		s := Section{Key: d.Key, No: d.No, Title: d.Title, Status: status(st[d.Key]), Paragraphs: []string{}, Sources: srcs, Origin: "none"}
 		res.Sections = append(res.Sections, s)
@@ -282,11 +290,16 @@ type EventInfo struct {
 	Name          string
 	VenueName     string
 	LiquidationOn string // 2027-09-22 (없으면 "")
+	// RiskNotes 는 투자위험 항목에 덧붙이는 실제 있었던 위험 사례 문장이다(축제 종목 프로필, 없으면 nil).
+	RiskNotes []string
 }
 
 // KeyRiskLine 은 요약정보 첫 문단(규칙)이다 — 원금 손실 시작 판매율을 요약 첫 장에 쓴다(덱 05A · R1.6).
 // LLM 문단이 있어도 이 문장이 늘 맨 앞이다.
 func KeyRiskLine(in score.Input, kf score.KeyFigures) string {
+	if in.IsFestival() {
+		return festivalKeyRiskLine(in, kf)
+	}
 	var b strings.Builder
 	b.WriteString("이 증권은 원금이 보장되지 않는 사업형 투자계약증권입니다. ")
 	if kf.LossStart.Exists {
@@ -309,6 +322,15 @@ func KeyRiskLine(in score.Input, kf score.KeyFigures) string {
 // Templates 는 목차별 규칙 문단(대체 응답)이다. 누락 항목은 문단이 없다. summaryRisk 의 KeyRiskLine 은
 // 여기 넣지 않는다(부르는 쪽이 늘 맨 앞에 붙인다).
 func Templates(ev EventInfo, in score.Input, kf score.KeyFigures, f Facts) map[string][]string {
+	if in.IsFestival() {
+		out := festivalTemplates(ev, in, kf, f)
+		for _, s := range Evaluate(in, kf, f).Sections {
+			if s.Status.Code == StatusMissing {
+				delete(out, s.Key)
+			}
+		}
+		return out
+	}
 	yesNo := func(b bool, y, n string) string {
 		if b {
 			return y
@@ -438,11 +460,17 @@ type Statement struct {
 func Statements(in score.Input, kf score.KeyFigures, f Facts) []Statement {
 	var out []Statement
 	assumed := f.SalesAssumption(kf)
+	fest := in.IsFestival()
 	sa := Statement{Key: "salesAssumption", Section: "summaryRisk", Label: "기본 판매율 가정",
 		Text: "기본 판매율 가정 " + fmtRate(assumed), Value: &assumed,
-		Source: StatementSource{Field: "baseSellThroughBp", Label: score.FieldLabel("baseSellThroughBp"), From: "scoreRun"}}
+		Source: StatementSource{Field: "baseSellThroughBp", Label: labelFor(in, "baseSellThroughBp"), From: "scoreRun"}}
+	if fest {
+		sa.Label, sa.Text = "업그레이드권 판매율 가정", "업그레이드권 판매율 가정 "+fmtRate(assumed)
+	}
 	if assumed.Bp == kf.BaseSellThrough.Bp {
-		if in.PrevYearSellThroughBp > 0 {
+		if fest {
+			sa.Text = "업그레이드권 판매율 가정 " + festivalBasis(in, kf)
+		} else if in.PrevYearSellThroughBp > 0 {
 			sa.Text += "(근거: 전년 동급 행사 판매율 " + fmtRate(score.RateFromBp(in.PrevYearSellThroughBp)) + ")"
 		} else {
 			sa.Text += "(근거: STAR Score 기본 판매율)"
@@ -457,8 +485,19 @@ func Statements(in score.Input, kf score.KeyFigures, f Facts) []Statement {
 		if kf.BreakEven.Exists {
 			text += "(손익분기 판매율 " + fmtRate(kf.BreakEven.SellThrough) + ")"
 		}
-		out = append(out, Statement{Key: "lossStart", Section: "summaryRisk", Label: "원금 손실 시작 판매율", Text: text + ".",
-			Value: &ls, Source: StatementSource{Field: "lossStart", Label: "원금 손실 시작", From: "scoreRun"}})
+		text += "."
+		label, srcLabel := "원금 손실 시작 판매율", "원금 손실 시작"
+		if fest {
+			text, label, srcLabel = festivalLossStatement(kf, in), "관객 원금 손실 시작 판매율", "관객 원금 손실 시작"
+		}
+		out = append(out, Statement{Key: "lossStart", Section: "summaryRisk", Label: label, Text: text,
+			Value: &ls, Source: StatementSource{Field: "lossStart", Label: srcLabel, From: "scoreRun"}})
+	}
+	if fest && in.SubordinatedAmount > 0 && ConflictDisclosed(in, f) {
+		out = append(out, Statement{Key: "conflictSubordination", Section: "conflictSubordination", Label: "이해상충 3원칙 · 금융사 후순위 출자",
+			Text:   "금융사 후순위 출자 " + Won(in.SubordinatedAmount) + "(손실 먼저 흡수 · 보증 아님)과 이해상충 3원칙(" + conflictPrinciples + ")을 기재합니다.",
+			Source: StatementSource{Field: "conflictDisclosed", Label: labelFor(in, "conflictDisclosed"), From: "facts"}})
+		return out
 	}
 	if in.SubordinatedAmount > 0 && ConflictDisclosed(in, f) {
 		out = append(out, Statement{Key: "conflictSubordination", Section: "conflictSubordination", Label: "이해상충 · 발행인 후순위 투자",

@@ -98,6 +98,7 @@ func toEvidenceResponse(ev *store.Event, run *store.ScoreRun, res score.Result, 
 	for _, ind := range out.Indicators {
 		byKey[ind.Key] = ind
 	}
+	in, _ := decodeInput(ev) // 출처 이름만 종목 꼴(축제 · 예전)에 맞춘다 — 읽지 못하면 예전 이름
 	r := evidenceResponse{Event: toLabeledEvent(ev), RunID: run.ID, Kind: run.Kind, InputVersion: run.InputVersion,
 		Total: res.Total, Agent: meta, Disclosure: disclosure, Indicators: []evidenceIndicatorDTO{}}
 	for _, g := range res.Groups {
@@ -106,7 +107,7 @@ func toEvidenceResponse(ev *store.Event, run *store.ScoreRun, res score.Result, 
 			for _, st := range byKey[ind.Key].Sentences {
 				srcs := make([]sourceDTO, 0, len(st.Fields))
 				for _, f := range st.Fields {
-					srcs = append(srcs, sourceDTO{Field: f, Label: score.FieldLabel(f)})
+					srcs = append(srcs, sourceDTO{Field: f, Label: score.FieldLabelFor(in, f)})
 				}
 				d.Sentences = append(d.Sentences, evidenceSentenceDTO{Text: st.Text, Sources: srcs, Origin: st.Origin})
 			}

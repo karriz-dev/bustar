@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
@@ -33,6 +35,7 @@ var disclosure = Disclosure{
 		"화면 예시 · 가상 데이터 · 모의 연동",
 		"원금이 보장되지 않습니다.",
 		"공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다.",
+		"행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다.",
 	},
 }
 
@@ -73,6 +76,7 @@ type eventDTO struct {
 	Offering       offeringDTO      `json:"offering"`
 	LatestScore    *scoreSummaryDTO `json:"latestScore"`
 	Input          *score.Input     `json:"input,omitempty"` // 상세에서만
+	Festival       *festival.View   `json:"festival"`        // 축제(v7) 종목 설명(api.md §0.4) — 예전 종목 null
 	Disclosure     Disclosure       `json:"disclosure"`
 	CreatedAt      time.Time        `json:"createdAt"`
 	UpdatedAt      time.Time        `json:"updatedAt"`
@@ -91,7 +95,24 @@ func statusLabeled(s string) labeled { return labeled{Code: s, Label: domain.Sta
 func decodeInput(ev *store.Event) (score.Input, error) {
 	var in score.Input
 	err := json.Unmarshal(ev.Input, &in)
-	return in, err
+	return in.Normalized(), err
+}
+
+// profileOf 는 종목의 축제 프로필이다(없거나 읽지 못하면 nil).
+func profileOf(ev *store.Event) *festival.Profile {
+	if len(ev.Profile) == 0 || string(ev.Profile) == "null" {
+		return nil
+	}
+	var p festival.Profile
+	if err := json.Unmarshal(ev.Profile, &p); err != nil {
+		return nil
+	}
+	return &p
+}
+
+// festivalView 는 Event.festival 이다(api.md §0.4).
+func festivalView(ev *store.Event, in score.Input) *festival.View {
+	return festival.BuildView(profileOf(ev), in, festival.Dates{StartsOn: ev.StartsOn, EndsOn: ev.EndsOn}, ev.Status)
 }
 
 func toEventDTO(ev *store.Event, sum *store.ScoreSummary, withInput bool) (eventDTO, error) {
@@ -109,6 +130,7 @@ func toEventDTO(ev *store.Event, sum *store.ScoreSummary, withInput bool) (event
 		Summary: ev.Summary, Status: statusLabeled(ev.Status), AllowedActions: actions,
 		InputVersion: ev.InputVersion, IsSeed: ev.IsSeed,
 		Offering:   offeringDTO{UnitPrice: in.UnitPrice, Units: in.Units, Amount: in.Offering()},
+		Festival:   festivalView(ev, in),
 		Disclosure: disclosure, CreatedAt: ev.CreatedAt, UpdatedAt: ev.UpdatedAt,
 	}
 	if sum != nil {
@@ -256,7 +278,7 @@ func (s *server) createEvent(c fiber.Ctx) error {
 	if len(errs) > 0 {
 		return validationErr(errs)
 	}
-	input, err := json.Marshal(req.Input)
+	input, err := json.Marshal(req.Input.Normalized())
 	if err != nil {
 		return err
 	}
@@ -287,7 +309,7 @@ func (s *server) updateInput(c fiber.Ctx) error {
 	if errs := in.Validate(); errs != nil {
 		return validationErr(errs)
 	}
-	raw, err := json.Marshal(in)
+	raw, err := json.Marshal(in.Normalized())
 	if err != nil {
 		return err
 	}
@@ -423,9 +445,14 @@ type reinforceResponse struct {
 	Disclosure Disclosure       `json:"disclosure"`
 }
 
-func readReinforcement(c fiber.Ctx) (score.Reinforcement, error) {
+// readReinforcement 는 보강 토글 · 프리셋 본문을 읽는다. 본문이 비면 예전 종목은 덱 04① 기본 보강, 축제 종목은
+// emptyPreset(재채점 비교 = conservative, 구조 설계 = base).
+func readReinforcement(c fiber.Ctx, in score.Input, emptyPreset string) (score.Reinforcement, error) {
 	var r score.Reinforcement
 	if len(strings.TrimSpace(string(c.Body()))) == 0 {
+		if in.IsFestival() {
+			return score.Reinforcement{Preset: emptyPreset}, nil
+		}
 		return score.DefaultReinforcement(), nil
 	}
 	if err := decodeJSON(c, &r); err != nil {
@@ -433,6 +460,19 @@ func readReinforcement(c fiber.Ctx) (score.Reinforcement, error) {
 	}
 	if r.SubordinatedAmount != nil && (*r.SubordinatedAmount < 0 || *r.SubordinatedAmount > 1_000_000_000_000) {
 		return r, validationErr([]score.FieldError{{Field: "subordinatedAmount", Message: "후순위 자기투자는 0원에서 1조 원 사이로 적어 주세요."}})
+	}
+	if r.Preset != "" {
+		if _, ok := score.FindPreset(r.Preset); !ok {
+			return r, validationErr([]score.FieldError{{Field: "preset", Message: "프리셋은 base · conservative · optimistic 중 하나로 적어 주세요."}})
+		}
+		if !in.IsFestival() {
+			return r, validationErr([]score.FieldError{{Field: "preset", Message: "프리셋은 축제(덱 v7) 종목에만 쓸 수 있습니다."}})
+		}
+		if r.HasToggles() {
+			return r, validationErr([]score.FieldError{{Field: "preset", Message: "프리셋과 보강 토글을 함께 보낼 수 없습니다."}})
+		}
+	} else if in.IsFestival() && !r.HasToggles() {
+		r.Preset = emptyPreset
 	}
 	return r, nil
 }
@@ -444,11 +484,11 @@ func (s *server) reinforce(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	r, err := readReinforcement(c)
+	in, err := decodeInput(ev)
 	if err != nil {
 		return err
 	}
-	in, err := decodeInput(ev)
+	r, err := readReinforcement(c, in, score.PresetConservative)
 	if err != nil {
 		return err
 	}
@@ -465,7 +505,11 @@ func (s *server) structure(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	r, err := readReinforcement(c)
+	cur, err := decodeInput(ev)
+	if err != nil {
+		return err
+	}
+	r, err := readReinforcement(c, cur, score.PresetBase)
 	if err != nil {
 		return err
 	}
@@ -476,16 +520,20 @@ func (s *server) structure(c fiber.Ctx) error {
 		if err != nil {
 			return err
 		}
-		next := r.Apply(in)
+		next := r.Apply(in).Normalized()
 		if errs := next.Validate(); errs != nil {
 			return validationErr(errs)
+		}
+		res := score.Score(next)
+		if next.IsFestival() && !res.Gate.Passed {
+			return gateFailed(res.Gate, r.Preset) // 발행 게이트(덱 12장) — 이 라인업으로는 발행하지 않는다
 		}
 		raw, err := json.Marshal(next)
 		if err != nil {
 			return err
 		}
 		e.Input, e.InputVersion = raw, e.InputVersion+1
-		run, err = store.NewScoreRun(e.ID, "structured", e.InputVersion, next, &r, score.Score(next), &actor)
+		run, err = store.NewScoreRun(e.ID, "structured", e.InputVersion, next, &r, res, &actor)
 		if err != nil {
 			return err
 		}
@@ -522,6 +570,19 @@ func (s *server) simulation(c fiber.Ctx) error {
 	if step < 10 || step > 2500 {
 		return badRequest("stepBp 는 10(0.1%)~2500(25%) 사이로 적어 주세요.")
 	}
+	at := int64(-1)
+	if v := c.Query("at"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 0 || n > score.BpOne {
+			return badRequest("at 은 0~10000(bp) 사이로 적어 주세요.")
+		}
+		at = n
+	}
+	investor := PrincipalFrom(c).Role == domain.RoleInvestor
+	presetCode := c.Query("preset")
+	if presetCode != "" && investor {
+		return badRequest("투자자는 승인된 입력의 시뮬레이션만 볼 수 있습니다(preset 없이).")
+	}
 	in, err := decodeInput(ev)
 	if err != nil {
 		return err
@@ -529,8 +590,86 @@ func (s *server) simulation(c fiber.Ctx) error {
 	if errs := in.Validate(); errs != nil {
 		return validationErr(errs)
 	}
+	preset := score.PresetDef{Code: score.PresetBase, Label: "기본"}
+	if presetCode != "" {
+		p, ok := score.FindPreset(presetCode)
+		if !ok {
+			return badRequest("preset 은 base · conservative · optimistic 중 하나로 적어 주세요.")
+		}
+		if !in.IsFestival() {
+			return badRequest("preset 은 축제(덱 v7) 종목에만 쓸 수 있습니다.")
+		}
+		preset = p
+		in, _ = p.Apply(in)
+	}
+	sim := score.SimulateAt(in, int64(step), at)
+	if sim.Festival != nil {
+		sim.Festival.Preset = score.Labeled{Code: preset.Code, Label: preset.Label}
+		if investor {
+			sim.Festival.Presets = []score.PresetSummary{}
+		}
+	}
 	return c.JSON(simulationResponse{Event: toLabeledEvent(ev), InputVersion: ev.InputVersion,
-		Simulation: score.Simulate(in, int64(step)), Disclosure: disclosure})
+		Simulation: sim, Disclosure: disclosure})
+}
+
+type presetDTO struct {
+	Code        string           `json:"code"`
+	Label       string           `json:"label"`
+	Description string           `json:"description"`
+	Overrides   map[string]int64 `json:"overrides"`
+	Capex       int64            `json:"capex"`
+	Senior      int64            `json:"senior"`
+	Junior      int64            `json:"junior"`
+	BreakEven   score.Threshold  `json:"breakEven"`
+	LossStart   score.Threshold  `json:"lossStart"`
+	Gate        score.Gate       `json:"gate"`
+	Score       presetScoreDTO   `json:"score"`
+	Base        score.Row        `json:"base"`
+}
+
+type presetScoreDTO struct {
+	Total   int           `json:"total"`
+	Verdict score.Verdict `json:"verdict"`
+}
+
+// presets 는 GET /api/v1/events/:id/presets — 기본 · 보수 · 낙관의 게이트 · 점수 · 기준선(저장 안 함, api.md §0.6).
+func (s *server) presets(c fiber.Ctx) error {
+	ev, err := s.loadEvent(c)
+	if err != nil {
+		return err
+	}
+	in, err := decodeInput(ev)
+	if err != nil {
+		return err
+	}
+	if !in.IsFestival() {
+		e := stateConflict(domain.Status(ev.Status), "presets", "프리셋은 축제(덱 v7) 종목에만 있습니다.")
+		if m, ok := e.Details.(map[string]any); ok {
+			m["reason"] = "not_festival"
+		}
+		return e
+	}
+	if errs := in.Validate(); errs != nil {
+		return validationErr(errs)
+	}
+	out := []presetDTO{}
+	for _, p := range score.PresetDefs {
+		pin, ov := p.Apply(in)
+		res := score.Score(pin)
+		overrides := map[string]int64{}
+		for _, o := range ov {
+			overrides[o.Field] = o.Value
+		}
+		base := score.RowAt(pin, pin.BaseSellThroughBp)
+		base.Markers = append(base.Markers, score.MarkerBase)
+		out = append(out, presetDTO{Code: p.Code, Label: p.Label, Description: score.Description(pin), Overrides: overrides,
+			Capex: pin.ProjectCost, Senior: pin.Festival.Senior(), Junior: pin.Festival.Junior(),
+			BreakEven: res.KeyFigures.BreakEven, LossStart: res.KeyFigures.LossStart, Gate: res.Gate,
+			Score: presetScoreDTO{Total: res.Total, Verdict: res.Verdict}, Base: base})
+	}
+	return c.JSON(fiber.Map{"event": toLabeledEvent(ev), "current": score.PresetBase, "presets": out,
+		"source": "rules", "disclosure": disclosure})
 }
 
 // scoreCatalog 는 GET /api/v1/score/catalog — 묶음 · 지표 · 만점 · 판정 구간 · 규칙 판.

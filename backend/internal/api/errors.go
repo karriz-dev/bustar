@@ -64,6 +64,13 @@ var (
 	errUserNotFound       = newErr(http.StatusNotFound, "USER_NOT_FOUND", "계정을 찾을 수 없습니다.")
 )
 
+// gateFailed 는 발행 게이트(손익분기 ≤ 80%)를 통과하지 못한 409 다(api.md §0.6).
+func gateFailed(g score.Gate, preset string) *Error {
+	return &Error{Status: http.StatusConflict, Code: "ISSUE_GATE_FAILED",
+		Message: "발행 게이트를 통과하지 못했습니다 — " + g.Reason,
+		Details: map[string]any{"gate": g, "preset": preset}}
+}
+
 // limitErr 는 하루 상한 429 다(머리 Retry-After 는 처리기가 단다).
 func limitErr(code, msg string, limit int, resetAt time.Time, scope string) *Error {
 	d := map[string]any{"limit": limit, "resetAt": resetAt.UTC()}

@@ -6,6 +6,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/settle"
 	"github.com/karriz-dev/bustar/backend/internal/store"
@@ -68,8 +69,25 @@ type pfValuationDTO struct {
 }
 
 type pfRiskDTO struct {
-	BreakEven *float64 `json:"breakEven"`
-	LossStart *float64 `json:"lossStart"`
+	BreakEven    *float64 `json:"breakEven"`
+	LossStart    *float64 `json:"lossStart"`
+	JuniorAmount *int64   `json:"juniorAmount,omitempty"` // 축제(v7): 금융사 후순위(먼저 손실 흡수, api.md §0.11)
+	Tranche      string   `json:"tranche,omitempty"`      // 축제(v7): "관객 선순위"
+}
+
+// pfCityReturnDTO 는 "내가 키운 내년 축제" — 부산시 환원(로열티 + 초과이익 기금)이다.
+type pfCityReturnDTO struct {
+	Royalty int64  `json:"royalty"`
+	Fund    int64  `json:"fund"`
+	Total   int64  `json:"total"`
+	Basis   string `json:"basis"` // projected · settled
+	Note    string `json:"note"`
+}
+
+type pfFestivalDTO struct {
+	Tranche    festival.KeyLabel   `json:"tranche"`
+	CityReturn *pfCityReturnDTO    `json:"cityReturn"`
+	NextRound  *festival.NextRound `json:"nextRound"`
 }
 
 type pfHoldingDTO struct {
@@ -85,6 +103,7 @@ type pfHoldingDTO struct {
 	Rate                  float64        `json:"rate"`
 	DistributionsReceived int64          `json:"distributionsReceived"`
 	Risk                  *pfRiskDTO     `json:"risk"`
+	Festival              *pfFestivalDTO `json:"festival"` // 축제(v7) 종목만(api.md §0.11) — 예전 종목 null
 }
 
 type portfolioDTO struct {
@@ -164,6 +183,13 @@ func portfolioRow(ev *store.Event, in score.Input, ws *walletSnap, walletUnits i
 	run := runPtr(ws.x.runs, ev.ID)
 	if m := publicMetrics(ev, in, run); m.Disclosed {
 		h.Risk = &pfRiskDTO{BreakEven: thresholdPct(m.BreakEven), LossStart: thresholdPct(m.LossStart)}
+		if f := in.Festival; f != nil {
+			j := f.Junior()
+			h.Risk.JuniorAmount, h.Risk.Tranche = &j, "관객 선순위"
+		}
+	}
+	if in.IsFestival() {
+		h.Festival = festivalHolding(ev, in, ws.x, st)
 	}
 	// 청약 · 배정(발행 전에 쓰는 값, 발행 뒤에는 아직 지갑에 안 들어온 배정분).
 	var applied, appliedAmount, allocated, undelivered int64
@@ -247,6 +273,34 @@ func projectedValuation(in score.Input, rows []store.SalesEntry, units int64) pf
 	per := row.InvestorPayout / in.Units // 원 단위 버림(정산과 같은 방식)
 	rate, at, zone := t.SellThrough.Pct, rows[len(rows)-1].CreatedAt, string(row.Zone)
 	return pfValuationDTO{Basis: basisProjected, PerUnit: per, Amount: per * units, SalesRate: &rate, SalesAsOf: &at, Zone: &zone}
+}
+
+// festivalHolding 은 보유 줄의 축제 칸이다: 부산시 환원(정산 전 지금 판매율 예상 · 정산 뒤 정산 값) · 다음 회차 우선
+// 청약권(정산 · 분배 · 종료 뒤, 표시만).
+func festivalHolding(ev *store.Event, in score.Input, x publicExtras, st domain.Status) *pfFestivalDTO {
+	out := &pfFestivalDTO{Tranche: festival.KeyLabel{Key: "senior", Label: "관객 선순위"}}
+	d := festival.Dates{StartsOn: ev.StartsOn, EndsOn: ev.EndsOn}
+	if stl, ok := x.settlements[ev.ID]; ok {
+		if sd, err := decodeSettlement(&stl); err == nil && sd.Waterfall != nil {
+			c := sd.Waterfall.City
+			out.CityReturn = &pfCityReturnDTO{Royalty: c.Royalty, Fund: c.Fund, Total: c.Total, Basis: basisSettled, Note: c.Note}
+		}
+	}
+	if rows := x.sales[ev.ID]; out.CityReturn == nil && len(rows) > 0 {
+		// 예상 = 지금 판매율의 시뮬 행(평가금액과 같은 행 — 확장 존 수익도 그 판매율로 본다)
+		t := settle.Sum(in, toSettleEntries(rows))
+		if fr := score.RowAt(in, t.SellThrough.Bp).Festival; fr != nil {
+			out.CityReturn = &pfCityReturnDTO{Royalty: fr.City.Royalty, Fund: fr.City.Fund, Total: fr.City.Total, Basis: basisProjected,
+				Note: festival.CityNote(fr.City, d)}
+		}
+	}
+	if st == domain.StatusSettled || st == domain.StatusDistributed || st == domain.StatusClosed {
+		if p := profileOf(ev); p != nil {
+			nr := p.NextRound
+			out.NextRound = &nr
+		}
+	}
+	return out
 }
 
 // settledValuation 은 정산 원장의 1주당 분배금이다(정산 기록이 없으면 지금 판매율 예상).

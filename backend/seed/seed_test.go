@@ -55,7 +55,7 @@ func TestWave27MatchesConcept(t *testing.T) {
 	}
 }
 
-// docs/concept.md §5.2 — 영도 팝업.
+// docs/concept.md §5.2 — 영도 팝업(시드에서 빠짐 — 규칙 시험용 입력만).
 func TestYeongdoMatchesConcept(t *testing.T) {
 	in := YeongdoInput()
 	if errs := in.Validate(); errs != nil {
@@ -64,26 +64,56 @@ func TestYeongdoMatchesConcept(t *testing.T) {
 	if in.Offering() != 50_000_000 {
 		t.Errorf("모집 = %d, want 5,000만 원", in.Offering())
 	}
-	if in.Offering() >= 1_000_000_000 {
-		t.Errorf("소액공모(10억 미만)여야 한다")
-	}
 	if in.EventDays != 21 || in.TermMonths != 3 || !in.RefundOnUndersubscription {
 		t.Errorf("3주 · 90일 · 미달 시 반환이어야 한다: %+v", in)
 	}
 	if got := score.Score(in).Total; got != 70 {
 		t.Errorf("예비 점수 = %d, want 70", got)
 	}
-	var ev Event
-	for _, e := range Events() {
-		if e.Code == "YEONGDO-27" {
-			ev = e
+}
+
+// 덱 v7 — BRF-27 입력은 덱 11장 BASE 그대로, BIFF-27 은 모집 6억(오픈 예정).
+func TestBRF27Seed(t *testing.T) {
+	in := BRF27Input()
+	if errs := in.Validate(); errs != nil {
+		t.Fatalf("검증 실패: %+v", errs)
+	}
+	checks := []struct {
+		name      string
+		got, want int64
+	}{
+		{"사업비 24.32억", in.ProjectCost, 2_432_000_000},
+		{"관객 선순위 16억", in.Offering(), 1_600_000_000},
+		{"1주 1만 원", in.UnitPrice, 10_000},
+		{"16만 주", in.Units, 160_000},
+		{"금융사 후순위 8.32억", in.SubordinatedAmount, 832_000_000},
+		{"업그레이드권 최대 5만 장", in.TicketCapacity, 50_000},
+		{"업그레이드권 8만 원", in.TicketPrice, 80_000},
+		{"기본 판매율 85%", in.BaseSellThroughBp, 8500},
+	}
+	for _, c := range checks {
+		if c.got != c.want {
+			t.Errorf("%s: %d, want %d", c.name, c.got, c.want)
 		}
 	}
-	if days := int(ev.LiquidationOn.Sub(ev.StartsOn).Hours()/24) + 45; days != 90 {
-		t.Errorf("청약(D-45)부터 정산까지 %d일, want 90", days)
+	res := score.Score(in)
+	if res.Total != 83 || res.Verdict.ShortLabel != "조건부" {
+		t.Errorf("STAR Score = %d %s, want 83 조건부(score 시험과 같은 값)", res.Total, res.Verdict.ShortLabel)
 	}
-	if ev.Scene != "POP_UP" || ev.EndsOn.Sub(ev.StartsOn).Hours()/24 != 20 {
-		t.Errorf("영도 = %+v", ev)
+	if !res.Gate.Passed || res.KeyFigures.BreakEven.SellThrough.Pct != 65.1 || res.KeyFigures.LossStart.SellThrough.Pct != 42.8 {
+		t.Errorf("게이트 %+v · 손익분기 %v · 손실 시작 %v", res.Gate, res.KeyFigures.BreakEven.SellThrough, res.KeyFigures.LossStart.SellThrough)
+	}
+	b := BIFF27Input()
+	if errs := b.Validate(); errs != nil {
+		t.Fatalf("BIFF-27 검증 실패: %+v", errs)
+	}
+	if b.Offering() != 600_000_000 || b.Units != 60_000 {
+		t.Errorf("BIFF-27 모집 = %d (%d주), want 6억 · 6만 주", b.Offering(), b.Units)
+	}
+	for _, p := range []string{BRF27Profile().Parties.IssuerName, BRF27Profile().Parties.JuniorName, BIFF27Profile().Parties.JuniorName} {
+		if len(p) < len("(가상)") || p[len(p)-len("(가상)"):] != "(가상)" {
+			t.Errorf("가상 이름이 아니다: %q", p)
+		}
 	}
 }
 
@@ -114,11 +144,22 @@ func TestSeedShape(t *testing.T) {
 			t.Errorf("시드 종목 %s 이 잘못됐다", e.Code)
 		}
 	}
-	w := Events()[0]
-	if w.Code != "WAVE-27" || w.Status != domain.StatusRegistered || w.LiquidationOn.Format("2006.01") != "2027.09" {
-		t.Errorf("WAVE-27 = %s %s %s, want 등록 상태 · 청산 2027.09", w.Code, w.Status, w.LiquidationOn.Format("2006.01"))
+	evs := Events()
+	if len(evs) != 2 {
+		t.Fatalf("시드 종목 = %d, want 2(BRF-27 · BIFF-27)", len(evs))
 	}
-	if w.EndsOn.Sub(w.StartsOn).Hours()/24 != 1 {
-		t.Errorf("WAVE-27 은 2일 행사")
+	w := evs[0]
+	if w.ID != EventBRF27 || w.Code != "BRF-27" || w.Status != domain.StatusRegistered || w.LiquidationOn.Format("2006.01") != "2027.12" {
+		t.Errorf("BRF-27 = %s %s %s, want 등록 상태 · 청산 2027.12", w.Code, w.Status, w.LiquidationOn.Format("2006.01"))
+	}
+	if w.EndsOn.Sub(w.StartsOn).Hours()/24 != 2 || w.Profile == nil || w.Input.Festival == nil {
+		t.Errorf("BRF-27 은 사흘 축제(2027-10-01~03) · 프로필 · 축제 입력이 있어야 한다")
+	}
+	if b := evs[1]; b.ID != EventBIFF27 || b.Code != "BIFF-27" || b.Status != domain.StatusRegistered || b.Profile == nil || !b.Profile.OpeningSoon {
+		t.Errorf("BIFF-27 = %s %s, want 등록(오픈 예정)", b.Code, b.Status)
+	}
+	sub, _ := EventsFor(PresetSubscription)
+	if len(sub[0].SeedSubscriptions) != 1 || sub[0].SeedSubscriptions[0].Units != 65 {
+		t.Errorf("청약 프리셋 시드 청약 = %+v, want A 65주", sub[0].SeedSubscriptions)
 	}
 }

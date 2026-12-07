@@ -165,6 +165,7 @@ func New(d Deps) *fiber.App {
 	v1.Post("/events/:id/structure", authn, requireRoles(domain.RolesFor(domain.ActionStructure)...), s.structure)
 	// 시뮬레이션: 콘솔 역할은 늘, 투자자는 승인(⑤) 뒤 종목만(승인 전은 403 NOT_DISCLOSED — D-24).
 	v1.Get("/events/:id/simulation", authn, requireRoles(all...), s.simulation)
+	v1.Get("/events/:id/presets", authn, requireRoles(console...), s.presets)
 
 	// T07 근거 문장 · T08 신고서 — LLM 을 부르는 POST 는 IP 제한 → 로그인 → 발행사 · 운영자.
 	v1.Post("/events/:id/score/evidence", aiLimit, authn, requireRoles(domain.RoleIssuer, domain.RoleOperator), s.createEvidence)

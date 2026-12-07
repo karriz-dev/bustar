@@ -193,9 +193,13 @@ func (s *server) runChain(c fiber.Ctx, cc chainCall) (*chain.Result, *store.Chai
 		if res.HTTPStatus >= 500 {
 			status = http.StatusServiceUnavailable
 		}
+		details := map[string]any{"layer": e.Layer, "code": e.Code, "message": e.Message, "gatewayStatus": res.HTTPStatus,
+			"requestKey": cc.key}
+		if e.CustomCode != nil {
+			details["customCode"] = *e.CustomCode
+		}
 		return res, op, &Error{Status: status, Code: "CHAIN_FAILED", Message: "체인 게이트웨이가 요청을 처리하지 못했습니다.",
-			Details: map[string]any{"layer": e.Layer, "code": e.Code, "message": e.Message, "gatewayStatus": res.HTTPStatus,
-				"requestKey": cc.key}}
+			Details: details}
 	}
 	return res, op, nil
 }
@@ -278,6 +282,11 @@ func (s *server) issueEvent(c fiber.Ctx) error {
 	in, err := decodeInput(ev)
 	if err != nil {
 		return err
+	}
+	if in.IsFestival() { // 발행 게이트(api.md §0.6) — 구조 설계에서 막지만 방어로 한 번 더
+		if g := score.GateFor(score.BreakEvenOf(in)); !g.Passed {
+			return gateFailed(g, "")
+		}
 	}
 	var res *chain.Result
 	var op *store.ChainOp
@@ -576,6 +585,15 @@ func toChainOpDTO(op store.ChainOp) chainOpDTO {
 		Repeated: op.Repeated, RequestKey: op.IdempotencyKey, Attempts: op.Attempts, CreatedAt: op.CreatedAt}
 	if op.ErrorCode != "" {
 		d.Error = &chainErrorDTO{Layer: op.ErrorLayer, Code: op.ErrorCode, Message: op.ErrorMessage}
+		// 프로그램 오류 번호(예: Hook 6001) · 까닭 · Hook 로그는 기록에 남긴 게이트웨이 응답(chain_ops.response)에서 —
+		// 화면을 새로 열어도 호출 응답(§5.4)과 같은 칸이 보이게.
+		var raw struct {
+			Error *chain.Error `json:"error"`
+		}
+		if len(op.Response) > 0 && json.Unmarshal(op.Response, &raw) == nil && raw.Error != nil && raw.Error.Code == op.ErrorCode {
+			d.Error.Reason, d.Error.CustomCode, d.Error.HookLog, d.Error.Preflight = raw.Error.Reason, raw.Error.CustomCode,
+				raw.Error.HookLog, raw.Error.Preflight
+		}
 	}
 	return d
 }

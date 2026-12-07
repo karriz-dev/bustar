@@ -400,7 +400,13 @@ func TestItemFieldsCoverAllItems(t *testing.T) {
 	tags := map[string]bool{}
 	rt := reflect.TypeOf(Input{})
 	for i := range rt.NumField() {
-		tags[strings.Split(rt.Field(i).Tag.Get("json"), ",")[0]] = true
+		if name := strings.Split(rt.Field(i).Tag.Get("json"), ",")[0]; name != "festival" {
+			tags[name] = true
+		}
+	}
+	ft := reflect.TypeOf(Festival{}) // 축제(v7) 칸은 "festival.<칸>"
+	for i := range ft.NumField() {
+		tags["festival."+strings.Split(ft.Field(i).Tag.Get("json"), ",")[0]] = true
 	}
 	for f := range FieldLabels {
 		if !tags[f] {

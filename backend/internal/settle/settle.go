@@ -14,9 +14,11 @@ type Channel string
 
 // 매출 갈래.
 const (
-	ChannelTicket  Channel = "ticket"  // 티켓(예매처 · 가상)
-	ChannelSponsor Channel = "sponsor" // 협찬
-	ChannelFnbMd   Channel = "fnb_md"  // F&B · MD
+	ChannelTicket  Channel = "ticket"   // 티켓(예매처 · 가상) — 축제(v7) 종목은 업그레이드권 총판매(부가세 포함)
+	ChannelSponsor Channel = "sponsor"  // 협찬
+	ChannelFnbMd   Channel = "fnb_md"   // F&B · MD
+	ChannelZoneFnb Channel = "zone_fnb" // 축제(v7): 확장 존 F&B 입점수수료(SPC 몫)
+	ChannelZoneMd  Channel = "zone_md"  // 축제(v7): 확장 존 MD 마진(SPC 몫)
 )
 
 // Label 은 화면용 이름이다.
@@ -28,8 +30,20 @@ func (c Channel) Label() string {
 		return "협찬"
 	case ChannelFnbMd:
 		return "F&B · MD(POS · 가상)"
+	case ChannelZoneFnb:
+		return "확장 존 F&B 입점수수료(POS · 가상)"
+	case ChannelZoneMd:
+		return "확장 존 MD 마진(POS · 가상)"
 	}
 	return string(c)
+}
+
+// LabelFor 는 종목 입력에 맞춘 화면 이름이다(축제 종목의 ticket 은 업그레이드권).
+func (c Channel) LabelFor(in score.Input) string {
+	if in.Festival != nil && c == ChannelTicket {
+		return "업그레이드권(예매처 · 가상)"
+	}
+	return c.Label()
 }
 
 // Entry 는 원장 한 줄이다.
@@ -65,10 +79,28 @@ var plan = []struct {
 	{100, "현장 판매 · F&B · MD(D-DAY)", false, true},
 }
 
+// festivalPlan 은 축제(v7) 종목의 업그레이드권 판매 일정이다(덱 10장: D-30 판매 시작 · 일 1회 판매율 공시).
+var festivalPlan = []struct {
+	pct     int64
+	label   string
+	sponsor bool
+	fnbMd   bool
+}{
+	{35, "1차 판매(D-30)", false, false},
+	{65, "2차 판매(D-14)", false, false},
+	{85, "3차 판매(D-7)", false, false},
+	{100, "현장 판매 · 확장 존 F&B · MD(D-DAY)", false, true},
+}
+
 // Plan 은 가상 판매 배치 일정이다(입력의 판매 가능 티켓 · 기본 판매율에서).
 func Plan(in score.Input) []Batch {
-	out := make([]Batch, 0, len(plan))
-	for i, p := range plan {
+	in = in.Normalized()
+	pl := plan
+	if in.Festival != nil {
+		pl = festivalPlan
+	}
+	out := make([]Batch, 0, len(pl))
+	for i, p := range pl {
 		// 티켓 = 판매 가능 × 기본 판매율 × 비율 (장 단위 버림). 100% 면 score.RowAt 의 기본 행과 같다.
 		cum := in.TicketCapacity * in.BaseSellThroughBp * p.pct / (score.BpOne * 100)
 		st := score.Rate{}
@@ -82,6 +114,7 @@ func Plan(in score.Input) []Batch {
 
 // BatchEntries 는 배치 b 의 원장 줄이다. soldBefore 는 그 전까지 판 티켓 수.
 func BatchEntries(in score.Input, b Batch, soldBefore int64) []Entry {
+	in = in.Normalized()
 	var out []Entry
 	add := func(ch Channel, label string, qty, amt int64) {
 		out = append(out, Entry{BatchNo: b.No, EntryNo: len(out) + 1, Channel: ch, Label: label, Quantity: qty, Amount: amt})
@@ -95,6 +128,15 @@ func BatchEntries(in score.Input, b Batch, soldBefore int64) []Entry {
 	if b.FnbMd && in.FnbMdRevenue > 0 {
 		add(ChannelFnbMd, "F&B · MD 매출(현장 POS)", 0, in.FnbMdRevenue)
 	}
+	if f := in.Festival; f != nil && b.FnbMd {
+		// 확장 존 수익은 업그레이드권 보유자(누적 매수) 기준 — 시뮬의 같은 판매율 행과 같은 값.
+		if v := f.FnbIncome(b.CumTickets); v > 0 {
+			add(ChannelZoneFnb, "확장 존 F&B 입점수수료("+score.RateFromBp(f.FnbCommissionBp).String()+")", 0, v)
+		}
+		if v := f.MdIncome(b.CumTickets); v > 0 {
+			add(ChannelZoneMd, "확장 존 MD 마진("+score.RateFromBp(f.MdMarginBp).String()+")", 0, v)
+		}
+	}
 	return out
 }
 
@@ -105,13 +147,16 @@ type Totals struct {
 	TicketsSold int64
 	Ticket      int64
 	Sponsor     int64
-	FnbMd       int64
+	FnbMd       int64 // 축제 종목은 확장 존 수익(F&B + MD)
+	ZoneFnb     int64 // 축제: 확장 존 F&B 입점수수료
+	ZoneMd      int64 // 축제: 확장 존 MD 마진
 	Total       int64
 	SellThrough score.Rate // 판매 티켓 ÷ 판매 가능 티켓
 }
 
 // Sum 은 원장 줄을 더한다.
 func Sum(in score.Input, entries []Entry) Totals {
+	in = in.Normalized()
 	var t Totals
 	for _, e := range entries {
 		t.Entries++
@@ -123,6 +168,12 @@ func Sum(in score.Input, entries []Entry) Totals {
 		case ChannelSponsor:
 			t.Sponsor += e.Amount
 		case ChannelFnbMd:
+			t.FnbMd += e.Amount
+		case ChannelZoneFnb:
+			t.ZoneFnb += e.Amount
+			t.FnbMd += e.Amount
+		case ChannelZoneMd:
+			t.ZoneMd += e.Amount
 			t.FnbMd += e.Amount
 		}
 	}
@@ -162,10 +213,31 @@ type Settlement struct {
 	SimulationSellThrough    score.Rate
 	SimulationInvestorPayout int64
 	MatchesSimulation        bool
+	// Festival 은 축제(v7) 종목의 워터폴 정산이다(예전 종목은 nil). 위 칸은 §0.9 의 뜻(관객 선순위 · 금융사 후순위).
+	Festival *score.FestRow
 }
 
 // Settle 은 원장 합계로 정산한다(사업비는 입력값 — 비용 확정, 가상).
 func Settle(in score.Input, t Totals) Settlement {
+	in = in.Normalized()
+	if f := in.Festival; f != nil {
+		fr := f.FromSales(t.TicketsSold, t.Ticket, t.ZoneFnb, t.ZoneMd, in.UnitPrice)
+		s := Settlement{
+			Totals: t, ProjectCost: fr.Capex, OperatingProfit: fr.BusinessProfit,
+			SubordinatedAmount: fr.Junior.Principal, SubordinatedAbsorbed: fr.Junior.Principal - fr.Waterfall.JuniorPrincipal,
+			Units: in.Units, Principal: fr.Senior.Principal, ProfitShare: score.RateFromBp(0),
+			InvestorProfit: fr.Senior.Profit, InvestorPayout: fr.Senior.Payout, InvestorReturn: fr.Senior.Return, Zone: fr.Zone,
+			Festival: &fr,
+		}
+		if in.Units > 0 && fr.Senior.Payout > 0 {
+			s.PerUnitPayout = fr.Senior.Payout / in.Units
+			s.Dust = fr.Senior.Payout - s.PerUnitPayout*in.Units
+		}
+		row := score.RowAt(in, t.SellThrough.Bp)
+		s.SimulationSellThrough, s.SimulationInvestorPayout = row.SellThrough, row.InvestorPayout
+		s.MatchesSimulation = row.Festival != nil && row.Festival.RecoveryPool == fr.RecoveryPool && row.InvestorPayout == fr.Senior.Payout
+		return s
+	}
 	a := score.Allocate(in, t.Total)
 	s := Settlement{
 		Totals: t, ProjectCost: in.ProjectCost, OperatingProfit: a.OperatingProfit,

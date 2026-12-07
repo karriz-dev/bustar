@@ -45,9 +45,33 @@ type salesHistoryDTO struct {
 	RevenueTotal int64      `json:"revenueTotal"`
 }
 
+// salesFestivalDTO 는 축제(v7) 종목의 회수재원 계산이다(api.md §0.8) — 원장에 들어온 것 기준(확장 존 수익은
+// D-DAY 배치에 들어온다). 구간(zone)은 예전처럼 지금 판매율의 시뮬 행.
+type salesFestivalDTO struct {
+	GrossSales    int64      `json:"grossSales"`
+	Vat           int64      `json:"vat"`
+	NetSales      int64      `json:"netSales"`
+	PlatformFee   int64      `json:"platformFee"`
+	Royalty       int64      `json:"royalty"`
+	ZoneIncome    int64      `json:"zoneIncome"`
+	RecoveryPool  int64      `json:"recoveryPool"`
+	Capex         int64      `json:"capex"`
+	SeniorCovered score.Rate `json:"seniorCovered"` // 회수재원 ÷ 관객 선순위(최대 100%)
+}
+
+// productOf 는 판매율의 대상이다(축제 종목 = 업그레이드권).
+func productOf(in score.Input) labeled {
+	if in.IsFestival() {
+		return labeled{"upgrade_pass", "업그레이드권"}
+	}
+	return labeled{"ticket", "티켓"}
+}
+
 type salesDTO struct {
 	Virtual         bool              `json:"virtual"`
 	Notice          string            `json:"notice"`
+	Product         labeled           `json:"product"`
+	Festival        *salesFestivalDTO `json:"festival"`
 	AsOf            *time.Time        `json:"asOf"`
 	TicketCapacity  int64             `json:"ticketCapacity"`
 	TicketsSold     int64             `json:"ticketsSold"`
@@ -89,12 +113,21 @@ func buildSales(in score.Input, kf score.KeyFigures, rows []store.SalesEntry) sa
 	plan := settle.Plan(in)
 	entries := toSettleEntries(rows)
 	t := settle.Sum(in, entries)
-	d := salesDTO{Virtual: true, Notice: noticeSales, TicketCapacity: in.TicketCapacity, TicketsSold: t.TicketsSold,
+	d := salesDTO{Virtual: true, Notice: noticeSales, Product: productOf(in), TicketCapacity: in.TicketCapacity, TicketsSold: t.TicketsSold,
 		SellThrough: t.SellThrough, BaseSellThrough: kf.BaseSellThrough, BreakEven: kf.BreakEven, LossStart: kf.LossStart,
 		Zone:    score.RowAt(in, t.SellThrough.Bp).Zone,
 		Revenue: revenueDTO{Ticket: t.Ticket, Sponsor: t.Sponsor, FnbMd: t.FnbMd, Total: t.Total},
 		Sponsor: sponsorDTO{Confirmed: t.Sponsor, Target: in.SponsorRevenue}, BatchesDone: t.BatchesDone, BatchesTotal: len(plan),
 		History: []salesHistoryDTO{}}
+	if f := in.Festival; f != nil {
+		fr := f.FromSales(t.TicketsSold, t.Ticket, t.ZoneFnb, t.ZoneMd, in.UnitPrice)
+		covered := score.RateFromBp(score.BpOne)
+		if senior := f.Senior(); senior > 0 && fr.RecoveryPool < senior {
+			covered = score.NewRate(max(fr.RecoveryPool, 0), senior)
+		}
+		d.Festival = &salesFestivalDTO{GrossSales: fr.GrossSales, Vat: fr.Vat, NetSales: fr.NetSales, PlatformFee: fr.PlatformFee,
+			Royalty: fr.Royalty, ZoneIncome: fr.ZoneIncome(), RecoveryPool: fr.RecoveryPool, Capex: fr.Capex, SeniorCovered: covered}
+	}
 	if b, ok := settle.Next(in, t.BatchesDone); ok {
 		d.NextBatch = &nextBatchDTO{BatchNo: b.No, Label: b.Label, SellThrough: b.SellThrough}
 	} else {
@@ -122,11 +155,11 @@ func buildSales(in score.Input, kf score.KeyFigures, rows []store.SalesEntry) sa
 	return d
 }
 
-func toLedger(rows []store.SalesEntry) []ledgerDTO {
+func toLedger(in score.Input, rows []store.SalesEntry) []ledgerDTO {
 	out := make([]ledgerDTO, 0, len(rows))
 	for _, r := range rows {
 		ch := settle.Channel(r.Channel)
-		out = append(out, ledgerDTO{BatchNo: r.BatchNo, EntryNo: r.EntryNo, Channel: labeled{string(ch), ch.Label()}, Label: r.Label,
+		out = append(out, ledgerDTO{BatchNo: r.BatchNo, EntryNo: r.EntryNo, Channel: labeled{string(ch), ch.LabelFor(in)}, Label: r.Label,
 			Quantity: r.Quantity, Amount: r.Amount, CreatedAt: r.CreatedAt})
 	}
 	return out
@@ -164,7 +197,7 @@ func (s *server) salesResponse(c fiber.Ctx, ev *store.Event) (fiber.Map, error) 
 	if err != nil {
 		return nil, err
 	}
-	return fiber.Map{"event": toLabeledEvent(ev), "sales": buildSales(in, kf, rows), "ledger": toLedger(rows),
+	return fiber.Map{"event": toLabeledEvent(ev), "sales": buildSales(in, kf, rows), "ledger": toLedger(in, rows),
 		"disclosure": disclosure}, nil
 }
 
@@ -250,7 +283,7 @@ func (s *server) salesBatch(c fiber.Ctx) error {
 	in, _ := decodeInput(out)
 	plan := settle.Plan(in)
 	var batches []addedBatchDTO
-	for _, l := range toLedger(added) {
+	for _, l := range toLedger(in, added) {
 		if len(batches) == 0 || batches[len(batches)-1].BatchNo != l.BatchNo {
 			label := ""
 			if l.BatchNo >= 1 && l.BatchNo <= len(plan) {
@@ -283,6 +316,8 @@ type publicSalesDTO struct {
 	TicketsSold    int64                `json:"ticketsSold"`
 	TicketCapacity int64                `json:"ticketCapacity"`
 	BreakEven      score.Threshold      `json:"breakEven"`
+	LossStart      score.Threshold      `json:"lossStart"` // 관객 원금 손실 시작(막대 위 두 번째 기준선, api.md §0.8)
+	Product        labeled              `json:"product"`
 	Sponsor        sponsorDTO           `json:"sponsor"`
 	History        []publicSalesHistory `json:"history"`
 }
@@ -293,5 +328,5 @@ func toPublicSales(d salesDTO) *publicSalesDTO {
 		h = append(h, publicSalesHistory{BatchNo: x.BatchNo, Label: x.Label, At: x.At, SellThrough: x.SellThrough})
 	}
 	return &publicSalesDTO{Virtual: true, Notice: d.Notice, AsOf: d.AsOf, SellThrough: d.SellThrough, TicketsSold: d.TicketsSold,
-		TicketCapacity: d.TicketCapacity, BreakEven: d.BreakEven, Sponsor: d.Sponsor, History: h}
+		TicketCapacity: d.TicketCapacity, BreakEven: d.BreakEven, LossStart: d.LossStart, Product: d.Product, Sponsor: d.Sponsor, History: h}
 }

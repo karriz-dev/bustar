@@ -86,20 +86,30 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 			if err != nil {
 				return err
 			}
+			var profile JSONB
+			if e.Profile != nil {
+				if profile, err = json.Marshal(e.Profile); err != nil {
+					return err
+				}
+			}
 			starts, ends, liq := e.StartsOn, e.EndsOn, e.LiquidationOn
-			now := base.Add(-time.Duration(i) * time.Second) // 목록(최근 것부터)에서 시드 순서대로 — WAVE-27 이 맨 위
+			now := base.Add(-time.Duration(i) * time.Second) // 목록(최근 것부터)에서 시드 순서대로 — BRF-27 이 맨 위
 			version := max(e.InputVersion, 1)
 			ev := Event{
 				ID: e.ID, Code: e.Code, Name: e.Name, Scene: e.Scene, VenueName: e.VenueName,
 				StartsOn: &starts, EndsOn: &ends, LiquidationOn: &liq, Summary: e.Summary,
 				Status: string(e.Status), Input: input, InputVersion: version, IsSeed: true, CreatedBy: &operator,
-				CreatedAt: now, UpdatedAt: now,
+				CreatedAt: now, UpdatedAt: now, Profile: profile,
+			}
+			var profileArg any // 예전 종목은 SQL NULL
+			if len(ev.Profile) > 0 {
+				profileArg = ev.Profile
 			}
 			res := tx.Exec(`INSERT INTO events (id, code, name, scene, venue_name, starts_on, ends_on, liquidation_on,
-					summary, status, input, input_version, is_seed, created_by, created_at, updated_at)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+					summary, status, input, input_version, is_seed, created_by, created_at, updated_at, profile)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
 				ev.ID, ev.Code, ev.Name, ev.Scene, ev.VenueName, ev.StartsOn, ev.EndsOn, ev.LiquidationOn,
-				ev.Summary, ev.Status, ev.Input, ev.InputVersion, ev.IsSeed, ev.CreatedBy, ev.CreatedAt, ev.UpdatedAt)
+				ev.Summary, ev.Status, ev.Input, ev.InputVersion, ev.IsSeed, ev.CreatedBy, ev.CreatedAt, ev.UpdatedAt, profileArg)
 			if res.Error != nil {
 				return res.Error
 			}
@@ -107,12 +117,20 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 				continue // 이미 있음(리셋이 아닌 기동)
 			}
 			inserted++
+			// 시작 상태 기록 시각 = 승인 시각(api.md §5.2.1 source "seed") — 신고서 판 · 심사 기록이 그보다 앞서야 승인된 판이 된다.
+			stateAt := now
+			if e.WithFilings {
+				stateAt = now.Add(50 * time.Millisecond)
+			}
 			if err := tx.Create(&EventTransition{EventID: ev.ID, Action: "seed", FromStatus: "", ToStatus: ev.Status,
-				ActorID: &operator, CreatedAt: now}).Error; err != nil {
+				ActorID: &operator, CreatedAt: stateAt}).Error; err != nil {
 				return err
 			}
+			promoIDs := map[string]string{}
 			for k, pr := range seed.Promos(ev.ID) {
-				if err := tx.Create(&Promo{ID: NewID(), EventID: ev.ID, Code: pr.Code, Format: pr.Format, Text: pr.Text,
+				id := NewID()
+				promoIDs[pr.Code] = id
+				if err := tx.Create(&Promo{ID: id, EventID: ev.ID, Code: pr.Code, Format: pr.Format, Text: pr.Text,
 					IsSeed: true, CreatedBy: &operator, CreatedAt: now.Add(time.Duration(k) * time.Millisecond)}).Error; err != nil {
 					return err
 				}
@@ -122,6 +140,7 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 					return err
 				}
 			}
+			var lastRun *ScoreRun
 			for j, r := range e.Runs {
 				run, err := NewScoreRun(ev.ID, r.Kind, r.InputVersion, r.Input, r.Reinforcement, score.Score(r.Input), &operator)
 				if err != nil {
@@ -131,11 +150,63 @@ func SeedDemo(ctx context.Context, db *gorm.DB, passwordHash string, reset bool,
 				if err := InsertScoreRun(tx, run); err != nil {
 					return err
 				}
+				lastRun = run
+			}
+			if e.WithFilings && lastRun != nil {
+				if err := seedFilings(tx, e, ev.ID, lastRun, promoIDs, now); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
 	})
 	return inserted, err
+}
+
+// seedFilings 는 승인 프리셋의 신고서 판(v1 원안 → v2 → v3 누락 0)과 광고 심사 기록을 넣는다(AI 없음, api.md §0.14).
+func seedFilings(tx *gorm.DB, e seed.Event, eventID string, run *ScoreRun, promoIDs map[string]string, now time.Time) error {
+	at := now.Add(10 * time.Millisecond)
+	for k, f := range SeedFilingsFor(e, e.Input, at) {
+		by := f.CreatedBy
+		row := &Filing{EventID: eventID, ScoreRunID: run.ID, Kind: f.Kind, CreatedBy: &by,
+			CreatedAt: at.Add(time.Duration(k) * time.Millisecond)}
+		for _, p := range []struct {
+			dst *JSONB
+			v   any
+		}{{&row.Facts, f.Facts}, {&row.Sections, f.Sections}, {&row.Checks, f.Checks}, {&row.Summary, f.Summary},
+			{&row.Agent, f.Agent}, {&row.Statements, f.Statements}} {
+			b, err := json.Marshal(p.v)
+			if err != nil {
+				return err
+			}
+			*p.dst = b
+		}
+		if err := InsertFiling(tx, row); err != nil {
+			return err
+		}
+	}
+	reviewer := seed.UserOperator
+	at = now.Add(20 * time.Millisecond)
+	for k, r := range SeedAdReviewsFor(eventID, e.Input, at) {
+		promoID, ok := promoIDs[r.PromoCode]
+		if !ok {
+			continue
+		}
+		matched, err := json.Marshal(r.Matched)
+		if err != nil {
+			return err
+		}
+		meta, err := json.Marshal(r.Agent)
+		if err != nil {
+			return err
+		}
+		if err := tx.Create(&AdReview{ID: NewID(), PromoID: promoID, EventID: eventID, Category: string(r.Category),
+			RuleCategory: string(r.RuleCategory), Reason: r.Reason, Matched: matched, RequiredNotice: r.RequiredNotice,
+			Agent: meta, CreatedBy: &reviewer, CreatedAt: at.Add(time.Duration(k) * time.Millisecond)}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // seedSubs 는 시드 청약을 표 줄로 바꾼다.

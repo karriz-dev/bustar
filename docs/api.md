@@ -1,11 +1,478 @@
 # BUSTAR API 계약 (프런트 ↔ 백엔드)
 
-갱신: 2026-12-06 오후(KST) — **내 계좌 `GET /me/portfolio` 더함(§5.9)** · **공개 신고서 `GET /public/events/{code}/filing`(§5.1.1) · 승인 기록 `GET /events/{id}/approval`(§5.2.1) 더함** · **투자자 알림 · 실시간 스트림(SSE) 더함(§5.8)**: `GET /me/notifications` · `POST /me/notifications/read` · `GET /me/stream`(투자자) · `GET /admin/stream`(콘솔 `event: ops`), 429 `STREAM_LIMIT` · 503 `UNAVAILABLE`(§1.5), KYC 반려 · 철회 본문 `reason`(§5.3.3), 리셋이 데모 투자자 알림을 지움(§7). 기존 주소 · 꼴은 그대로(더하기만). 이전: 2026-12-06 새벽(KST) — **투자자 M4 구현판(D-30)**: §5.3 초안을 구현판으로 바꿈 — Google 로그인(`POST /auth/google`, `GET /public/config`) · 수탁형 devnet 지갑(`GET`/`POST /me/wallet`) · 데모 KYC(`POST /me/kyc`, 콘솔 `/admin/kyc*`) · 청약(`/me/subscriptions`) · 배정 Maker/Checker(`/events/{id}/subscription/open` · `/allocation/request` · `/allocation/approve` · `/allocation/deliver`) · 내 지갑 보내기(`POST /me/transfers`) · 예매 · 공유 링크(`PublicEvent.booking`, `/me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`). **바뀜**: 상태 순서가 승인 → **청약 · 배정 → 발행** → 운영(§1.7 — 프런트 `STATUS_ORDER` 고칠 것), `user` 에 `authProvider` · `email`, `kycStatus` 에 `pending`(확인 대기) · `revoked`(철회됨), 체인 대기 예산 504 `CHAIN_TIMEOUT`(§1.5), 리셋 프리셋 `subscription` · 리셋이 Google 계정 · 지갑 · KYC 를 남김(§7). 이전: 2026-12-06(KST) — **더함(1차 제출 첫 관통)**: 정정 diff(T09, §6.6 — 신고서 판에 `kind` · `statements`, 시드 종목의 첫 초안은 v1 발행사 원안 + v2 STAR 초안), 홍보 문구 3분류(T10, §5.5 — 승인 전에 모든 홍보 문구 심사 필요, 409 `ADS_NOT_REVIEWED`), 매출 원장 · 가상 판매 배치 · 판매율(S8, §5.6), 정산 · 분배 · 소각(S9, §5.7), 공개 종목 `sales` · `settlement`(§5.1), 리셋 `preset: "scored"`(§7, 녹화용 72점 상태), 필수 점검 8개(`salesAssumptionBasis`, §6.5). 바뀜: 전이 표의 `open_subscribe` · `start_ops` 는 가상 판매 배치가 함께 기록(§1.7). 이전: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
+갱신: 2026-12-07 저녁(KST) — **더함**: `approved` · `subscription` 프리셋에 시드 신고서 3판 · 광고 심사(§0.14, `fallbackReason: "seed"` §6), 청약 남은 날 `festival.recruit.daysLeft` · `dday` · `badge` 등(§0.4), 체인 호출 기록 `items[].error.customCode` · `reason` · `hookLog`(§5.4), 부록 `rows[].type`(§0.12), 축제 종목 "출처" 이름(§0.5). 이전: 2026-12-07 오후(KST) — **§0 구현판**: 상태 "구현됨", 리셋 프리셋별 상태(D-41, §0.14 — `default` = BRF-27 등록 · 투자자 앱 "준비 중"), 승인 전 공개 `festival` 투자 숫자 지움(D-24, §0.4 `investmentInfo`), `festival` 에 `phase` · `intro` · `cardLine` · `zone` · `riskCases` · `media.*Fallback` · `media.past` · `credit` 더함, 원장 갈래 `zone_fnb` · `zone_md`(§0.8), `booking.product`, 가상 주체 이름 · 일정(정산 2027-11-17 · 청산 2027-12-01) 고침. 이전: 2026-12-07 오전(KST) — **덱 v7(D-36 · D-38): §0 "2026-12-07 덱 v7 변경" 절 새로 — BRF-27 · BIFF-27 시드, Baseline/Upside 워터폴 시뮬 · 발행 게이트 · 프리셋(`GET /events/{id}/presets`), 정산 워터폴 · 체인 밖 지급 기록, 신고서 가상 발행인 · 재무제표(`filing.annex`), `Event.festival`. 더하기 위주 — 예전 칸은 남고 축제 종목에서 뜻만 바뀌는 칸은 §0.7 · §0.9 표.** 이전: 2026-12-06 오후(KST) — **내 계좌 `GET /me/portfolio` 더함(§5.9)** · **공개 신고서 `GET /public/events/{code}/filing`(§5.1.1) · 승인 기록 `GET /events/{id}/approval`(§5.2.1) 더함** · **투자자 알림 · 실시간 스트림(SSE) 더함(§5.8)**: `GET /me/notifications` · `POST /me/notifications/read` · `GET /me/stream`(투자자) · `GET /admin/stream`(콘솔 `event: ops`), 429 `STREAM_LIMIT` · 503 `UNAVAILABLE`(§1.5), KYC 반려 · 철회 본문 `reason`(§5.3.3), 리셋이 데모 투자자 알림을 지움(§7). 기존 주소 · 꼴은 그대로(더하기만). 이전: 2026-12-06 새벽(KST) — **투자자 M4 구현판(D-30)**: §5.3 초안을 구현판으로 바꿈 — Google 로그인(`POST /auth/google`, `GET /public/config`) · 수탁형 devnet 지갑(`GET`/`POST /me/wallet`) · 데모 KYC(`POST /me/kyc`, 콘솔 `/admin/kyc*`) · 청약(`/me/subscriptions`) · 배정 Maker/Checker(`/events/{id}/subscription/open` · `/allocation/request` · `/allocation/approve` · `/allocation/deliver`) · 내 지갑 보내기(`POST /me/transfers`) · 예매 · 공유 링크(`PublicEvent.booking`, `/me/share-links`, `POST /public/bookings`, `GET /events/{id}/promotion`). **바뀜**: 상태 순서가 승인 → **청약 · 배정 → 발행** → 운영(§1.7 — 프런트 `STATUS_ORDER` 고칠 것), `user` 에 `authProvider` · `email`, `kycStatus` 에 `pending`(확인 대기) · `revoked`(철회됨), 체인 대기 예산 504 `CHAIN_TIMEOUT`(§1.5), 리셋 프리셋 `subscription` · 리셋이 Google 계정 · 지갑 · KYC 를 남김(§7). 이전: 2026-12-06(KST) — **더함(1차 제출 첫 관통)**: 정정 diff(T09, §6.6 — 신고서 판에 `kind` · `statements`, 시드 종목의 첫 초안은 v1 발행사 원안 + v2 STAR 초안), 홍보 문구 3분류(T10, §5.5 — 승인 전에 모든 홍보 문구 심사 필요, 409 `ADS_NOT_REVIEWED`), 매출 원장 · 가상 판매 배치 · 판매율(S8, §5.6), 정산 · 분배 · 소각(S9, §5.7), 공개 종목 `sales` · `settlement`(§5.1), 리셋 `preset: "scored"`(§7, 녹화용 72점 상태), 필수 점검 8개(`salesAssumptionBasis`, §6.5). 바뀜: 전이 표의 `open_subscribe` · `start_ops` 는 가상 판매 배치가 함께 기록(§1.7). 이전: 2026-12-05(KST) — **K23 로 하나 바뀜**: 투자자 역할은 콘솔 주소(`/events` · `/events/{id}` · `/score/catalog`)에서 403, 시뮬레이션은 승인 뒤 종목만(§4.12, 승인 전 403 `NOT_DISCLOSED`). **더함**: 공개 종목 `metrics`(D-24, §5.1), 광고 심사로 · 승인(T11, §5.2), 투자자 M4 계약 초안(§5.3), 체인 주소(§5.4, 운영자), T07 · T08 구현(§6.4 · §6.5 — 초안에 칸 더함), 하루 상한 0 = 없음(D-20, §6.1), 리셋 `preset`(§7), 오류 코드(§1.5). 이전: 2026-12-04 — **더하기만**: 공개 읽기 `GET /public/events` · `/public/events/{code}`(§5.1), 프록시 뒤 클라이언트 IP(§1.8), STAR Agent 기반(§6 — 연결 확인 · 사용량, `agent` 꼴, 429 `AI_LIMIT_REACHED`), T07 · T08 계약 초안(§6.4 · §6.5), health `ai.model` · `ai.cacheOnly`, 재채점 규칙 한 줄(§4.11). M1 주소 · 응답 꼴은 그대로. 이전: 2026-12-03 최초 작성(공통 · 인증 · health · M1 · 데모 리셋). 작성 · 관리: bustar-backend
 
 - 이 문서는 프런트(`frontend/apps/web` · `apps/admin`)와 백엔드(`backend/`, bustar-api)의 계약이다. 백엔드가 쓰고 관리한다. 프런트는 바꿔 달라고 요청만 한다.
 - 계약을 바꾸면 위 "갱신" 줄과 §9 변경 기록에 적는다. 적힌 것만 믿는다 — 응답에 있어도 여기 없는 칸은 바뀔 수 있다.
 - 일정: M1 12-05(이 판), M2 · M4 12-07, M3 12-08(plan.md T26).
 - **모든 데이터는 가상이다.** 실제 기관(DART · 예탁원 · 증권사 · 신탁 · 예매처 · PG) 연동은 모의다.
+
+## 0. 2026-12-07 덱 v7 변경 — BRF-27 · Baseline / Upside 워터폴
+
+상태: **구현됨**(2026-12-07 — 단위 · PG 시험 + 시험 API `bustar-api-trial` 에서 BRF-27 전 과정을 실제 요청으로 확인). 운영 `bustar-api`(18400)는 아직 예전 판 — 메인 세션이 프런트와 함께 바꾼다.
+
+정본: 덱 v7(`docs/source/pitch_deck_v7.txt` 06~14장) · 시뮬레이터 원문(`docs/source/deck_v7_simulator.js`) · D-36 · D-38. **이 절이 아래 절과 부딪히면 이 절이 앞선다.** 아래 절의 주소 · 꼴은 그대로 두고(지금 빌드본이 깨지지 않게) **칸을 더한다**. 없어지는 칸은 없다 — 뜻이 바뀌는 칸만 아래 "바뀐 뜻" 표에 적는다.
+
+### 0.1 한눈에
+
+| 무엇 | 전(덱 v2) | 지금(덱 v7) |
+|---|---|---|
+| 데모 종목 | WAVE-27 · YEONGDO-27 | **BRF-27** "부산국제록페스티벌 2027" — 글로벌 스테이지 · 관객 선순위(모집 16억 = 1만 원 × 16만 주, 청산 2027.12) · **BIFF-27** "부산국제영화제 2027" — 해운대 야외 스크린 · 확장 상영(모집 6억, 오픈 예정). WAVE-27 · YEONGDO-27 은 시드에서 빠짐 |
+| 증권이 되는 것 | 행사 전체(티켓 · 협찬 · F&B) | **Upside 층만**(업그레이드권 매출 100% + 확장 존 F&B 입점수수료 · MD 마진). Baseline(메인 스테이지 · 무료 프로그램 · 장소 · 안전)은 예산 — 증권과 무관 |
+| 판매율 | 티켓 판매율 | **업그레이드권 판매율**(2일 × 일 2.5만 명 = 최대 5만 장, 8만 원 · 부가세 포함) |
+| 조달 | 투자자 4억 + 발행인 후순위 2억 + 협찬 선입금 | **관객 선순위 16억**(토큰 — 체인 위) + **금융사 후순위 8.32억**(계좌부 · 신탁 기록, 모의 — 체인 밖). 사업비 24.32억 |
+| 배분 | 이익 × 투자자 몫 40% | **워터폴**: 관객 원금 → 금융사 원금 → 운영사 성과보수(잔여 10% · 상한 1억) → 관객 목표수익(원금 15%까지) → 금융사 목표수익(원금 25%까지) → 초과이익 50% 부산 축제기금 / 50% 관객 · 금융사 반분. 로열티 3%(총판매)는 워터폴 앞에서 공제 |
+| 기준값(기본) | 손익분기 65.3% · 손실 시작 37.5% | **손익분기 65.1% · 관객 원금 손실 시작 42.8%** |
+| 85% 판매 | 투자자 +14.2% | **관객 +18.5% · 금융사 +31.7% · 부산시 환원 2.14억(로열티 1.02 + 기금 1.12)** · 사업 손익 +7.5억 |
+| 시연 핵심 | 보강 토글 72 → 78 | **발행 게이트**: 기본 → 손익분기 65.1% **발행 적합** / 보수(개런티↑) → 91.1% **발행하지 않음**(게이트 = 손익분기 ≤ 80%) |
+| 투자자 A | 52주 청약 → 40주 | **65주 청약 → 50주**(1.3배 안분) → 85% 정산 **592,400원 · +18.5%**(1주 11,848원) |
+
+**숫자는 모두 백엔드가 계산한다**(덱 11장 모델을 원 단위 정수로 옮김 — 아래 0.3). 화면은 다시 계산하지 않는다.
+
+### 0.2 덱 숫자 대조표(기본 프리셋, 백엔드 값 — 시험이 고정)
+
+| 판매율 | 업그레이드권 | 사업 손익 | 관객 수익률 | 금융사 수익률 | 부산시 환원 |
+|---|---|---|---|---|---|
+| 100% | 50,000장 | +1,306,409,091 | +26.9% | +47.8% | 499,204,545(4.99억) |
+| 90% | 45,000장 | +932,568,182 | +21.1% | +36.8% | 303,655,682(3.04억) |
+| **85%(기본)** | 42,500장 | **+745,647,727** | **+18.5%** | **+31.7%** | **213,541,477(2.14억 = 로열티 102,000,000 + 기금 111,541,477)** |
+| 70% | 35,000장 | +184,886,364 | +10.4% | 0.0% | 84,000,000 |
+| 65.1%(손익분기) | — | 0 근처 | 0.0% | 0.0% | — |
+| 60% | 30,000장 | −188,954,546 | 0.0% | −22.7% | 72,000,000 |
+| 50% | 25,000장 | −562,795,454 | 0.0% | −67.6% | 60,000,000 |
+| 42.8%(관객 손실 시작) | — | −8.3억 근처 | 0.0% | −100.0% | — |
+| 40% | 20,000장 | −936,636,364 | −6.5% | −100.0% | 48,000,000 |
+| 30% | 15,000장 | −1,310,477,273 | −29.9% | −100.0% | 36,000,000 |
+
+프리셋: **기본**(덱 BASE) 사업비 2,432,000,000 · 손익분기 65.1% · 손실 시작 42.8% → 발행 적합 / **보수**(헤드라이너 7억 · 서브 2.5억 · 가격 7만 원 · 관객 20억) 사업비 3,022,000,000 · 손익분기 **91.1%** · 손실 시작 60.3% → **발행하지 않음** / **낙관**(일 수용 3만 명 · 가격 9만 원) 손익분기 48.7% · 손실 시작 32.1% → 발행 적합.
+
+85% 정산: 관객 선순위 지급 1,895,770,739원 ÷ 160,000주 = **1주 11,848원**(원 단위 버림, 남는 90,739원은 `dust` 로 기록) → 투자자 A 50주 = **592,400원**(+18.5%). 덱 10장의 592,500원은 덱이 반올림해 적은 값이다(모델값 592,428원).
+
+### 0.3 계산 규칙(덱 11장 `costs` · `calc` · `solve` 를 원 단위 정수로)
+
+- 사업비 8줄(`costs`): 헤드라이너(팀당 × 팀 수) · 서브헤드라이너 · 항공 · 숙박 · 기술 라이더(섭외비 × 15%) · 글로벌 스테이지 제작 · 존 운영(보안 · 인력 · 동선) · 해외 마케팅 · 공연 취소보험(섭외비 × 3%) · 발행 · 신탁 · 공시. 섭외비 = 헤드라이너 + 서브헤드라이너. 장소 · 안전 · 교통은 부산시 비금전 보강이라 사업비에 없다.
+- 관객 선순위 = min(모집액, 사업비), 금융사 후순위 = 사업비 − 관객 선순위.
+- 판매율 s 에서: 매수 n = ⌊최대 매수 × s⌋, 총판매 = n × 가격(부가세 포함), 순매출 = ⌊총판매 ÷ 1.1⌋, 부가세 = 총판매 − 순매출, 예매처 수수료 = ⌊순매출 × 4%⌋, 로열티 = ⌊총판매 × 3%⌋, F&B 입점수수료 = ⌊n × 1인 소비 1.5만 × 25%⌋, MD 마진 = ⌊n × 1.2만 × 30%⌋, **회수재원 = 순매출 − 예매처 수수료 − 로열티 + F&B + MD**, 사업 손익 = 회수재원 − 사업비.
+- 워터폴(회수재원을 차례로): 관객 원금(≤ 선순위) → 금융사 원금(≤ 후순위) → 운영사 성과보수 = min(⌊잔여 × 10%⌋, 1억) → 관객 목표수익(≤ ⌊선순위 × 15%⌋) → 금융사 목표수익(≤ ⌊후순위 × 25%⌋) → 부산 축제기금 = ⌊잔여 × 50%⌋ → 나머지 반분(관객 ⌊½⌋, 금융사가 남는 1원). 미회수 손실 = max(사업비 − 회수재원, 0).
+- 손익분기 · 관객 손실 시작은 **정확한 분수**로 구한다(덱의 이분법 40회와 같은 값, 표시 0.1%). 손익분기 = 회수재원 = 사업비, 손실 시작 = 회수재원 = 관객 선순위.
+- 수익률은 반올림 전 금액으로(D-18). 부산시 환원 = 로열티 + 기금(Baseline 예산은 별도).
+
+### 0.4 종목 꼴에 더하는 것 — `Event.festival` · `PublicEvent.festival`(§4.3 · §5.1)
+
+축제(v7) 종목에만 객체, 예전 종목은 `null`. 공개 허용 목록에도 더한다(점수 · 등급 없음). 숫자 칸은 **지금 입력에서 계산**한 값이다(예: 프리셋을 바꿔 구조 설계를 확정하면 바뀐다). 텍스트 · 이미지 · 가상 주체 이름은 `docs/research/brf/demo-data.md` §0 · §3 · §4 · §7 · §8 · §9 · §11 값(시드 `backend/seed/brf27.go`).
+
+**승인 전 공개 응답(D-24)**: `PublicEvent.festival` 은 승인(⑤) 전이면 투자 숫자를 지운다 — `investmentInfo: { "disclosed": false, "notice": "증권신고서와 함께 공시" }`, `capex` · `tranches[].share` · `tranches[].targetReturn` · 금융사 후순위 `tranches[1].amount` 가 `null`, `upside.fundedBy` 의 금융사 줄이 "금융사 후순위(증권신고서와 함께 공시)", `waterfall[].detail`(관객 원금 · 반분 줄 빼고)이 "증권신고서와 함께 공시". 관객 선순위 모집액 · 1주 가격 · 주수(= `offering`)와 업그레이드권 가격 · 수용 인원(상품 정보)은 남는다. 콘솔 `Event.festival`(콘솔 역할만)과 승인 뒤 공개는 `investmentInfo.disclosed: true` 로 다 싣는다.
+
+```json
+"festival": {
+  "model": "baseline_upside_v7",
+  "shortName": "부락페",
+  "area": "삼락",
+  "subtitle": "글로벌 스테이지 · 관객 선순위",
+  "example": { "isExample": true, "notice": "예시 · 주최 측과 협의된 상품 아님", "realEventName": "부산국제록페스티벌" },
+  "media": {
+    "card": "/media/events/brf-27/card.webp", "hero": "/media/events/brf-27/hero.webp",
+    "cardFallback": "/media/events/brf-27/card.jpg", "heroFallback": "/media/events/brf-27/hero.jpg",
+    "alt": "강변 야외 무대와 관객을 그린 예시 이미지", "credit": "예시 이미지 · AI 생성", "aiGenerated": true,
+    "past": { "label": "지난 축제", "src": "/media/events/brf-27/photo-2016-crowd-card.webp", "fallback": "/media/events/brf-27/photo-2016-crowd-card.jpg",
+              "alt": "삼락생태공원 록페스티벌 무대 앞 관객", "caption": "2016 부산국제록페스티벌 · 삼락생태공원",
+              "credit": "사진: 부산광역시 · Wikimedia Commons · CC BY-SA 4.0 (잘라 씀)", "aiGenerated": false }
+  },
+  "openingSoon": false,
+  "phase": { "code": "preparing", "label": "준비 중" },
+  "investmentInfo": { "disclosed": true, "notice": "" },
+  "intro": "2000년 광안리에서 시작해 2011년부터 낙동강변 삼락생태공원에서 열리는, 국내에서 가장 오래 이어진 국제 록페스티벌입니다. …",
+  "cardLine": "낙동강변 삼락생태공원 · 사흘간의 록페스티벌",
+  "baseline": {
+    "label": "Baseline · 예산", "summary": "모두의 축제로 지키는 층",
+    "what": ["메인 스테이지 · 기존 무대", "무료 무대 · 시민 행사", "장소 · 안전 · 교통"],
+    "fundedBy": ["시비 · 국비 예산", "주류 · 식음료 · 통신 협찬", "기본 입장권 매출"],
+    "note": "투자가 부진해도 축제는 열립니다. 메인 스테이지 · 기존 무대와 무료 무대는 예산으로 지키며 증권과 무관합니다."
+  },
+  "upside": {
+    "label": "Upside · 투자", "summary": "세계적 무대를 키우는 층",
+    "what": ["글로벌 스테이지(가상) — 토 · 일 2일, 헤드라이너 2팀 · 서브 2팀(출연진 미정 · 가상)",
+             "확장 존(가상) — 강변 로컬 키친 · 글로벌 스테이지 한정 MD · 쉼터", "해외 마케팅 · 공연 취소보험"],
+    "fundedBy": ["관객 선순위 16억 원 (1만 원 × 16만 주)", "금융사 후순위 8.32억 원"],
+    "revenue": ["글로벌 스테이지 업그레이드권 매출 100%", "확장 존 F&B 입점수수료 25% · MD 마진 30%"],
+    "note": "초과이익 50% 가 다음 해 Baseline(부산 축제기금)으로 내려옵니다."
+  },
+  "capex": 2432000000,
+  "tranches": [
+    { "key": "senior", "label": "관객 선순위", "holder": "관객(일반 투자자)", "amount": 1600000000, "share": { "bp": 6579, "pct": 65.8 },
+      "unitPrice": 10000, "units": 160000, "targetReturn": { "bp": 1500, "pct": 15 }, "rank": 1, "absorbsLossFirst": false,
+      "onChain": true, "record": "토큰(Solana devnet) · 권리 정본은 전자등록 계좌부(모의)",
+      "note": "글로벌 스테이지 업그레이드권 매출에서 가장 먼저 원금을 돌려받습니다. 원금은 보장되지 않습니다." },
+    { "key": "junior", "label": "금융사 후순위", "holder": "금융사 A (가상)", "amount": 832000000, "share": { "bp": 3421, "pct": 34.2 },
+      "unitPrice": null, "units": null, "targetReturn": { "bp": 2500, "pct": 25 }, "rank": 2, "absorbsLossFirst": true,
+      "onChain": false, "record": "계좌부 · 신탁 기록(모의)", "note": "손실을 먼저 흡수합니다. 보증이 아닙니다." }
+  ],
+  "upgradePass": { "name": "글로벌 스테이지 업그레이드권", "price": 80000, "vatIncluded": true, "days": 2, "dailyCapacity": 25000, "maxTickets": 50000,
+                   "includes": "기본 입장권 + 글로벌 스테이지(토 · 일) · 확장 존 입장",
+                   "baseTicketNote": "기본 입장권(약 12만 원 · 1일권)은 지금처럼 판매하는 Baseline 매출로 SPC 와 무관합니다. …" },
+  "revenueSources": [ { "key": "upgrade", "label": "글로벌 스테이지 업그레이드권 매출 100%" }, { "key": "fnb", "label": "확장 존 F&B 입점수수료 25%" }, { "key": "md", "label": "확장 존 MD 마진 30%" } ],
+  "deductions": ["부가세", "예매처 수수료 4%", "부산시 브랜드 로열티 3%(총판매)"],
+  "waterfall": [
+    { "no": 1, "key": "seniorPrincipal", "label": "관객 원금", "detail": "16억 원" },
+    { "no": 2, "key": "juniorPrincipal", "label": "금융사 원금", "detail": "8.32억 원" },
+    { "no": 3, "key": "operatorBonus", "label": "운영사 성과보수", "detail": "잔여 10% · 상한 1억 원" },
+    { "no": 4, "key": "seniorTarget", "label": "관객 목표수익", "detail": "원금의 15%까지" },
+    { "no": 5, "key": "juniorTarget", "label": "금융사 목표수익", "detail": "원금의 25%까지" },
+    { "no": 6, "key": "cityFund", "label": "초과이익 50% 부산 축제기금", "detail": "다음 해 Baseline" },
+    { "no": 7, "key": "excessSplit", "label": "초과이익 나머지 관객 · 금융사 반분", "detail": "" }
+  ],
+  "schedule": [
+    { "key": "subscription", "dday": "D-120", "date": "2027-06-03", "label": "증권신고서 효력 · 관객 선순위 청약", "kind": "offering" },
+    { "key": "headliner", "dday": "D-45", "date": "2027-08-17", "label": "헤드라이너 2팀 출연 계약 · 공연 취소보험 가입", "kind": "disclosure" },
+    { "key": "salesStart", "dday": "D-30", "date": "2027-09-01", "label": "업그레이드권 판매 시작 · 일 1회 판매율 공시", "kind": "disclosure" },
+    { "key": "festival", "dday": "D-DAY", "date": "2027-10-01", "label": "축제 · 업그레이드권 · 확장 존 매출 신탁 집계", "kind": "event" },
+    { "key": "settlement", "dday": "D+45", "date": "2027-11-17", "label": "정산 · 워터폴 분배 · 토큰 소각", "kind": "settlement" }
+  ],
+  "zone": { "label": "확장 존(가상)", "parts": [
+      { "key": "fnb", "label": "강변 로컬 키친", "items": ["부산 로컬 먹거리(어묵 · 돼지국밥 · 밀면 · 씨앗호떡)", "로스터리 커피 · 베이커리", "무알코올 음료"], "rule": "입점수수료 = 매출의 25%" },
+      { "key": "md", "label": "글로벌 스테이지 한정 MD", "items": ["한정 티셔츠", "페스티벌 타월", "우비(판초)", "반다나", "재사용 컵"], "rule": "MD 마진 30%" },
+      { "key": "rest", "label": "쉼터", "items": ["그늘막", "휴대폰 충전", "물품 보관"], "rule": "" } ],
+    "note": "입점 10곳 안팎 · 업체 이름은 모두 가상. 주류 판매권은 Baseline 협찬으로 남아 SPC 에 들어오지 않습니다. …" },
+  "riskCases": [
+    { "key": "headlinerCancel", "title": "헤드라이너 출연 취소", "kind": "fact", "source": "주최 측 공식 공지(2026-10-01)",
+      "text": "2026년 개막 전날 1일차 해외 헤드라이너가 건강 사유로 불참을 알려 2일차 헤드라이너가 이틀 연속 무대에 섰습니다. 이 종목은 공연 취소보험(섭외비의 3%)과 동급 대체 출연 조항을 둡니다." },
+    { "key": "pandemic", "title": "감염병 · 행정 취소", "kind": "fact", "source": "언론 보도(2020) · 부산시 보도자료(2021)", "text": "감염병 등으로 축제가 취소 · 축소된 해가 있습니다(2020 취소)." },
+    { "key": "weather", "title": "야외 강변 기상", "kind": "general", "source": "", "text": "야외 강변 행사라 기상에 따라 운영이 바뀔 수 있습니다." },
+    { "key": "capacity", "…": "" }, { "key": "publicBudget", "…": "" }
+  ],
+  "perks": { "outsideSecurity": true, "items": ["업그레이드권 선예매", "한정 굿즈"], "note": "증권 밖 별도 혜택입니다 — 수익과 무관합니다." },
+  "publicSupport": { "label": "부산시 비금전 보강", "items": ["장소 · 안전 · 교통 인프라", "다년 개최 협약", "시 채널 홍보 · 감독"], "note": "금전 보증 · 손실보전은 하지 않습니다(가정 시나리오 · 부산시와 협의된 것 아님)." },
+  "nextRound": { "code": "BRF-28", "label": "BRF-28 우선 청약권", "eligibility": "보유자", "displayOnly": true, "note": "표시만 — 실제 청약 기능이 아닙니다." },
+  "recruit": null
+}
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `example` | 실제 행사 이름을 빌린 **예시**. `notice` 를 종목 이름 가까이에 늘 보인다 |
+| `media` | 이미지 경로(같은 출처 정적 파일, `frontend/apps/web/public/media/events/<code>/`). `card` · `hero` 는 WebP, `cardFallback` · `heroFallback` 은 같은 이름 JPG. `credit` 은 card · hero 의 출처 문구(`aiGenerated: true` → "예시 이미지 · AI 생성"). `past` 는 종목 페이지 보조 자리 "지난 축제" 사진(실제 사진 · CC BY-SA — `credit` 을 사진 바로 아래에), 없으면 `null`(BIFF-27). 파일은 bustar-busan-research 가 넣는다 — 파일이 없을 수 있으니 화면은 대체 그림을 둔다. 부락페 AI 이미지는 다시 만드는 중이고 파일 이름은 그대로 |
+| `openingSoon` | BIFF-27 처럼 아직 채점 전인 "오픈 예정" 카드 |
+| `phase` | 카드 · 종목 머리의 단계 이름(서버가 상태로 정함): `opening_soon` 오픈 예정(BIFF-27, 승인 전) · `preparing` 준비 중(승인 전 — D-41 제출 순간의 BRF-27) · `subscription_soon` 청약 예정(승인) · `recruiting` 모집 중(청약 · 배정) · `operating` 운영 중(발행 · 운영) · `settled` 정산(정산 · 분배) · `closed` 종료 |
+| `investmentInfo` | 위 "승인 전 공개 응답" — `disclosed:false` 면 null 칸은 `notice` 로 그린다 |
+| `intro` · `cardLine` | 화면용 소개(홍보 문구 — 투자 권유 · 수익 언급 없음, demo-data.md §8). BIFF-27 도 있음 |
+| `zone` | 확장 존 구성(가상, demo-data.md §4). BIFF-27 은 `null` |
+| `riskCases` | 투자 위험 요인. `kind: "fact"` 는 실제 있었던 일(아티스트 이름 없이, `source` 에 출처), `"general"` 은 일반 위험(실제 사례 아님 — 기상 취소 실제 사례는 없다). 신고서 투자위험 문단에도 `fact` 만 둘째 문단으로 붙는다(§0.12). BIFF-27 은 `[]` |
+| `tranches[].share` | 사업비 중 비중 |
+| `tranches[].onChain` | 관객 선순위만 `true`(토큰), 금융사 후순위는 `false`(계좌부 · 신탁 기록, 모의) |
+| `schedule[].date` | 덱 일정(D-120 · D-45 · D-30 · D-DAY)은 축제 시작일(2027-10-01)에서, D+45 는 **끝난 날(10-03)에서** 계산 → 정산 2027-11-17. 청산(`liquidationOn`)은 2027-12-01(카드 "청산 2027.12") |
+| `recruit` | 청약 · 배정 상태에서만, 그 밖은 `null`. `{ "rate": Rate, "virtual": true, "label": "모집률 가상", "opensOn": "2027-06-03", "closesOn": "2027-06-16", "asOf": "2027-06-04", "daysLeft": 12, "dday": "D-12", "badge": "모집중 D-12", "clockNote": "데모 시계 기준(가상)" }` — 덱 10장 카드 "모집중 D-12 · 모집률 가상 62%". **모두 고정 표시값(데모 시계 기준, 계산 아님)**: 청약 기간 = 일정 `subscription` 날(D-120)부터 14일, `asOf`(가상 오늘) = `closesOn` − `daysLeft`. 실제 달력과 무관하다. 카드 머리는 `badge` 를 그대로 쓴다(남은 날을 모르면 `daysLeft` · `closesOn` · `asOf` 가 `null`, `dday` "", `badge` "모집중"). 마감일은 `dday` "D-DAY"(2026-12-07 더함) |
+
+BIFF-27: `venueName` "해운대해수욕장 야외 특설 스크린(가상)", `scene` `STAGE`, 2027-10-07~16(예시 — 화면에 날짜를 꼭 쓰지 않아도 됨), 청산 2027-12-20, 관객 선순위 6억 = 1만 원 × 6만 주, 금융사 후순위 "금융사 B (가상)", `upgradePass.name` "야외 스크린 프리미엄석", `media` 는 AI 예시(`past: null`).
+
+### 0.5 채점 입력 — `input.festival`(§4.1 에 더함)
+
+축제(v7) 종목은 `input.festival` 에 덱 11장의 가정값을 원 · bp · 명 단위로 둔다. **`input.festival` 이 있으면 예전 칸 일부는 서버가 덮어쓴다**(보내지 않아도 된다): `projectCost` = 사업비, `ticketCapacity` = 최대 매수, `ticketPrice` = 업그레이드권 가격, `units` = 관객 선순위 ÷ `unitPrice`, `subordinatedAmount` = 금융사 후순위, `sponsorRevenue` · `fnbMdRevenue` · `sponsorPrepayAmount` · `investorProfitShareBp` = 0.
+
+| 칸 | 덱 | 단위 | BRF-27 기본 |
+|---|---|---|---|
+| `headlinerFee` · `headlinerCount` | hl · hlN | 원/팀 · 팀 | 500000000 · 2 |
+| `subHeadlinerFee` · `subHeadlinerCount` | sub · subN | 원/팀 · 팀 | 200000000 · 2 |
+| `upgradePrice` | price | 원(부가세 포함) | 80000 |
+| `dailyCapacity` · `days` | capDay · days | 명 · 일 | 25000 · 2 |
+| `seniorAmount` | senior | 원(`unitPrice` 의 배수) | 1600000000 |
+| `seniorTargetBp` · `juniorTargetBp` | sH · jH | bp | 1500 · 2500 |
+| `cityFundBp` · `royaltyBp` | fund · roy | bp | 5000 · 300 |
+| `fnbSpendPerHead` · `fnbCommissionBp` | fnb · fnbR | 원 · bp | 15000 · 2500 |
+| `mdSpendPerHead` · `mdMarginBp` | md · mdR | 원 · bp | 12000 · 3000 |
+| `travelRiderBp` · `insuranceBp` | trv · ins | bp(섭외비 대비) | 1500 · 300 |
+| `stageCost` · `zoneOpsCost` · `marketingCost` · `issuanceCost` | stage · ops · mkt · iss | 원 | 400000000 · 150000000 · 150000000 · 80000000 |
+| `platformFeeBp` | plat | bp | 400 |
+| `operatorShareBp` · `operatorCap` | opR · opCap | bp · 원 | 1000 · 100000000 |
+
+- 검사 실패는 422 `fields[].field` = `input.festival.headlinerFee` 꼴. 예전 종목(`festival` 없음)은 전과 같다.
+- **"출처" 이름(2026-12-07)**: 근거 문장(§6.4 `sentences[].sources[].label`) · 신고서 점검 · 기재 사항의 출처 이름은 축제 종목에서 축제 이름으로 나온다 — `subordinatedAmount` "금융사 후순위 출자" · `ticketCapacity` "업그레이드권 판매 가능 수량" · `ticketPrice` "업그레이드권 단가" · `projectCost` "Upside 사업비(글로벌 스테이지 · 확장 존)" · `baseSellThroughBp` "업그레이드권 기본 판매율" · `units` "관객 선순위 발행 주수" · `rainInsurance` "공연 취소보험" · `headlinerConfirmed` "헤드라이너 출연 계약(D-45 수시공시)" · `issuerPriorEditions` "운영사(위탁 기획사) 동급 축제 운영 실적" · `artistContractSigned` "서브헤드라이너 · 무대 제작 계약" · `venueContractSigned` "장소 사용 · 다년 개최 협약" · `conflictDisclosed` "이해상충 3원칙 · 금융사 후순위 기재" 등(정본 `backend/internal/score/fields.go` `FestivalFieldLabels`). `field`(칸 이름)는 그대로.
+
+### 0.6 STAR Score · 발행 게이트 · 프리셋(§4.8 ~ §4.12)
+
+- 10지표 100점은 그대로(묶음 · 지표 `key` 같음). 축제 종목은 규칙 판 `rulesVersion: "v7-festival-2026-12-07"` — 지표 안 항목(`items`)이 v7 구조(Upside 사업비 · 공연 취소보험 · 후순위 비중 · 관객 손실 시작 · 워터폴 · 부산 기금 환원 …)를 본다. 예전 종목은 `deck-repro-2026-12-03` 그대로.
+- **`result.gate` 더함**(모든 채점 결과 · 기록):
+
+```json
+"gate": { "passed": true, "code": "issue", "label": "발행 적합",
+          "breakEven": { "exists": true, "sellThrough": { "bp": 6505, "pct": 65.1 }, "note": "" },
+          "limit": { "bp": 8000, "pct": 80 },
+          "rule": "손익분기 판매율이 80% 이하일 때만 발행합니다.",
+          "reason": "손익분기 65.1% ≤ 80% — 이 라인업이면 증권이 됩니다." }
+```
+
+  `code`: `issue`(발행 적합) · `no_issue`(발행하지 않음 — 보수 91.1%: "손익분기 91.1% > 80% — 이 라인업으로는 발행하지 않습니다."). 손익분기가 0~100% 안에 없으면(100% 에서도 손실) `no_issue`.
+- `result.keyFigures` 에 더함: `juniorReturn`(기본 판매율의 금융사 수익률 Rate) · `cityReturn`(기본 판매율의 부산시 환원 원) · `businessProfit`(기본 판매율의 사업 손익 원) · `capex` · `senior` · `junior`. 예전 칸 `baseReturn` = **관객 선순위 수익률**, `lossStart` = **관객 원금 손실 시작**. 예전 종목은 새 칸이 `null`.
+- `result.model`: `festival_v7` · `legacy`.
+- **게이트가 상태를 막는다**: `POST /events/{id}/structure` 에서 적용할 입력의 게이트가 `no_issue` 면 **409 `ISSUE_GATE_FAILED`**(`details: { gate, preset }`) — 구조 설계 · 신고서 · 발행으로 가지 않는다. `POST /events/{id}/issue` 도 같은 검사(방어).
+- **보강 토글(72 → 78)은 축제 종목에서 쓰지 않는다** — 프리셋 전환이 그 자리를 잇는다. 주소는 남긴다(예전 종목 · 지금 빌드본).
+
+#### `GET /api/v1/events/{id}/presets` — 콘솔 역할(투자자 403) — 새 주소
+
+덱 11 · 12장 "기본 → 발행 적합 / 보수 → 발행하지 않음" 을 한 번에. 저장하지 않는 계산(상태 무관). 축제 종목이 아니면 409 `STATE_CONFLICT`(`details.reason: "not_festival"`).
+
+```json
+{ "event": { "…": "§4.8 event" },
+  "current": "base",
+  "presets": [
+    { "code": "base", "label": "기본", "description": "개런티 5억 / 2억 · 가격 8만 원 · 관객 16억",
+      "overrides": {},
+      "capex": 2432000000, "senior": 1600000000, "junior": 832000000,
+      "breakEven": { "exists": true, "sellThrough": { "bp": 6505, "pct": 65.1 }, "note": "" },
+      "lossStart": { "exists": true, "sellThrough": { "bp": 4280, "pct": 42.8 }, "note": "" },
+      "gate": { "…": "위 gate — issue" },
+      "score": { "total": 0, "verdict": { "…": "§4.8 verdict" } },
+      "base": { "…": "Row(§0.7) — 기본 판매율 85%" } },
+    { "code": "conservative", "label": "보수 (개런티↑)", "description": "개런티 7억 / 2.5억 · 가격 7만 원 · 관객 20억",
+      "overrides": { "headlinerFee": 700000000, "subHeadlinerFee": 250000000, "upgradePrice": 70000, "seniorAmount": 2000000000 },
+      "capex": 3022000000, "…": "breakEven 91.1% · lossStart 60.3% · gate no_issue" },
+    { "code": "optimistic", "label": "낙관 (수용↑)", "description": "일 수용 3만 명 · 가격 9만 원",
+      "overrides": { "dailyCapacity": 30000, "upgradePrice": 90000 }, "…": "breakEven 48.7% · gate issue" }
+  ],
+  "source": "rules", "disclosure": { "…": "§1.6" } }
+```
+
+- 프리셋은 **저장된 입력에 거는 배율**이다(BRF-27 기본 입력에 걸면 덱 PRE 값이 그대로 나온다). 그래서 `current` 는 늘 `"base"`(= 저장된 입력), `base.overrides` 는 `{}`. `overrides` 는 칸 → 바뀐 값(원 · 명).
+- `score.total` · `verdict` 는 그 프리셋 입력을 룰 엔진으로 채점한 값(저장 안 함). BRF-27: **기본 83 조건부추진 · 보수 69 구조보완 · 낙관 87 적극추진**(규칙 판 `v7-festival-2026-12-07`). 채점(`POST /score`) 결과도 83.
+- `capex`: 기본 · 낙관 2,432,000,000 · 보수 3,022,000,000. `base` 는 그 프리셋의 기본 판매율(85%) 행(`markers: ["base"]`).
+
+#### 프리셋을 받는 주소(본문 칸 `preset` 더함)
+
+- `POST /events/{id}/score/reinforce` 본문 `{ "preset": "conservative" }` → `comparison.before` = 저장된 입력, `after` = 그 프리셋(둘 다 `gate` 포함), `comparison.preset` = 코드. **축제 종목에서 본문이 비면 `{ "preset": "conservative" }`**(덱 12장 시연). 예전 토글 칸과 함께 보내면 422.
+- `POST /events/{id}/structure` 본문 `{ "preset": "base" }` → 그 프리셋을 입력에 저장하고(`inputVersion` +1) 구조 설계 채점 기록. 게이트 실패면 409 `ISSUE_GATE_FAILED`. 축제 종목에서 본문이 비면 `{ "preset": "base" }`(= 저장된 입력 그대로 확정).
+- `GET /events/{id}/simulation?preset=conservative` · `&at=7250`(아래).
+
+### 0.7 판매율 시뮬레이션(§4.12) — 축제 종목
+
+쿼리 더함: `preset`(`base` · `conservative` · `optimistic`, 없으면 저장된 입력) · `at`(bp 0~10000, 있으면 그 판매율 행을 `rows` · `sensitivity` 에 `markers: ["current"]` 로 끼움 — "현재" 행). 투자자 역할은 `preset` 을 쓸 수 없다(400) — 승인된 입력만.
+
+**예전 칸은 남기고 뜻만 바뀐다(축제 종목)**:
+
+| 칸 | 축제 종목에서의 뜻 |
+|---|---|
+| `offering` | 관객 선순위(16억) |
+| `subordinated` | 금융사 후순위(8.32억) |
+| `sponsorPrepay` · `investorProfitShare` | 0 |
+| `fundingTotal` · `projectCost` · `fundingGap` | 선순위 + 후순위 · 사업비(24.32억) · 0 |
+| `breakEven` · `lossStart` | 손익분기 · **관객 원금 손실 시작** |
+| `sensitivity` | **덱 표: 100 · 90 · 85 · 70 · 60 · 50 · 40 · 30% + 기본 판매율 + 손익분기 + 손실 시작(+ `at`)**, 내림차순. 같은 판매율은 한 행(`markers` 를 합침) |
+| `Row.ticketsSold` · `ticketRevenue` | 업그레이드권 매수 · 총판매(부가세 포함) |
+| `Row.sponsorRevenue` | 0 |
+| `Row.fnbMdRevenue` | 확장 존 수익(F&B 입점수수료 + MD 마진) |
+| `Row.totalRevenue` | **회수재원**(워터폴에 들어가는 돈) |
+| `Row.projectCost` · `operatingProfit` | 사업비 · 사업 손익 |
+| `Row.subordinatedAbsorbed` | 금융사 후순위가 흡수한 손실(= 후순위 원금 − 돌려받은 원금) |
+| `Row.investorProfit` · `investorPayout` · `investorReturn` | **관객 선순위** 손익 · 지급액 · 수익률 |
+| `Row.zone` | `profit`(사업 손익 ≥ 0) · `absorbed`(금융사가 손실 흡수 — 관객 0%) · `loss`(관객 원금 손실) |
+
+**더하는 칸**: `Row.festival`(축제 종목만, 예전 종목 `null`)과 `simulation.festival`.
+
+```json
+"festival": {
+  "upgradeSold": 42500, "grossSales": 3400000000, "vat": 309090910, "netSales": 3090909090,
+  "platformFee": 123636363, "royalty": 102000000, "fnbIncome": 159375000, "mdIncome": 153000000,
+  "recoveryPool": 3177647727, "capex": 2432000000, "businessProfit": 745647727,
+  "waterfall": { "seniorPrincipal": 1600000000, "juniorPrincipal": 832000000, "operatorBonus": 74564772,
+                 "seniorTarget": 240000000, "juniorTarget": 208000000, "cityFund": 111541477,
+                 "seniorExcess": 55770739, "juniorExcess": 55770739, "unrecovered": 0 },
+  "senior": { "principal": 1600000000, "payout": 1895770739, "profit": 295770739, "return": { "bp": 1849, "pct": 18.5 }, "perUnitPayout": 11848 },
+  "junior": { "principal": 832000000, "payout": 1095770739, "profit": 263770739, "return": { "bp": 3170, "pct": 31.7 } },
+  "operator": { "bonus": 74564772 },
+  "city": { "royalty": 102000000, "fund": 111541477, "total": 213541477 }
+}
+```
+
+`simulation.festival`:
+
+```json
+"festival": {
+  "model": "festival_v7",
+  "preset": { "code": "base", "label": "기본" },
+  "costs": [
+    { "key": "headliner", "label": "헤드라이너 2팀 (팀당 5억)", "amount": 1000000000 },
+    { "key": "subHeadliner", "label": "서브헤드라이너 2팀 (팀당 2억)", "amount": 400000000 },
+    { "key": "travelRider", "label": "항공 · 숙박 · 기술 라이더 (섭외비 15%)", "amount": 210000000 },
+    { "key": "stage", "label": "글로벌 스테이지 제작", "amount": 400000000 },
+    { "key": "zoneOps", "label": "존 운영 (보안 · 인력 · 동선)", "amount": 150000000 },
+    { "key": "marketing", "label": "해외 마케팅", "amount": 150000000 },
+    { "key": "insurance", "label": "공연 취소보험 (섭외비 3%)", "amount": 42000000 },
+    { "key": "issuance", "label": "발행 · 신탁 · 공시", "amount": 80000000 }
+  ],
+  "capex": 2432000000, "senior": 1600000000, "junior": 832000000, "seniorUnits": 160000, "unitPrice": 10000,
+  "upgradePrice": 80000, "maxTickets": 50000,
+  "terms": { "seniorTarget": { "bp": 1500, "pct": 15 }, "juniorTarget": { "bp": 2500, "pct": 25 }, "cityFund": { "bp": 5000, "pct": 50 },
+             "royalty": { "bp": 300, "pct": 3 }, "platformFee": { "bp": 400, "pct": 4 }, "operatorShare": { "bp": 1000, "pct": 10 }, "operatorCap": 100000000 },
+  "gate": { "…": "§0.6 gate" },
+  "presets": [ { "code": "base", "label": "기본", "breakEven": { "…": "" }, "lossStart": { "…": "" }, "gate": { "…": "" }, "capex": 2432000000 }, "… conservative · optimistic" ],
+  "waterfallOrder": "관객 원금 → 금융사 원금 → 운영사 성과보수 → 관객 목표수익 → 금융사 목표수익 → 초과이익(부산 기금 / 나머지는 관객 · 금융사 반분)",
+  "notes": ["장소 · 안전 · 교통 인프라는 부산시의 비금전적 보강으로 사업비에서 제외했습니다.", "모든 수치는 설명용 가정 · 개런티는 비공개 추정치 · 수익률은 1회차 정산 기준(연환산 아님)", "부산시 환원 = 로열티 3% + 초과이익 50% 기금 · Baseline 예산은 별도"]
+}
+```
+
+- 공개 `metrics.sensitivity`(§5.1)는 축제 종목에서 **10행**(덱 표 8행 + 손익분기 + 관객 손실 시작, 85% 는 `isBase: true`). `investorReturn` = 관객 선순위 수익률.
+- `simulation.festival.presets[]` 는 프리셋 전환 단추에 바로 쓸 요약(점수 없음 — 점수는 콘솔 `GET /presets`). 투자자 역할 응답에서는 `presets` 가 빈 배열이다(승인된 입력만 보인다).
+
+### 0.8 매출 · 판매율 공시(§5.6 · §5.1 `sales`) — 축제 종목
+
+- 판매율 = **업그레이드권 판매율**. 원장 갈래(`ledger[].channel.code`) **더함**: 축제 종목은 `ticket`(업그레이드권 총판매, 부가세 포함, `quantity` = 매수, 이름 "업그레이드권(예매처 · 가상)") · **`zone_fnb`**("확장 존 F&B 입점수수료(25%)" — 갈래 이름표 "확장 존 F&B 입점수수료(POS · 가상)") · **`zone_md`**("확장 존 MD 마진(30%)" — "확장 존 MD 마진(POS · 가상)"). 확장 존 두 줄은 SPC 몫(이미 수수료 · 마진)이고 4차 배치에만 생긴다. `sponsor` · `fnb_md` 는 축제 종목에 없다(예전 종목은 그대로). 마이그레이션 0008 이 원장 갈래 검사를 넓힘(더하기만).
+- 배치 일정(누적 = 기본 판매율 × 35 · 65 · 85 · 100%): 1 "1차 판매(D-30)" 29.75%(14,875장) · 2 "2차 판매(D-14)" 55.25%(27,625장) · 3 "3차 판매(D-7)" 72.25%(36,125장 — 손익분기 65.1% 넘음) · 4 "현장 판매 · 확장 존 F&B · MD(D-DAY)" 85%(42,500장).
+- `ticketCapacity` = 최대 매수(50,000), `ticketsSold` = 판 매수. `revenue.ticket` = 총판매, `revenue.sponsor` = 0, `revenue.fnbMd` = 확장 존 수익(`zone_fnb` + `zone_md`), `revenue.total` = 셋의 합(총판매 기준 — 전과 같은 덧셈). 85%: ticket 3,400,000,000 · fnbMd 312,375,000 · total 3,712,375,000.
+- **더함**: `sales.product` = `{ "code": "upgrade_pass", "label": "업그레이드권" }`(예전 종목 `{ "code": "ticket", "label": "티켓" }`) · `sales.festival` = `{ "grossSales", "vat", "netSales", "platformFee", "royalty", "zoneIncome", "recoveryPool", "capex", "seniorCovered": Rate(회수재원 ÷ 관객 선순위, 최대 100%) }` — **원장에 들어온 것 기준**(확장 존 수익은 4차 배치 전 0) · 공개 `sales.lossStart`(관객 손실 시작 — 막대 위 두 번째 기준선) · 공개 `sales.product`. 85%: recoveryPool 3,177,647,727.
+- `sales.zone` · 내 계좌 예상 분배금 · 예상 부산시 환원은 **지금 판매율을 시뮬에 넣은 행**(확장 존 수익도 그 판매율만큼)으로 계산한다 — 종목 화면 구간 · 슬라이더와 같은 값. 그래서 4차 배치 전에는 `sales.festival.recoveryPool`(원장)이 시뮬 행보다 작다.
+- 예매(§5.3.7) `booking` 에 **더함** `product`(`{code, label}` — 축제 종목 `upgrade_pass` · 이름표는 `festival.upgradePass.name`, 예: "글로벌 스테이지 업그레이드권"). 축제 종목 `provider` = "예매처 A (모의 연동)", `ticketPrice` = 업그레이드권 가격.
+
+### 0.9 정산 · 분배 · 소각(§5.7) — 축제 종목
+
+- `settlement` 의 예전 칸: `revenue` = §0.8 과 같음, `projectCost` = 사업비, `operatingProfit` = 사업 손익, `subordinated` = `{ amount: 금융사 후순위, absorbed: 흡수한 손실 }`, `investor` = **관객 선순위**(`units` 160,000 · `principal` 16억 · `profitShare` 0 · `profit` · `payout` · `return` · `perUnitPayout` · `dust`), `zone`, `check`(같은 판매율 시뮬 행과 같은가).
+- **더함 `settlement.waterfall`**:
+
+```json
+"waterfall": {
+  "model": "festival_v7",
+  "grossSales": 3400000000, "vat": 309090910, "netSales": 3090909090, "platformFee": 123636363, "royalty": 102000000,
+  "fnbIncome": 159375000, "mdIncome": 153000000, "recoveryPool": 3177647727, "capex": 2432000000, "businessProfit": 745647727,
+  "steps": [
+    { "no": 1, "key": "seniorPrincipal", "label": "관객 원금", "to": "senior", "cap": 1600000000, "amount": 1600000000 },
+    { "no": 2, "key": "juniorPrincipal", "label": "금융사 원금", "to": "junior", "cap": 832000000, "amount": 832000000 },
+    { "no": 3, "key": "operatorBonus", "label": "운영사 성과보수(잔여 10% · 상한 1억)", "to": "operator", "cap": 100000000, "amount": 74564772 },
+    { "no": 4, "key": "seniorTarget", "label": "관객 목표수익(원금의 15%까지)", "to": "senior", "cap": 240000000, "amount": 240000000 },
+    { "no": 5, "key": "juniorTarget", "label": "금융사 목표수익(원금의 25%까지)", "to": "junior", "cap": 208000000, "amount": 208000000 },
+    { "no": 6, "key": "cityFund", "label": "초과이익 50% → 부산 축제기금", "to": "city", "cap": null, "amount": 111541477 },
+    { "no": 7, "key": "seniorExcess", "label": "초과이익 나머지 반분 — 관객", "to": "senior", "cap": null, "amount": 55770739 },
+    { "no": 8, "key": "juniorExcess", "label": "초과이익 나머지 반분 — 금융사", "to": "junior", "cap": null, "amount": 55770739 }
+  ],
+  "unrecovered": 0,
+  "senior": { "label": "관객 선순위", "units": 160000, "principal": 1600000000, "payout": 1895770739, "profit": 295770739,
+              "return": { "bp": 1849, "pct": 18.5 }, "perUnitPayout": 11848, "dust": 90739,
+              "channel": { "code": "chain", "label": "토큰 보유분 × 1주당 지급(vKRW · devnet)" } },
+  "junior": { "label": "금융사 후순위", "holder": "금융사 A (가상)", "principal": 832000000, "payout": 1095770739, "profit": 263770739,
+              "return": { "bp": 3170, "pct": 31.7 }, "channel": { "code": "ledger", "label": "계좌부 · 신탁 지급(모의)" } },
+  "operator": { "label": "운영사 성과보수", "holder": "기획사 A (가상)", "amount": 74564772, "channel": { "code": "ledger", "label": "신탁 지급(모의)" } },
+  "city": { "label": "부산시 환원", "holder": "부산 축제기금 (가상)", "royalty": 102000000, "fund": 111541477, "total": 213541477,
+            "note": "로열티 1.02억 + 초과이익 기금 1.12억 → 2028 Baseline 재원", "channel": { "code": "ledger", "label": "신탁 지급(모의)" } },
+  "nextRound": { "code": "BRF-28", "label": "BRF-28 우선 청약권", "eligibility": "보유자", "displayOnly": true, "note": "표시만 — 실제 청약 기능이 아닙니다." }
+}
+```
+
+- `city.note` 는 서버가 만든 글(억 단위 둘째 자리, 다음 해 = 축제 연도 + 1). 화면은 그대로 쓴다.
+- 손실이면 `steps` 의 뒤 칸 `amount` 가 0, `unrecovered` = 사업비 − 회수재원. 예: 30% → 관객 원금 1,121,522,727(−29.9%), 금융사 0(−100%).
+- **분배(§5.7 `/distribute`)**: 체인 분배 = 관객 선순위만 — `perUnitPayout`(1주당 지급액, 원 단위 버림) × 체인 위 보유 수량. 남는 원은 `dust` 로 기록. **더함** `distribution.ledgerPayments`(체인 밖 지급 기록 — 정산에서 읽음, 모의):
+
+```json
+"ledgerPayments": [
+  { "key": "junior", "label": "금융사 후순위", "holder": "금융사 A (가상)", "amount": 1095770739, "status": { "code": "recorded", "label": "계좌부 · 신탁 지급 기록(모의)" } },
+  { "key": "operator", "label": "운영사 성과보수", "holder": "기획사 A (가상)", "amount": 74564772, "status": { "…": "" } },
+  { "key": "city", "label": "부산 축제기금 환원", "holder": "부산 축제기금 (가상)", "amount": 213541477, "status": { "…": "" } }
+]
+```
+
+  순서는 지금처럼 **발행인 잔량 부분 소각 → 분배 → 전량 소각**. 시험 API 에서 확인한 값(시드 A 50주 + B 20주가 체인 위): `distribution.perUnitPayout` 11,848 · `onChainUnits` 70 · `totalAmount` 829,360(A 592,400 · B 236,960) — 부분 소각 = 160,000 − 체인 위 배정분(이 시험 70주 → 159,930주, A 만이면 159,950주). `offChain`(가상 청약 몫 — 계좌부 · 신탁 지급)도 그대로.
+- 공개 `settlement`(§5.1)에 더함: `waterfall` 중 `senior` · `junior`(`holder` · `return` · `channel`) · `city` · `businessProfit` · `recoveryPool` · `nextRound`. 운영사 금액도 싣는다(가상).
+
+### 0.10 청약 · 배정(§5.3.5) — BRF-27
+
+- 시드 청약 **투자자 A 65주**(`isSeed: true`) → 배정 요청 때 가상 청약이 합계를 160,000 × 1.3 = 208,000주로 맞춤 → 비율 76.9% → **A 50주 · 50만 원**(환급 15만 원). 새 투자자는 `floor(청약 × 10/13)`.
+- 가상 청약자 수(표시용) 12,480명(실제 청약자와 합쳐 `book.total.subscribers`, 예: A · B 가 들어오면 12,482).
+- 공개 `festival.recruit` = "모집률 가상 62%"(청약 · 배정 상태에서만), `festival.phase` = `recruiting` 모집 중.
+
+### 0.11 내 계좌(§5.9) — 축제 종목
+
+- `valuation`(`basis: "projected"`) = 지금 업그레이드권 판매율(원장)을 시뮬에 넣은 행(§0.8 끝)의 **관객 선순위** 1주당 지급 × 주수(원 단위 버림). 예: 판매 85% → 1주 11,848 · A 50주 592,400(+18.5%), 첫 배치 29.75% → 1주 6,951 · 347,550(−30.5%, 관객 원금 손실 구간). 정산 뒤 `basis: "settled"`(정산 원장 값).
+- `risk` 에 더함: `juniorAmount`(금융사 후순위 원 — "먼저 손실 흡수") · `tranche: "관객 선순위"`. `risk.lossStart` = 관객 원금 손실 시작.
+- **더함 `holdings[].festival`**(축제 종목만, 아니면 `null`):
+
+```json
+"festival": {
+  "tranche": { "key": "senior", "label": "관객 선순위" },
+  "cityReturn": { "royalty": 102000000, "fund": 111541477, "total": 213541477, "basis": "settled", "note": "로열티 1.02억 + 초과이익 기금 1.12억 → 2028 Baseline 재원" },
+  "nextRound": { "code": "BRF-28", "label": "BRF-28 우선 청약권", "eligibility": "보유자", "displayOnly": true, "note": "표시만 — 실제 청약 기능이 아닙니다." }
+}
+```
+
+  `cityReturn.basis`: 정산 전 `projected`(지금 판매율로 계산 — 예: 29.75% → 로열티 3,570만 원 + 기금 0원, `note` "로열티 3,570만 원 + 초과이익 기금 0원 → 2028 Baseline 재원"), 정산 뒤 `settled`(정산 원장 값). 판매 원장이 없으면 `cityReturn: null`. `nextRound` 는 정산 · 종료 뒤(`settled` · `closed`)에만, 그 전 `null`.
+
+### 0.12 증권신고서 가상 발행인 정보 · 재무제표(§6.5 · §5.1.1, D-38)
+
+`filing.annex` 를 더한다 — 콘솔 `GET`/`POST /events/{id}/filing*` · 공개 `GET /public/events/{code}/filing` · 인쇄 화면이 같은 값을 쓴다. **모든 숫자는 서버가 그 판의 근거 입력(구조 설계 확정 기록)과 고정 가상 데이터에서 계산**한다(LLM 없음). 회사 이름은 모두 가상(`금융사 A (가상)` 꼴), 식별번호는 `000-00-00000(가상)` 꼴. 예전 종목은 `annex: null`.
+
+```json
+"annex": {
+  "virtual": true,
+  "notice": "가상 발행인 · 가상 재무 정보 — 실존 회사가 아닙니다 · 금액은 STAR Score 모델 계산값",
+  "asOf": "2027-06-03",
+  "tables": [
+    { "key": "issuerOverview", "no": "부록 1", "title": "발행인(SPC) 개요", "kind": "keyValue",
+      "items": [ { "label": "상호", "value": "삼락글로벌스테이지 유한회사 (가상)" }, { "label": "법인등록번호", "value": "000000-0000000(가상)" }, "…" ],
+      "notes": [] },
+    { "key": "balanceSheet", "no": "부록 3", "title": "재무상태표", "kind": "table", "unit": "원",
+      "columns": [ { "key": "item", "label": "과목", "type": "text" }, { "key": "atIncorporation", "label": "설립 시점(2027-05-03)", "type": "won" }, { "key": "afterSubscription", "label": "청약 완료 뒤(예상, 2027-06-03)", "type": "won" } ],
+      "rows": [ { "key": "cash", "cells": { "item": "현금 및 신탁예치금", "atIncorporation": 10000000, "afterSubscription": 2432000000 }, "emphasis": false }, "…" ],
+      "notes": ["…"] }
+  ]
+}
+```
+
+| 칸 | 뜻 |
+|---|---|
+| `tables[].kind` | `keyValue`(`items: [{label, value}]`) · `table`(`columns` · `rows`) |
+| `columns[].type` | `text`(문자열) · `won`(원 정수, 음수 가능) · `rate`(Rate) · `count`(정수) · `date`. 칸 값이 `null` 이면 빈 칸("—") |
+| `rows[].emphasis` | 합계 · 소계 줄(굵게) |
+| `rows[].type` | (선택, 없으면 칸이 빠짐) 그 줄의 **숫자 칸 꼴이 열 꼴과 다를 때** 줄 꼴이 앞선다 — `count`(정수, 예: 업그레이드권 판매 매수(장)) · `rate`(Rate, 예: 관객 · 금융사 수익률). 첫 열(`item` 같은 `text` 열)에는 걸지 않는다. 지금은 `incomeProjection` 의 `upgradeSold`(count) · `seniorReturn` · `juniorReturn`(rate)만 — 그 밖 줄은 열 꼴(`won`) 그대로 |
+| `unit` | 표 머리 단위 표시(`원`) — 화면이 억 단위로 줄여 적어도 된다(design.md 표 안 금액) |
+
+표 `key`(순서 고정):
+
+| `key` | 제목 | 무엇 |
+|---|---|---|
+| `issuerOverview` | 발행인(SPC) 개요 | 상호("삼락글로벌스테이지 유한회사 (가상)" · BIFF-27 "해운대야외상영 유한회사 (가상)") · 법인등록번호 · 사업자등록번호 · 설립일 · 소재지 · 대표이사 · 자본금 · 사업 목적 · 존속 기간(2027.12 청산) · 결산일 · 출자자 — 전부 "(가상)" |
+| `capitalStructure` | 출자 · 조달 구조 | 관객 선순위 16억(투자계약증권 · 1만 원 × 16만 주 · 목표 15% · 손실 흡수 2순위) · 금융사 A (가상) 후순위 8.32억(출자 · 목표 25% · 손실 먼저 흡수) · 합계 = 사업비 |
+| `balanceSheet` | 재무상태표 | 설립 시점 · 청약 완료 뒤(예상) — 현금 및 신탁예치금 · 자산 총계 · 관객 선순위 출자금(투자계약증권) · 금융사 후순위 출자금(자본금 포함) · 부채와 출자 총계 |
+| `incomeProjection` | 추정 손익계산서 | 열 `key`: `item` · `s100` "판매율 100%" · `base` "85%(기본)" · `breakEven` "65.1%(손익분기)" · `lossStart` "42.8%(관객 손실 시작)" · `s30` "판매율 30%". 줄: 업그레이드권 매수 · 총판매 · 부가세 · 예매처 수수료 · 부산시 로열티 · 확장 존 F&B · MD · 회수재원 · Upside 사업비 · 사업 손익 · 관객 지급 · 관객 수익률 · 금융사 지급 · 금융사 수익률 · 운영사 성과보수 · 부산 축제기금 · 부산시 환원 합계 · 미회수 손실 |
+| `budgetPlan` | 사업비 집행 계획 | 덱 09장 8줄(§0.7 `costs`) · 비중 · 인출 마일스톤 · 합계 24.32억 |
+| `drawdownPlan` | 마일스톤별 사업비 인출 | M1 발행 · 청약 완료(D-120) · M2 헤드라이너 출연 계약 · 공연 취소보험(D-45) · M3 판매 시작(D-30) · M4 행사(D-7 ~ D-DAY) — 인출액 · 누적 · 확인 주체(신탁 · 금융사 Maker/Checker) |
+| `fundFlow` | 자금 흐름(독립 신탁) | 청약금 → 신탁 → 마일스톤 인출 → 매출금 신탁 집계 · 일 1회 공시 → D+45 워터폴 정산 → 토큰 소각 · 청산(단계 표) |
+| `operatorOverview` | 운영사(위탁 기획사) 개요 | 기획사 A (가상) — 역할 · 계약 형태(정액 용역 + 성과보수 잔여 10% · 상한 1억) · 이해상충 배제(SPC 주체 아님) |
+| `operatorFinancials` | 운영사 최근 3년 요약 재무(가상) | 2024 · 2025 · 2026 — 매출 · 영업이익 · 당기순이익 · 자산 · 부채 · 자본(고정 가상 값, 감사 받지 않음) |
+| `trustOverview` | 신탁 개요 | 신탁사 A (가상) — 신탁 종류 · 보관 대상 · 인출 방식 · 보수 |
+| `audit` | 외부감사 | "해당 없음 — 설립 첫 회계연도 · 가상 SPC" · 정산보고서 신탁 확인 |
+
+- 신고서 v1(발행사 원안) → 누락 점검 → v2(STAR 초안) → 정정 diff 흐름은 그대로, 숫자 · 문장만 BRF-27: 원안은 업그레이드권 판매율 가정 95% · 손실 시작 문구 없음 · 이해상충 3원칙 기재 없음 → STAR 초안은 85%(근거: 전년 유료 관객 실적) · "업그레이드권 판매율 42.8% 미만이면 관객 원금 손실이 시작됩니다(손익분기 65.1%, 금융사 후순위 8.32억 원 소진 뒤)" · 이해상충만 누락.
+- `annex` 는 그 판의 근거 채점 기록 입력 판이 지금 종목 입력 판과 같으면 지금 입력으로 읽을 때 계산한다(시드 SPC · 운영사 · 신탁 고정 값은 `Event.festival` 과 같은 출처). BIFF-27 은 아직 채점 전이라 신고서가 없다.
+- 투자위험(`investmentRisk`) 문단: 첫 문단(업그레이드권 판매 부진 · 헤드라이너 불참 · 공연 취소, 보험 · 출연 계약 상태) 뒤에 **`festival.riskCases` 중 `kind: "fact"` 를 "지난 사례: …" 둘째 문단**으로 붙인다(2026 1일차 해외 헤드라이너 불참 → 2일차 헤드라이너 이틀 연속, 2020 감염병 취소 — 아티스트 이름 없음). 기상 취소 실제 사례는 없어 넣지 않는다.
+- 첫 문단(핵심투자위험 `keyRisk`)은 서버 고정 문장: "이 증권은 원금이 보장되지 않는 사업형 투자계약증권(관객 선순위)입니다. 업그레이드권 판매율 42.8% 미만이면 관객 원금 손실이 시작됩니다(손익분기 65.1%, 금융사 후순위 8.32억 원 소진 뒤)."
+- 목차 `key` 8개 그대로. 축제 종목은 `conflictSubordination` 제목이 "이해상충 3원칙 · 금융사 후순위 출자", `investmentRisk` 는 "투자위험 — 업그레이드권 판매 부진 · 헤드라이너 불참 · 공연 취소".
+
+### 0.13 홍보 문구 3분류 예시(§5.5) — BRF-27
+
+PRM-031 "삼락 강변 사흘, 글로벌 스테이지 라인업 공개"(라인업 숏폼) → **행사 홍보** · PRM-032 "부락페 투자하면 연 18.5% 수익 확정"(배너 문구) → **반려** · PRM-033 "관객이 투자자가 되는 록페스티벌 — 1만 원부터 청약"(청약 안내) → **투자 광고 · 준법 심사**. `requiredNotice`(투자 광고) = "원금 비보장 · 업그레이드권 판매율 42.8% 미만이면 관객 원금 손실(손익분기 65.1%) · 증권신고서(투자설명서)를 확인하세요 · 가상 데이터" — 숫자는 승인 대상 채점 기록.
+
+### 0.14 데모 리셋(§7) — BRF-27 · 프리셋별 상태(D-41)
+
+**제출 순간의 데모 상태는 `default`**(D-41 — "등록 전부터": 콘솔에서 BRF-27 을 등록하는 단계, 예전 WAVE-27 자리). 다른 프리셋은 시연 · 녹화용으로 남긴다. 시험 API 에서 넷 다 리셋해 아래 상태를 확인했다.
+
+| `preset` | BRF-27(콘솔 상태 · 기록) | BRF-27 투자자 앱(공개) | BIFF-27 | 쓰임 |
+|---|---|---|---|---|
+| `default` | **등록**(`registered`) — 채점 · 신고서 · 홍보 심사 기록 없음(시드 홍보 문구 PRM-031~033 은 있음) | `phase` **준비 중** · `investmentInfo.disclosed: false` · `metrics.disclosed: false` — 투자 숫자 없이 소개 · 이미지 · 일정 · Baseline/Upside 글(D-24) | 등록 · **오픈 예정** | **제출 상태** — 콘솔 등록 → 채점부터 |
+| `scored` | **채점**(`scored`) — 기본 프리셋 채점 기록 하나(83 조건부추진 · 발행 적합) | 준비 중(숫자 없음) | 등록 · 오픈 예정 | 녹화: 프리셋 전환(기본 발행 적합 / 보수 발행하지 않음) → 구조 설계부터 |
+| `approved` | **승인**(`approved`) — 채점(판 1) → 구조 설계(기본, 판 2) 기록 + **시드 신고서 3판**(v1 발행사 원안 → v2 STAR 초안(이해상충 누락 1) → **v3 누락 0 = 승인된 판**) + **시드 광고 심사**(PRM-031 행사 홍보 · 032 반려 · 033 투자 광고). 승인 기록 `source: "seed"`(Maker/Checker `null`, `filingVersion: 3`) | **청약 예정** · 숫자 공시(`metrics` 10행) · 공개 신고서 v3 | 등록 · 오픈 예정 | 승인 뒤 화면 · 발행부터 |
+| `subscription` | **청약 · 배정**(`subscription`) — `approved` 와 같은 기록(신고서 3판 · 광고 심사 포함) + 청약 열기 + **시드 청약 투자자 A 65주**. 배정 요청 전 | **모집 중** · `recruit.badge` "모집중 D-12" · "모집률 가상 62%" | 등록 · 오픈 예정 | 덱 10장 첫 화면 · A 65주 → 50주 배정 → 발행 → 매출 → 정산 |
+
+시드 고정 ID: **BRF-27 = `e0000000-0000-4000-8000-000000000027`**(WAVE-27 의 ID 를 이어 씀) · **BIFF-27 = `e0000000-0000-4000-8000-000000000b27`**. 응답 `events: ["BRF-27", "BIFF-27"]`.
+
+- **시드 신고서 · 광고 심사는 AI 를 부르지 않는다** — 규칙 문단(대체 응답과 같은 고정 본문, `sections[].origin: "rules"` · 원안은 `"issuer"`)과 규칙 분류. `agent: { "source": "fallback", "fallbackReason": "seed", "model": "rules" }`(원안 판은 전처럼 `issuer_original`). 판 번호 · 근거 채점 기록(`scoreRunId` = 구조 설계 기록) · 부록 · 정정 diff(`?from=1&to=2`)는 콘솔에서 처음부터 돌린 흐름과 같은 꼴이다. 시각 순서: 채점 기록 → 신고서 판 → 광고 심사 → 승인(시작 상태 기록).
+- 프리셋 사이 이음새(2026-12-07 시험 API 에서 확인): `approved` 에서 발행(`POST /issue`)은 바로 된다(§1.7 승인 → 발행 허용 — 이때는 청약 없이 발행인이 16만 주 전부를 가짐) · 청약 열기도 된다. `subscription` 에서는 배정 요청 → 승인 → 발행 → 배정분 전송.
+- 체인 쪽은 되돌리지 않는다 — 리셋 뒤 다시 발행하면 게이트웨이가 **새 mint**(공급 160,000)를 만든다(지금 `chain-api.md` 의 발행 계약 그대로). 리셋이 체인 기록(`chain_ops`)은 남긴다(§7).
+- 운영 DB(public 스키마)는 새 판으로 처음 띄우면 예전 WAVE-27 행이 남는다(같은 ID — 시드는 없는 것만 넣음). **새 판으로 바꾼 뒤 운영자가 `default` 리셋을 한 번** 불러야 BRF-27 · BIFF-27 만 남는다.
+
+### 0.15 규제 표시(§1.6)
+
+`disclosure.lines` 에 넷째 줄 더함: "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다." 알림(§5.8) 문구의 꼴은 그대로(종목명만 BRF-27). 이미지 출처는 `festival.media.credit` · `past.credit`(§0.4) — AI 이미지는 "예시 이미지 · AI 생성", 2016 실제 사진은 CC BY-SA 출처를 사진 바로 아래에. 가상 주체 이름은 모두 "(가상)"(금융사 A · 기획사 A · 신탁사 A · 예매처 A · 삼락글로벌스테이지 유한회사), 식별번호는 `000-00-00000(가상)` 꼴.
+
+### 0.16 오류 코드 더함(§1.5)
+
+| HTTP | `code` | 언제 | `details` |
+|---|---|---|---|
+| 409 | `ISSUE_GATE_FAILED` | 발행 게이트(손익분기 ≤ 80%) 통과 못 함 — 구조 설계 · 발행 못 함 | `gate`(§0.6) · `preset` |
+
 
 ## 1. 공통
 
@@ -1133,13 +1600,17 @@ DB 가 없어도 **늘 200** 이고 DB 상태를 싣는다. `status` 는 DB 가 
   "event": { "…": "" }, "cluster": "devnet",
   "mint": { "address": "…", "explorerUrl": "https://explorer.solana.com/address/…?cluster=devnet", "signature": "…", "source": "live", "createdAt": "…" },
   "items": [ { "id": "…", "operation": "transfer", "ok": false, "source": "live", "httpStatus": 200, "mint": "…", "wallet": "investor-x",
-               "signature": "…", "explorerUrl": "…", "commitment": "confirmed", "slot": 0, "error": { "layer": "hook", "code": "…", "message": "…" },
+               "signature": "…", "explorerUrl": "…", "commitment": "confirmed", "slot": 0,
+               "error": { "layer": "hook", "code": "RECIPIENT_NOT_WHITELISTED", "message": "…", "reason": "…", "customCode": 6001, "hookLog": "BUSTAR_HOOK_REJECT …" },
                "repeated": false, "requestKey": "…", "attempts": 1, "createdAt": "…" } ],
   "page": 1, "pageSize": 20, "total": 5, "disclosure": { "…": "" }
 }
 ```
 
 `mint` 는 발행 전 `null`. 데모 리셋 뒤에는 기록이 종목에서 떨어져 나가 빈 목록이 된다(devnet 에는 남음).
+
+- **`items[].error`(2026-12-07 더함)**: 호출 응답(위 `chain.error`)과 같은 칸 — `layer` · `code` · `message` 에 더해 기록에 남긴 게이트웨이 응답에서 `reason` · **`customCode`**(프로그램 오류 번호 — Hook 화이트리스트 거부 6001, Token-2022 동결 17 …, chain-api.md §3.3) · `hookLog` · `preflight` 를 채운다(없으면 칸이 빠짐). 화면을 새로 열어도 6001 이 보인다. 게이트웨이에 닿지 못했거나 시간이 다 된 기록(`UNREACHABLE` · `TIMEOUT`)은 세 칸만.
+- 502 `CHAIN_FAILED` 의 `details` 에도 `customCode` 를 더한다(있을 때만).
 
 #### `GET /api/v1/admin/chain/status` — 운영자: 게이트웨이 연결 확인
 
@@ -1521,7 +1992,7 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 칸 | 뜻 |
 |---|---|
 | `source` | `live`(이번에 Claude 를 불렀다) · `cache`(같은 입력의 이전 응답) · `fallback`(규칙 기반 대체 응답). 화면은 `cache` · `fallback` 에 배지를 단다(R0.5) |
-| `fallbackReason` | `fallback` 일 때만: `unconfigured`(키 없음) · `cache_only` · `limit_user` · `limit_global` · `timeout` · `upstream_error` · `invalid_output` · `refusal` · `not_generated`(GET 주소 — 아직 만든 적 없음) |
+| `fallbackReason` | `fallback` 일 때만: `unconfigured`(키 없음) · `cache_only` · `limit_user` · `limit_global` · `timeout` · `upstream_error` · `invalid_output` · `refusal` · `not_generated`(GET 주소 — 아직 만든 적 없음) · `issuer_original`(발행사 원안 판) · **`seed`**(데모 리셋 프리셋이 넣은 고정 본문 · 규칙 분류 — §0.14, 2026-12-07 더함). 화면은 `seed` 를 "대체 응답" 경고가 아니라 "데모 시작 상태" 로 보이면 된다 |
 | `model` | 쓴 모델. `fallback` 이면 `"rules"` |
 | `generatedAt` | 이 내용이 만들어진 때(캐시면 처음 만든 때) |
 | `latencyMs` | 이번 요청의 서버 처리 시간(캐시 ≈ 0) |
@@ -1800,3 +2271,6 @@ LLM 을 쓰는 응답은 모두 `agent` 를 싣는다:
 | 2026-12-06 | §5.1.1 · §5.2.1 | **더함(구현)** 공개 신고서 `GET /public/events/{code}/filing`(로그인 없음, 승인 뒤 · 승인된 판 하나 · 허용 칸만) · 승인 기록 `GET /events/{id}/approval`(콘솔, 판 · 승인 시각 · Maker/Checker 역할만 — 이름 없음) |
 | 2026-12-06 | §5.8 | **바뀜(문구)** 알림 문구를 design.md 8.6 에 맞춤(`kyc.rejected` · `kyc.revoked` · `subscription.allocated`(0주 문장 포함) · `distribution.paid` · `holding.burned` 제목 "토큰 소각"). 종류 · 꼴은 그대로 |
 | 2026-12-06 | §5.8 · §1.5 | **바뀜(한도)** 스트림 계정당 상한: 공개 데모 계정 50(설정 `BUSTAR_STREAM_PER_DEMO_USER`) · Google 계정 5 그대로 · 전체 500 그대로. 끊긴 연결을 바로 정리(연결 닫힘 감지), 스트림 응답 `Connection: close` |
+| 2026-12-07 | §0 | **더함(덱 v7 · D-36 · D-38)** BRF-27 · BIFF-27, `input.festival`, 발행 게이트 `result.gate` · 409 `ISSUE_GATE_FAILED`, `GET /events/{id}/presets`, 시뮬 `?preset` · `?at` · `Row.festival` · `simulation.festival`, `sales.product` · `sales.festival` · 공개 `sales.lossStart`, `settlement.waterfall`, `distribution.ledgerPayments`, 내 계좌 `holdings[].festival` · `risk.juniorAmount`, `filing.annex`, `disclosure` 넷째 줄. 예전 칸 · 주소는 그대로(축제 종목에서 뜻만 바뀌는 칸은 §0.7 · §0.9 표) |
+| 2026-12-07 | §0 | **구현판으로 맞춤** 상태 "구현됨". 더함: `festival.phase` · `investmentInfo`(승인 전 공개 응답은 투자 숫자 `null` — D-24) · `intro` · `cardLine` · `zone` · `riskCases` · `media.cardFallback` · `heroFallback` · `past` · `credit` · `aiGenerated`, 원장 갈래 `zone_fnb` · `zone_md`(마이그레이션 0008), `booking.product`, `nextRound.note`. 고침: 프리셋 `current` 는 늘 `base`(배율 프리셋), 점수 83 · 69 · 87, 받는 이 이름 "기획사 A (가상)" · "부산 축제기금 (가상)", `city.note` 글, SPC 상호 "삼락글로벌스테이지 유한회사 (가상)", 일정(정산 D+45 = 2027-11-17), 리셋 프리셋별 상태(D-41) |
+| 2026-12-07 | §0.4 · §0.5 · §0.12 · §0.14 · §5.4 · §6 | **더함** `festival.recruit` 의 `opensOn` · `closesOn` · `asOf` · `daysLeft` · `dday` · `badge` · `clockNote`(데모 시계 기준 고정 표시값 "모집중 D-12"), `approved` · `subscription` 프리셋의 시드 신고서 3판(v3 누락 0 = 승인된 판, 공개 신고서 200) · 광고 심사, `agent.fallbackReason: "seed"`, `GET /events/{id}/chain` `items[].error` 의 `reason` · `customCode` · `hookLog` · `preflight` · `CHAIN_FAILED.details.customCode`, 부록 `rows[].type` 설명. **바뀜(글만)** 축제 종목의 출처 이름(근거 문장 · 신고서) |

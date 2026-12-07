@@ -50,7 +50,7 @@ type eventRef struct {
 var sceneNames = map[string]string{"FESTIVAL": "축제", "STAGE": "공연", "POP_UP": "팝업"}
 
 // aiProbe 는 POST /api/v1/admin/ai/probe — STAR Agent 연결 확인(운영자). 행사 소개를 한 문장으로 줄인다.
-// 본문(선택): {"eventId": "..."} — 없으면 WAVE-27.
+// 본문(선택): {"eventId": "..."} — 없으면 BRF-27.
 func (s *server) aiProbe(c fiber.Ctx) error {
 	var req probeRequest
 	if len(bytes.TrimSpace(c.Body())) > 0 {
@@ -59,7 +59,7 @@ func (s *server) aiProbe(c fiber.Ctx) error {
 		}
 	}
 	if req.EventID == "" {
-		req.EventID = seed.EventWave27
+		req.EventID = seed.EventBRF27
 	}
 	if !uuidRe.MatchString(req.EventID) {
 		return errEventNotFound

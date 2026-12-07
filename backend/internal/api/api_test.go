@@ -192,3 +192,17 @@ func TestDemoAccounts(t *testing.T) {
 		t.Errorf("데모 꺼짐 = %d %v", st, m)
 	}
 }
+
+// 체인 호출 기록(GET /events/{id}/chain)의 error 는 기록한 게이트웨이 응답에서 customCode · reason · hookLog 를 채운다.
+func TestChainOpErrorCustomCode(t *testing.T) {
+	raw := `{"ok":false,"error":{"layer":"hook","code":"NOT_WHITELISTED","message":"m","reason":"recipient not whitelisted","customCode":6001,"hookLog":"Program log: x"}}`
+	op := store.ChainOp{Operation: "transfer", ErrorLayer: "hook", ErrorCode: "NOT_WHITELISTED", ErrorMessage: "m", Response: store.JSONB(raw)}
+	d := toChainOpDTO(op)
+	if d.Error == nil || d.Error.CustomCode == nil || *d.Error.CustomCode != 6001 || d.Error.Reason != "recipient not whitelisted" || d.Error.HookLog == "" {
+		t.Fatalf("error = %+v", d.Error)
+	}
+	op.Response = nil // 응답이 없는 기록(UNREACHABLE 등)은 세 칸만
+	if d := toChainOpDTO(op); d.Error == nil || d.Error.CustomCode != nil {
+		t.Errorf("응답 없는 기록 error = %+v", d.Error)
+	}
+}

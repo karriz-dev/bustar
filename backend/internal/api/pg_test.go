@@ -132,7 +132,7 @@ func (g *fakeGateway) handler(w http.ResponseWriter, r *http.Request) {
 		}
 		sec := "[]"
 		if _, has := g.balances[pk]; has || g.whitelist[pk] {
-			sec = fmt.Sprintf(`[{"mint":"FakeMint1111","symbol":"WAVE-27","balance":"%d","tokenAccountExists":true,"accountState":"initialized","frozen":false,"whitelisted":%t}]`,
+			sec = fmt.Sprintf(`[{"mint":"FakeMint1111","symbol":"BRF-27","balance":"%d","tokenAccountExists":true,"accountState":"initialized","frozen":false,"whitelisted":%t}]`,
 				g.balances[pk], g.whitelist[pk])
 		}
 		_, _ = fmt.Fprintf(w, `{"ok":true,"source":"live","wallet":{"publicKey":%q,"kind":"user"},"securities":%s,"payout":{"mint":"VKRW1111","symbol":"vKRW","balance":"%d"},"asOf":{"slot":30,"at":"2026-12-06T01:00:00.000Z"},"cache":{"hit":false,"stale":false}}`,
@@ -344,19 +344,38 @@ func (a *testApp) raw(method, path, token string) string {
 // D-25: 투자자에게 가는 응답에 STAR Score(점수 · 판정 · 지표)가 없다. 목록의 쪽 나눔 total 은 빼고 본다.
 func assertNoScore(t *testing.T, where, body string) {
 	t.Helper()
-	var v map[string]any
+	var v any
 	if err := json.Unmarshal([]byte(body), &v); err != nil {
 		t.Fatalf("%s: JSON 아님", where)
 	}
-	if _, isList := v["items"]; isList {
-		b, _ := json.Marshal(v["items"])
-		body = string(b)
-	}
-	for _, k := range []string{`"latestScore"`, `"total"`, `"verdict"`, `"indicators"`, `"groups"`, `"grade"`, `"starScore"`, `"score"`} {
-		if strings.Contains(body, k) {
-			t.Errorf("%s 에 %s 가 있다(D-25)", where, k)
+	if m, ok := v.(map[string]any); ok {
+		if items, isList := m["items"]; isList {
+			v = items
 		}
 	}
+	// 점수 칸은 어디에도 없다. "total" 은 점수 묶음(verdict · grade · bands 와 함께)일 때만 점수다 — 부산시 환원
+	// city.total 같은 돈 합계는 아니다.
+	bad := map[string]bool{"latestScore": true, "verdict": true, "indicators": true, "groups": true, "grade": true, "starScore": true, "score": true}
+	var walk func(x any)
+	walk = func(x any) {
+		switch y := x.(type) {
+		case map[string]any:
+			_, v1 := y["verdict"]
+			_, v2 := y["grade"]
+			_, v3 := y["bands"]
+			for k, c := range y {
+				if bad[k] || (k == "total" && (v1 || v2 || v3)) {
+					t.Errorf("%s 에 %q 가 있다(D-25)", where, k)
+				}
+				walk(c)
+			}
+		case []any:
+			for _, c := range y {
+				walk(c)
+			}
+		}
+	}
+	walk(v)
 }
 
 func metricsOf(t *testing.T, m map[string]any) map[string]any {
@@ -373,8 +392,8 @@ func TestPGPublicMetricsAndInvestorGate(t *testing.T) {
 	a, _, _ := pgApp(t)
 	inv, op := a.login("investor-a"), a.login("operator")
 
-	// 승인 전(기본 시드: WAVE-27 등록 · YEONGDO-27 채점).
-	for _, code := range []string{"WAVE-27", "YEONGDO-27"} {
+	// 승인 전(기본 시드 D-41: BRF-27 등록 · BIFF-27 등록(오픈 예정)).
+	for _, code := range []string{"BRF-27", "BIFF-27"} {
 		st, m, _ := a.do("GET", "/api/v1/public/events/"+code, "", "")
 		if st != 200 {
 			t.Fatalf("%s = %d", code, st)
@@ -384,16 +403,19 @@ func TestPGPublicMetricsAndInvestorGate(t *testing.T) {
 			t.Errorf("%s 승인 전 metrics = %v", code, mt)
 		}
 		assertNoScore(t, "public "+code, a.raw("GET", "/api/v1/public/events/"+code, ""))
+		if fi := mapOf(mapOf(m["festival"])["investmentInfo"]); fi["disclosed"] != false || mapOf(m["festival"])["capex"] != nil {
+			t.Errorf("%s 승인 전 festival = %v", code, m["festival"])
+		}
 	}
 	body := a.raw("GET", "/api/v1/public/events", "")
 	assertNoScore(t, "public list", body)
-	for _, n := range []string{"65.3", "37.5", "breakEven", "lossStart"} {
+	for _, n := range []string{"65.1", "42.8", "breakEven", "lossStart", "832000000", "원금의 15%"} {
 		if strings.Contains(body, n) {
 			t.Errorf("승인 전 공개 목록에 %s", n)
 		}
 	}
 	waveID := "e0000000-0000-4000-8000-000000000027"
-	_, ev, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, ev, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	waveID = ev["id"].(string)
 
 	// K23: 투자자 역할은 콘솔 주소를 못 받고, 승인 전 시뮬레이션은 403 NOT_DISCLOSED.
@@ -419,7 +441,7 @@ func TestPGPublicMetricsAndInvestorGate(t *testing.T) {
 		t.Errorf("증권사 종목 = %d", st)
 	}
 
-	// 승인 상태 시드로 리셋 → WAVE-27 은 승인(채점 72 → 구조 설계 확정 78 판), YEONGDO-27 은 채점 그대로.
+	// 승인 상태 시드로 리셋 → BRF-27 은 승인(채점 83 → 구조 설계 확정(기본 프리셋) 판), BIFF-27 은 등록 그대로.
 	st, m, _ = a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op)
 	if st != 200 || m["preset"] != "approved" {
 		t.Fatalf("리셋 = %d %v", st, m)
@@ -427,36 +449,39 @@ func TestPGPublicMetricsAndInvestorGate(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"nope"}`, op); st != 422 || errorOf(t, m) != "VALIDATION_FAILED" {
 		t.Errorf("모르는 preset = %d %v", st, m)
 	}
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	mt := metricsOf(t, w)
 	if mt["disclosed"] != true {
 		t.Fatalf("승인 뒤 metrics = %v", mt)
 	}
 	pct := func(k string) any { return mt[k].(map[string]any)["sellThrough"].(map[string]any)["pct"] }
-	if pct("breakEven") != 65.3 || pct("lossStart") != 37.5 || mt["subordinatedAmount"] != float64(200_000_000) ||
-		mt["baseReturn"].(map[string]any)["pct"] != 14.2 || mt["baseSellThrough"].(map[string]any)["pct"] != 85.0 ||
-		mt["investorProfitShare"].(map[string]any)["pct"] != 40.0 || mt["asOf"] == nil {
-		t.Errorf("WAVE-27 승인 뒤 = %v", mt)
+	if pct("breakEven") != 65.1 || pct("lossStart") != 42.8 || mt["subordinatedAmount"] != float64(832_000_000) ||
+		mt["baseReturn"].(map[string]any)["pct"] != 18.5 || mt["baseSellThrough"].(map[string]any)["pct"] != 85.0 ||
+		mt["investorProfitShare"].(map[string]any)["pct"] != 0.0 || mt["asOf"] == nil {
+		t.Errorf("BRF-27 승인 뒤 = %v", mt)
 	}
-	rows := mt["sensitivity"].([]any)
-	if len(rows) != 4 || rows[1].(map[string]any)["isBase"] != true {
+	rows := mt["sensitivity"].([]any) // 덱 표 100 · 90 · 85 · 70 · 60 · 50 · 40 · 30 + 손익분기 + 손실 시작
+	if len(rows) != 10 || rows[2].(map[string]any)["isBase"] != true {
 		t.Errorf("민감도 = %v", rows)
 	}
-	assertNoScore(t, "public WAVE-27 승인 뒤", a.raw("GET", "/api/v1/public/events/WAVE-27", ""))
-	_, y, _ := a.do("GET", "/api/v1/public/events/YEONGDO-27", "", "")
-	if metricsOf(t, y)["disclosed"] != false {
-		t.Errorf("YEONGDO-27 은 승인 전이다")
+	if fe := mapOf(w["festival"]); mapOf(fe["investmentInfo"])["disclosed"] != true || fe["capex"] != float64(2_432_000_000) {
+		t.Errorf("승인 뒤 festival = %v", fe)
+	}
+	assertNoScore(t, "public BRF-27 승인 뒤", a.raw("GET", "/api/v1/public/events/BRF-27", ""))
+	_, y, _ := a.do("GET", "/api/v1/public/events/BIFF-27", "", "")
+	if metricsOf(t, y)["disclosed"] != false || mapOf(mapOf(y["festival"])["phase"])["code"] != "opening_soon" {
+		t.Errorf("BIFF-27 은 승인 전(오픈 예정)이다: %v", y["festival"])
 	}
 	// 투자자: 승인된 종목의 시뮬은 받는다(공시 뒤), 승인 전 종목은 여전히 403.
 	inv = a.login("investor-a")
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	waveID = w["id"].(string)
 	if st, _, _ := a.do("GET", "/api/v1/events/"+waveID+"/simulation", "", inv); st != 200 {
 		t.Errorf("투자자 승인 뒤 시뮬 = %d", st)
 	}
 	assertNoScore(t, "투자자 시뮬", a.raw("GET", "/api/v1/events/"+waveID+"/simulation", inv))
 	if st, _, _ := a.do("GET", "/api/v1/events/"+y["id"].(string)+"/simulation", "", inv); st != 403 {
-		t.Errorf("투자자 YEONGDO 시뮬 = %d", st)
+		t.Errorf("투자자 BIFF 시뮬 = %d", st)
 	}
 }
 
@@ -465,7 +490,7 @@ func TestPGPublicMetricsAndInvestorGate(t *testing.T) {
 func TestPGChainFlow(t *testing.T) {
 	a, g, db := pgApp(t)
 	op := a.login("operator")
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 
 	st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op)
@@ -482,7 +507,7 @@ func TestPGChainFlow(t *testing.T) {
 	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
 		t.Fatal("리셋")
 	}
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id = w["id"].(string)
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/issue", "", op)
 	if st != 200 {
@@ -501,7 +526,7 @@ func TestPGChainFlow(t *testing.T) {
 		t.Errorf("두 번째 발행 = %d, 호출 %d", st, g.count("/v1/securities"))
 	}
 	// 공개 응답은 발행 뒤에도 투자 정보를 싣는다.
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	if metricsOf(t, w)["disclosed"] != true {
 		t.Error("발행 뒤 metrics")
 	}
@@ -576,7 +601,7 @@ func TestPGChainFlow(t *testing.T) {
 	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
 		t.Fatal("세 번째 리셋")
 	}
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	if st, _, _ := a.do("POST", "/api/v1/events/"+w["id"].(string)+"/issue", "", op); st != 200 || g.count("/v1/securities") != 2 {
 		t.Errorf("리셋 뒤 발행 = %d, 호출 %d", st, g.count("/v1/securities"))
 	}
@@ -590,7 +615,7 @@ func TestPGChainFlow(t *testing.T) {
 func TestPGFilingAndEvidence(t *testing.T) {
 	a, _, db := pgApp(t)
 	iss := a.login("issuer")
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/filing/draft", "", iss); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
@@ -605,9 +630,9 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/score", "", iss); st != 200 {
 		t.Fatalf("채점 = %d %v", st, m)
 	}
-	// 근거 문장(채점 기록 72점).
+	// 근거 문장(채점 기록 83점).
 	st, m, _ := a.do("GET", "/api/v1/events/"+id+"/score/evidence", "", iss)
-	if st != 200 || m["total"] != float64(72) || len(m["indicators"].([]any)) != 10 ||
+	if st != 200 || m["total"] != float64(83) || len(m["indicators"].([]any)) != 10 ||
 		m["agent"].(map[string]any)["fallbackReason"] != "not_generated" {
 		t.Errorf("근거 GET = %d %v", st, m)
 	}
@@ -620,7 +645,7 @@ func TestPGFilingAndEvidence(t *testing.T) {
 		t.Errorf("근거 문장 = %v", s0)
 	}
 
-	// 구조 설계 확정(기본 보강) → 78.
+	// 구조 설계 확정(빈 본문 = 기본 프리셋 — 게이트 통과).
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/structure", "", iss)
 	if st != 200 {
 		t.Fatalf("구조 설계 = %d %v", st, m)
@@ -642,8 +667,21 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	}
 	secs := f["sections"].([]any)
 	first := secs[0].(map[string]any)["paragraphs"].([]any)[0].(string)
-	if !strings.Contains(first, "37.5%") || !strings.Contains(first, "65.3%") {
+	if !strings.Contains(first, "업그레이드권 판매율 42.8% 미만이면 관객 원금 손실이 시작됩니다") || !strings.Contains(first, "65.1%") ||
+		!strings.Contains(first, "금융사 후순위 8.32억 원 소진 뒤") {
 		t.Errorf("요약 첫 문단 = %s", first)
+	}
+	if secs[6].(map[string]any)["title"] != "이해상충 3원칙 · 금융사 후순위 출자" {
+		t.Errorf("이해상충 제목 = %v", secs[6].(map[string]any)["title"])
+	}
+	// 가상 발행인 정보 · 재무제표 부록(D-38) — 서버 계산, 가상 이름.
+	ax := mapOf(f["annex"])
+	if tbs, _ := ax["tables"].([]any); ax["virtual"] != true || len(tbs) != 11 || mapOf(tbs[0])["key"] != "issuerOverview" {
+		t.Errorf("부록 = %v", ax)
+	}
+	if raw := a.raw("GET", "/api/v1/events/"+id+"/filing", iss); !strings.Contains(raw, "삼락글로벌스테이지 유한회사 (가상)") ||
+		!strings.Contains(raw, "000-00-00000(가상)") {
+		t.Errorf("GET filing 부록에 가상 발행인이 없다")
 	}
 	if secs[6].(map[string]any)["status"].(map[string]any)["code"] != "missing" || len(secs[6].(map[string]any)["paragraphs"].([]any)) != 0 {
 		t.Errorf("이해상충 항목 = %v", secs[6])
@@ -652,18 +690,19 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/ads/submit", "", iss); st != 409 || errorOf(t, m) != "FILING_INCOMPLETE" {
 		t.Errorf("누락 상태 광고 심사 = %d %v", st, m)
 	}
-	// T09 정정 diff: v1 원안(95%, 손실 문구 없음) → v2 STAR(85% · 37.5%).
+	// T09 정정 diff: v1 원안(95%, 손실 문구 없음) → v2 STAR(85% · 42.8%).
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/filing/diff", "", iss)
 	if st != 200 || m["from"].(map[string]any)["kind"] != "issuer_original" || m["to"].(map[string]any)["version"] != float64(2) {
 		t.Fatalf("diff = %d %v", st, m)
 	}
 	chg := m["changes"].([]any)
-	if len(chg) != 2 || chg[0].(map[string]any)["before"] != "기본 판매율 가정 95%" ||
+	if len(chg) != 2 || chg[0].(map[string]any)["before"] != "업그레이드권 판매율 가정 95%" ||
+		chg[0].(map[string]any)["after"] != "업그레이드권 판매율 가정 85%(근거: 전년 유료 관객 실적)" ||
 		chg[0].(map[string]any)["afterValue"].(map[string]any)["bp"] != float64(8500) ||
-		chg[1].(map[string]any)["op"] != "added" || !strings.Contains(chg[1].(map[string]any)["after"].(string), "37.5%") {
+		chg[1].(map[string]any)["op"] != "added" || !strings.Contains(chg[1].(map[string]any)["after"].(string), "42.8%") {
 		t.Errorf("diff changes = %v", chg)
 	}
-	if b := m["basis"].(map[string]any); b["kind"] != "structured" || b["lossStart"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 37.5 {
+	if b := m["basis"].(map[string]any); b["kind"] != "structured" || b["lossStart"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 42.8 {
 		t.Errorf("diff basis = %v", b)
 	}
 	if st, _, _ := a.do("GET", "/api/v1/events/"+id+"/filing/diff?from=2&to=2", "", iss); st != 400 {
@@ -717,12 +756,12 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/approve", "", op); st != 409 || errorOf(t, m) != "MAKER_CHECKER" {
 		t.Errorf("같은 사람 승인 = %d %v", st, m)
 	}
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	if metricsOf(t, w)["disclosed"] != false {
 		t.Error("승인 전 공개")
 	}
 	// 승인 전: 공개 신고서 403 NOT_DISCLOSED, 승인 기록 null.
-	if st, m, _ := a.do("GET", "/api/v1/public/events/WAVE-27/filing", "", ""); st != 403 || errorOf(t, m) != "NOT_DISCLOSED" {
+	if st, m, _ := a.do("GET", "/api/v1/public/events/BRF-27/filing", "", ""); st != 403 || errorOf(t, m) != "NOT_DISCLOSED" {
 		t.Errorf("승인 전 공개 신고서 = %d %v", st, m)
 	}
 	if st, m, _ := a.do("GET", "/api/v1/events/"+id+"/approval", "", brk); st != 200 || m["approval"] != nil {
@@ -760,7 +799,7 @@ func TestPGFilingAndEvidence(t *testing.T) {
 		t.Errorf("투자자 승인 기록 = %d", st)
 	}
 	// 공개 신고서(로그인 없음): 승인된 판 하나, 허용 칸만.
-	st, m, _ = a.do("GET", "/api/v1/public/events/WAVE-27/filing", "", "")
+	st, m, _ = a.do("GET", "/api/v1/public/events/BRF-27/filing", "", "")
 	pf := mapOf(m["filing"])
 	if st != 200 || pf["version"] != float64(4) || pf["kind"] == nil || pf["approvedAt"] != apr["approvedAt"] ||
 		len(pf["sections"].([]any)) == 0 || len(pf["checks"].([]any)) == 0 || len(pf["statements"].([]any)) == 0 {
@@ -775,10 +814,13 @@ func TestPGFilingAndEvidence(t *testing.T) {
 	if sec := mapOf(pf["sections"].([]any)[0]); len(sec) != 4 || sec["paragraphs"] == nil {
 		t.Errorf("공개 목차 = %v", sec)
 	}
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	mt := metricsOf(t, w)
-	if mt["disclosed"] != true || mt["lossStart"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 37.5 {
+	if mt["disclosed"] != true || mt["lossStart"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 42.8 {
 		t.Errorf("승인 뒤 공개 = %v", mt)
+	}
+	if ax := mapOf(pf["annex"]); ax["virtual"] != true || len(ax["tables"].([]any)) != 11 {
+		t.Errorf("공개 신고서 부록 = %v", pf["annex"])
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 || m["chain"].(map[string]any)["mint"] != "FakeMint1111" {
 		t.Errorf("승인 뒤 발행 = %d %v", st, m)
@@ -790,14 +832,14 @@ func statusOf(m map[string]any) any {
 }
 
 // S8 · S9: 승인 → 발행 → KYC · 인가 전송 → 가상 판매 배치(85%) → 정산(= 시뮬 85% 행) → 발행인 잔량 부분 소각 →
-// 분배(1주당 11,420 vKRW) → 전량 소각 → 공급량 0 → 종료. 리셋 프리셋 scored 는 72 · 보강 전.
+// 분배(관객 선순위 1주당 11,848 vKRW) → 전량 소각 → 공급량 0 → 종료. 리셋 프리셋 scored 는 83 · 프리셋 게이트.
 func TestPGSalesSettlementFlow(t *testing.T) {
 	a, g, db := pgApp(t)
 	op, tr, inv := a.login("operator"), a.login("trustee"), a.login("investor-a")
 	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
 		t.Fatal("리셋")
 	}
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 	if w["sales"] != nil || w["settlement"] != nil {
 		t.Errorf("원장 전 공개 sales = %v", w["sales"])
@@ -813,7 +855,7 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 		t.Fatalf("전송 = %d %v", st, m)
 	}
 
-	// S8: 배치 3회 → 운영, 72.25%(손익분기 65.3% 넘음).
+	// S8: 배치 3회 → 운영, 업그레이드권 72.25%(손익분기 65.1% 넘음). 확장 존 수익은 4차(D-DAY)에.
 	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", inv); st != 403 {
 		t.Errorf("투자자 판매 배치 = %d", st)
 	}
@@ -822,15 +864,20 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 		t.Fatalf("배치 3 = %d %v", st, m)
 	}
 	sl := m["sales"].(map[string]any)
-	if sl["sellThrough"].(map[string]any)["bp"] != float64(7225) || sl["revenue"].(map[string]any)["total"] != float64(720_200_000) ||
+	if sl["sellThrough"].(map[string]any)["bp"] != float64(7225) || sl["revenue"].(map[string]any)["total"] != float64(2_890_000_000) ||
 		sl["batchesDone"] != float64(3) || sl["complete"] != false || sl["zone"] != "profit" ||
-		sl["breakEven"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 65.3 || len(m["added"].([]any)) != 3 {
+		sl["breakEven"].(map[string]any)["sellThrough"].(map[string]any)["pct"] != 65.1 || len(m["added"].([]any)) != 3 ||
+		mapOf(sl["product"])["code"] != "upgrade_pass" || mapOf(sl["festival"])["zoneIncome"] != float64(0) {
 		t.Errorf("판매 = %v", sl)
+	}
+	if l0 := mapOf(m["ledger"].([]any)[0]); mapOf(l0["channel"])["label"] != "업그레이드권(예매처 · 가상)" {
+		t.Errorf("원장 갈래 = %v", l0)
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/settle", "", op); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
 		t.Errorf("배치 중 정산 = %d %v", st, m)
 	}
-	if st, m, _ = a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 200 || m["sales"].(map[string]any)["complete"] != true {
+	if st, m, _ = a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 200 || m["sales"].(map[string]any)["complete"] != true ||
+		mapOf(mapOf(m["sales"])["revenue"])["total"] != float64(3_712_375_000) || mapOf(mapOf(m["sales"])["festival"])["recoveryPool"] != float64(3_177_647_727) {
 		t.Fatalf("배치 4 = %d %v", st, m)
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/sales/batch", "", op); st != 409 {
@@ -841,12 +888,13 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 	if trans != 1 { // 발행 → 운영만(청약 · 배정은 발행 전 — 2026-12-06)
 		t.Errorf("운영 전이 기록 %d", trans)
 	}
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	if ps, ok := w["sales"].(map[string]any); !ok || ps["sellThrough"].(map[string]any)["bp"] != float64(8500) ||
-		ps["virtual"] != true || len(ps["history"].([]any)) != 4 {
+		ps["virtual"] != true || len(ps["history"].([]any)) != 4 || mapOf(mapOf(ps["lossStart"])["sellThrough"])["pct"] != 42.8 ||
+		mapOf(ps["product"])["label"] != "업그레이드권" {
 		t.Errorf("공개 sales = %v", w["sales"])
 	}
-	assertNoScore(t, "공개 종목(판매 뒤)", a.raw("GET", "/api/v1/public/events/WAVE-27", ""))
+	assertNoScore(t, "공개 종목(판매 뒤)", a.raw("GET", "/api/v1/public/events/BRF-27", ""))
 
 	// S9 정산: 시뮬 85% 행과 같다.
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/settle", "", tr)
@@ -854,9 +902,14 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 		t.Fatalf("정산 = %d %v", st, m)
 	}
 	inv0 := m["settlement"].(map[string]any)["investor"].(map[string]any)
-	if inv0["payout"] != float64(456_800_000) || inv0["perUnitPayout"] != float64(11_420) ||
-		inv0["return"].(map[string]any)["pct"] != 14.2 || m["settlement"].(map[string]any)["check"].(map[string]any)["matchesSimulation"] != true {
+	if inv0["payout"] != float64(1_895_770_739) || inv0["perUnitPayout"] != float64(11_848) || inv0["dust"] != float64(90_739) ||
+		inv0["return"].(map[string]any)["pct"] != 18.5 || m["settlement"].(map[string]any)["check"].(map[string]any)["matchesSimulation"] != true {
 		t.Errorf("정산 = %v", m["settlement"])
+	}
+	wf := mapOf(mapOf(m["settlement"])["waterfall"])
+	if mapOf(mapOf(wf["junior"])["return"])["pct"] != 31.7 || mapOf(wf["city"])["total"] != float64(213_541_477) ||
+		mapOf(wf["operator"])["amount"] != float64(74_564_772) || len(wf["steps"].([]any)) != 8 || wf["unrecovered"] != float64(0) {
+		t.Errorf("워터폴 = %v", wf)
 	}
 	if err := db.Exec(`UPDATE settlements SET investor_payout = 1`).Error; err == nil {
 		t.Error("settlements 를 고쳤다")
@@ -865,17 +918,20 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 		t.Errorf("분배 전 소각 = %d", st)
 	}
 
-	// 분배: 발행인 잔량 39,960 부분 소각 → 40주 × 11,420 = 456,800 vKRW.
+	// 분배: 발행인 잔량 159,960 부분 소각 → 40주 × 11,848 = 473,920 vKRW. 금융사 · 운영사 · 부산시는 계좌부 · 신탁 기록(모의).
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/distribute", "", op)
 	if st != 200 || statusOf(m) != "distributed" {
 		t.Fatalf("분배 = %d %v", st, m)
 	}
 	d := m["distribution"].(map[string]any)
-	if d["totalAmount"] != float64(456_800) || d["onChainUnits"] != float64(40) || d["perUnitPayout"] != float64(11_420) ||
-		d["offChain"].(map[string]any)["units"] != float64(39_960) || d["payoutToken"].(map[string]any)["symbol"] != "vKRW" {
+	if d["totalAmount"] != float64(473_920) || d["onChainUnits"] != float64(40) || d["perUnitPayout"] != float64(11_848) ||
+		d["offChain"].(map[string]any)["units"] != float64(159_960) || d["payoutToken"].(map[string]any)["symbol"] != "vKRW" {
 		t.Errorf("분배 = %v", d)
 	}
-	if h := d["holders"].([]any); len(h) != 1 || h[0].(map[string]any)["amount"] != float64(456_800) || h[0].(map[string]any)["signature"] != "SigPay-investor-a" {
+	if lp := d["ledgerPayments"].([]any); len(lp) != 3 || mapOf(lp[0])["amount"] != float64(1_095_770_739) || mapOf(lp[2])["amount"] != float64(213_541_477) {
+		t.Errorf("ledgerPayments = %v", lp)
+	}
+	if h := d["holders"].([]any); len(h) != 1 || h[0].(map[string]any)["amount"] != float64(473_920) || h[0].(map[string]any)["signature"] != "SigPay-investor-a" {
 		t.Errorf("분배 보유자 = %v", h)
 	}
 	if pb, ok := m["preBurn"].(map[string]any); !ok || pb["operation"] != "burn" || pb["ok"] != true {
@@ -892,21 +948,60 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 		m["supply"].(map[string]any)["supply"] != "0" {
 		t.Errorf("정산 기록 = %d %v", st, m)
 	}
-	_, w, _ = a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
-	if ps, ok := w["settlement"].(map[string]any); !ok || ps["investor"].(map[string]any)["perUnitPayout"] != float64(11_420) {
+	_, w, _ = a.do("GET", "/api/v1/public/events/BRF-27", "", "")
+	if ps, ok := w["settlement"].(map[string]any); !ok || ps["investor"].(map[string]any)["perUnitPayout"] != float64(11_848) ||
+		mapOf(mapOf(ps["waterfall"])["city"])["total"] != float64(213_541_477) || mapOf(mapOf(ps["waterfall"])["nextRound"])["code"] != "BRF-28" {
 		t.Errorf("공개 settlement = %v", w["settlement"])
 	}
 	if g.count("/v1/burns") != 2 || g.count("/v1/distributions") != 1 {
 		t.Errorf("소각 %d · 분배 %d", g.count("/v1/burns"), g.count("/v1/distributions"))
 	}
 
-	// 리셋(scored): 72 · 보강 전, 원장 · 정산 · 심사 기록은 지워지고 시드 문구 3개가 다시.
+	// 리셋(scored): 83 · 기본 프리셋 채점, 원장 · 정산 · 심사 기록은 지워지고 시드 문구 3개가 다시.
 	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"scored"}`, op); st != 200 {
 		t.Fatal("리셋 scored")
 	}
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/score", "", op)
-	if st != 200 || m["result"].(map[string]any)["total"] != float64(72) || statusOf(m) != "scored" {
+	if st != 200 || m["result"].(map[string]any)["total"] != float64(83) || statusOf(m) != "scored" ||
+		mapOf(mapOf(m["result"])["gate"])["code"] != "issue" {
 		t.Errorf("scored 프리셋 = %d %v", st, m["result"])
+	}
+	// 프리셋: 기본 → 발행 적합 65.1% · 보수 → 발행하지 않음 91.1% · 낙관 48.7%(덱 11 · 12장).
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/presets", "", op)
+	if ps, _ := m["presets"].([]any); st != 200 || len(ps) != 3 || m["current"] != "base" {
+		t.Fatalf("presets = %d %v", st, m)
+	} else {
+		want := []struct {
+			code, gate string
+			be         float64
+			total      float64
+		}{{"base", "issue", 65.1, 83}, {"conservative", "no_issue", 91.1, 69}, {"optimistic", "issue", 48.7, -1}}
+		for i, w := range want {
+			p := mapOf(ps[i])
+			if p["code"] != w.code || mapOf(p["gate"])["code"] != w.gate || mapOf(mapOf(p["breakEven"])["sellThrough"])["pct"] != w.be ||
+				(w.total >= 0 && mapOf(p["score"])["total"] != w.total) {
+				t.Errorf("preset %s = %v", w.code, p)
+			}
+		}
+	}
+	if st, _, _ := a.do("GET", "/api/v1/events/"+id+"/presets", "", inv); st != 403 {
+		t.Errorf("투자자 presets = %d", st)
+	}
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/score/reinforce", "", op) // 빈 본문 = 보수
+	if cmp := mapOf(m["comparison"]); st != 200 || cmp["preset"] != "conservative" || mapOf(mapOf(cmp["after"])["gate"])["code"] != "no_issue" {
+		t.Errorf("재채점 비교(보수) = %d %v", st, m)
+	}
+	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/score/reinforce", `{"preset":"base","rainInsurance":true}`, op); st != 422 {
+		t.Errorf("프리셋 + 토글 = %d %v", st, m)
+	}
+	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/structure", `{"preset":"conservative"}`, op)
+	if st != 409 || errorOf(t, m) != "ISSUE_GATE_FAILED" || mapOf(mapOf(mapOf(m["error"])["details"])["gate"])["code"] != "no_issue" {
+		t.Errorf("보수 구조 설계 = %d %v", st, m)
+	}
+	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/simulation?preset=conservative&at=7250", "", op)
+	sim := mapOf(m["simulation"])
+	if st != 200 || mapOf(mapOf(sim["breakEven"])["sellThrough"])["pct"] != 91.1 || mapOf(mapOf(sim["festival"])["preset"])["code"] != "conservative" {
+		t.Errorf("보수 시뮬 = %d %v", st, sim["breakEven"])
 	}
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/promos", "", op)
 	if st != 200 || m["summary"].(map[string]any)["pending"] != float64(3) {
@@ -921,7 +1016,7 @@ func TestPGSalesSettlementFlow(t *testing.T) {
 func TestPGPromoReview(t *testing.T) {
 	a, _, db := pgApp(t)
 	iss, op := a.login("issuer"), a.login("operator")
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/promos/review", "", iss); st != 409 || errorOf(t, m) != "STATE_CONFLICT" {
 		t.Errorf("등록 상태 심사 = %d %v", st, m)
@@ -949,7 +1044,7 @@ func TestPGPromoReview(t *testing.T) {
 			r["agent"].(map[string]any)["source"] != "fallback" || r["reason"] == "" {
 			t.Errorf("%s = %v", x["code"], r)
 		}
-		if x["code"] == "PRM-033" && !strings.Contains(r["requiredNotice"].(string), "37.5%") {
+		if x["code"] == "PRM-033" && !strings.Contains(r["requiredNotice"].(string), "업그레이드권 판매율 42.8% 미만이면 관객 원금 손실") {
 			t.Errorf("위험 고지 = %v", r["requiredNotice"])
 		}
 		if x["code"] == "PRM-033" && r["handling"].(map[string]any)["label"] != "준법 심사" {
@@ -975,23 +1070,46 @@ func TestPGPromoReview(t *testing.T) {
 	}
 }
 
-// 데모 시작 상태(approved 프리셋)로 승인된 종목: Maker/Checker 기록이 없고(source seed) 승인된 신고서 판도 없다 → 공개 신고서 404.
+// 데모 시작 상태(approved 프리셋)로 승인된 종목: Maker/Checker 기록은 없고(source seed), 시드 신고서 판(v1 원안 → v2 →
+// v3 누락 0, AI 없음)과 광고 심사 기록이 있다 → 승인된 판 v3 · 공개 신고서 200(api.md §0.14).
 func TestPGApprovalSeedPreset(t *testing.T) {
 	a, _, _ := pgApp(t)
-	op := a.login("operator")
-	if st, m, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
-		t.Fatalf("리셋 = %d %v", st, m)
-	}
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
-	id := w["id"].(string)
-	st, m, _ := a.do("GET", "/api/v1/events/"+id+"/approval", "", op)
-	apr := mapOf(m["approval"])
-	if st != 200 || apr["source"] != "seed" || apr["maker"] != nil || apr["checker"] != nil || apr["filingVersion"] != nil ||
-		apr["approvedAt"] == nil {
-		t.Errorf("시드 승인 기록 = %d %v", st, m)
-	}
-	if st, m, _ := a.do("GET", "/api/v1/public/events/WAVE-27/filing", "", ""); st != 404 || errorOf(t, m) != "FILING_NOT_FOUND" {
-		t.Errorf("시드 공개 신고서 = %d %v", st, m)
+	op, iss := a.login("operator"), a.login("issuer")
+	for _, preset := range []string{"approved", "subscription"} {
+		if st, m, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"`+preset+`"}`, op); st != 200 {
+			t.Fatalf("리셋 %s = %d %v", preset, st, m)
+		}
+		_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
+		id := w["id"].(string)
+		st, m, _ := a.do("GET", "/api/v1/events/"+id+"/approval", "", op)
+		apr := mapOf(m["approval"])
+		if st != 200 || apr["source"] != "seed" || apr["maker"] != nil || apr["checker"] != nil || apr["filingVersion"] != float64(3) ||
+			apr["approvedAt"] == nil {
+			t.Errorf("%s 시드 승인 기록 = %d %v", preset, st, m)
+		}
+		st, m, _ = a.do("GET", "/api/v1/events/"+id+"/filing", "", iss)
+		f := mapOf(m["filing"])
+		sum := mapOf(f["summary"])
+		if st != 200 || f["version"] != float64(3) || sum["missing"] != float64(0) || sum["failedChecks"] != float64(0) ||
+			mapOf(m["agent"])["fallbackReason"] != "seed" || mapOf(f["annex"])["virtual"] != true {
+			t.Errorf("%s 콘솔 신고서 = %d v%v %v agent %v", preset, st, f["version"], sum, m["agent"])
+		}
+		if st, m, _ := a.do("GET", "/api/v1/events/"+id+"/filing/diff?from=1&to=2", "", iss); st != 200 || len(m["changes"].([]any)) == 0 {
+			t.Errorf("%s 정정 diff v1 → v2 = %d %v", preset, st, m)
+		}
+		st, m, _ = a.do("GET", "/api/v1/public/events/BRF-27/filing", "", "")
+		if pf := mapOf(m["filing"]); st != 200 || pf["version"] != float64(3) {
+			t.Errorf("%s 공개 신고서 = %d %v", preset, st, m)
+		}
+		st, m, _ = a.do("GET", "/api/v1/events/"+id+"/promos", "", op)
+		got := map[string]string{}
+		for _, it := range m["items"].([]any) {
+			p := mapOf(it)
+			got[p["code"].(string)] = fmt.Sprint(mapOf(mapOf(p["review"])["category"])["code"])
+		}
+		if st != 200 || got["PRM-031"] != "event_promo" || got["PRM-032"] != "rejected" || got["PRM-033"] != "investment_ad" {
+			t.Errorf("%s 시드 광고 심사 = %d %v", preset, st, got)
+		}
 	}
 	if st, m, _ := a.do("GET", "/api/v1/public/events/NOPE-99/filing", "", ""); st != 404 || errorOf(t, m) != "EVENT_NOT_FOUND" {
 		t.Errorf("없는 종목 = %d %v", st, m)

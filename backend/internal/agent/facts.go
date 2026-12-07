@@ -51,8 +51,102 @@ var enumLabels = map[string]string{
 	"listed_or_public": "상장사 · 공공기관", "general": "일반 기업",
 }
 
-// InputFacts 는 채점 입력을 사람이 읽는 칸 목록으로 바꾼다(api.md §4.1 순서).
+// festivalFactLabels 는 축제(v7) 종목에서 뜻이 바뀌는 칸 이름이다.
+var festivalFactLabels = map[string]string{
+	"projectCost":        "Upside 사업비(글로벌 스테이지 · 확장 존)",
+	"ticketCapacity":     "업그레이드권 최대 매수",
+	"ticketPrice":        "업그레이드권 가격(부가세 포함)",
+	"baseSellThroughBp":  "업그레이드권 기본 판매율",
+	"subordinatedAmount": "금융사 후순위 출자(손실 먼저 흡수 · 보증 아님)",
+	"units":              "관객 선순위 발행 주수",
+	"conflictDisclosed":  "이해상충 3원칙 · 금융사 후순위 기재",
+	"headlinerConfirmed": "헤드라이너 출연 계약 확정(D-45 수시공시)",
+	"rainInsurance":      "공연 취소보험",
+	// SPC 는 새로 세우는 회사라 실적 · 계약은 위탁 운영사 · 장소 협약 기준이다.
+	"issuerPriorEditions":   "운영사(위탁 기획사) 동급 축제 운영 실적",
+	"artistContractSigned":  "서브헤드라이너 · 무대 제작 계약 체결(헤드라이너는 D-45 수시공시)",
+	"venueContractSigned":   "장소 사용 · 다년 개최 협약(부산시 비금전 보강)",
+	"prevYearSellThroughBp": "전년 유료 관객 실적 기준 판매율(가상)",
+}
+
+// festivalFacts 는 축제(v7) 종목의 입력 칸이다 — 업그레이드권 · 관객 선순위 · 금융사 후순위 · 워터폴 조건.
+func festivalFacts(in score.Input) []Fact {
+	f := in.Festival
+	won := func(v int64) string { return filing.Won(v) }
+	pct := func(bp int64) string { return filing.FmtRate(score.RateFromBp(bp)) }
+	yn := func(b bool) string {
+		if b {
+			return "예"
+		}
+		return "아니오"
+	}
+	prev := "실적 없음"
+	if in.PrevYearSellThroughBp > 0 {
+		prev = pct(in.PrevYearSellThroughBp) + "(전년 유료 관객 실적 근거)"
+	}
+	rows := []struct{ f, v string }{
+		{"festival.headlinerFee", won(f.HeadlinerFee) + " × " + strconv.FormatInt(f.HeadlinerCount, 10) + "팀"},
+		{"festival.subHeadlinerFee", won(f.SubHeadlinerFee) + " × " + strconv.FormatInt(f.SubHeadlinerCount, 10) + "팀"},
+		{"festival.stageCost", won(f.StageCost)},
+		{"festival.zoneOpsCost", won(f.ZoneOpsCost)},
+		{"festival.marketingCost", won(f.MarketingCost)},
+		{"festival.issuanceCost", won(f.IssuanceCost)},
+		{"festival.travelRiderBp", pct(f.TravelRiderBp)},
+		{"festival.insuranceBp", pct(f.InsuranceBp)},
+		{"projectCost", won(in.ProjectCost)},
+		{"festival.upgradePrice", filing.Comma(f.UpgradePrice) + "원"},
+		{"festival.dailyCapacity", filing.Comma(f.DailyCapacity) + "명 × " + strconv.FormatInt(f.Days, 10) + "일"},
+		{"ticketCapacity", filing.Comma(in.TicketCapacity) + "장"},
+		{"baseSellThroughBp", pct(in.BaseSellThroughBp)},
+		{"prevYearSellThroughBp", prev},
+		{"unitPrice", filing.Comma(in.UnitPrice) + "원"},
+		{"units", filing.Comma(in.Units) + "주 (관객 선순위 모집 총액 " + won(in.Offering()) + ")"},
+		{"subordinatedAmount", won(in.SubordinatedAmount)},
+		{"festival.seniorTargetBp", pct(f.SeniorTargetBp)},
+		{"festival.juniorTargetBp", pct(f.JuniorTargetBp)},
+		{"festival.cityFundBp", pct(f.CityFundBp)},
+		{"festival.royaltyBp", pct(f.RoyaltyBp)},
+		{"festival.platformFeeBp", pct(f.PlatformFeeBp)},
+		{"festival.fnbCommissionBp", pct(f.FnbCommissionBp)},
+		{"festival.mdMarginBp", pct(f.MdMarginBp)},
+		{"festival.operatorShareBp", pct(f.OperatorShareBp) + " (상한 " + won(f.OperatorCap) + ")"},
+		{"milestoneDrawdown", yn(in.MilestoneDrawdown)},
+		{"thirdPartyCustody", yn(in.ThirdPartyCustody)},
+		{"principalFirst", yn(in.PrincipalFirst)},
+		{"salesDataLinked", yn(in.SalesDataLinked)},
+		{"termMonths", strconv.FormatInt(in.TermMonths, 10) + "개월"},
+		{"settlementProcedure", yn(in.SettlementProcedure)},
+		{"refundOnUndersubscription", yn(in.RefundOnUndersubscription)},
+		{"venue", enumLabels[string(in.Venue)]},
+		{"headlinerConfirmed", yn(in.HeadlinerConfirmed)},
+		{"issuerPriorEditions", strconv.FormatInt(in.IssuerPriorEditions, 10) + "회"},
+		{"artistContractSigned", yn(in.ArtistContractSigned)},
+		{"venueContractSigned", yn(in.VenueContractSigned)},
+		{"brokerStatus", enumLabels[string(in.BrokerStatus)]},
+		{"trusteeStatus", enumLabels[string(in.TrusteeStatus)]},
+		{"conflictDisclosed", yn(in.ConflictDisclosed)},
+		{"perksSeparated", yn(in.PerksSeparated)},
+		{"referralTicketOnly", yn(in.ReferralTicketOnly)},
+		{"riskDisclosureWritten", yn(in.RiskDisclosureWritten)},
+		{"recurring", yn(in.Recurring)},
+		{"localTourismLinked", yn(in.LocalTourismLinked)},
+	}
+	out := make([]Fact, 0, len(rows))
+	for _, r := range rows {
+		label := score.FieldLabelFor(in, r.f)
+		if l, ok := festivalFactLabels[r.f]; ok {
+			label = l
+		}
+		out = append(out, Fact{Field: r.f, Label: label, Value: r.v})
+	}
+	return out
+}
+
+// InputFacts 는 채점 입력을 사람이 읽는 칸 목록으로 바꾼다(api.md §4.1 순서). 축제(v7) 종목은 festivalFacts.
 func InputFacts(in score.Input) []Fact {
+	if in = in.Normalized(); in.IsFestival() {
+		return festivalFacts(in)
+	}
 	won := func(v int64) string { return filing.Won(v) }
 	pct := func(bp int64) string { return filing.FmtRate(score.RateFromBp(bp)) }
 	yn := func(b bool) string {

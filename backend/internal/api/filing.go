@@ -11,6 +11,7 @@ import (
 
 	"github.com/karriz-dev/bustar/backend/internal/agent"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/filing"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/store"
@@ -31,6 +32,8 @@ type filingDTO struct {
 	Checks     []filing.Check     `json:"checks"`
 	Summary    filing.Summary     `json:"summary"`
 	Statements []filing.Statement `json:"statements"`
+	// Annex 는 가상 발행인 정보 · 재무제표 부록이다(축제 종목, api.md §0.12) — 근거 입력에서 계산(저장 안 함). 예전 종목 null.
+	Annex *festival.Annex `json:"annex"`
 }
 
 const (
@@ -127,7 +130,15 @@ func issuerOriginalRow(ev *store.Event, in score.Input, run *store.ScoreRun, kf 
 var seedIssuer = seed.UserIssuer
 
 func filingInfo(ev *store.Event) filing.EventInfo {
-	return filing.EventInfo{Code: ev.Code, Name: ev.Name, VenueName: ev.VenueName, LiquidationOn: deref(dateStr(ev.LiquidationOn))}
+	info := filing.EventInfo{Code: ev.Code, Name: ev.Name, VenueName: ev.VenueName, LiquidationOn: deref(dateStr(ev.LiquidationOn))}
+	if p := profileOf(ev); p != nil {
+		for _, r := range p.RiskCases {
+			if r.Kind == "fact" { // 실제 있었던 일만(기상 취소는 실제 사례가 없어 일반 위험 — 신고서 본문 문장에 이미 있음)
+				info.RiskNotes = append(info.RiskNotes, r.Text)
+			}
+		}
+	}
+	return info
 }
 
 // composeSections 는 규칙 평가(상태 · 출처)에 문단을 붙인다. 요약정보 첫 문단은 늘 규칙 문장(손실 시작 판매율).
@@ -202,7 +213,7 @@ func (s *server) draftFiling(c fiber.Ctx) error {
 	secs := composeSections(rules, out, filing.KeyRiskLine(in, res.KeyFigures))
 	stmts := filing.Statements(in, res.KeyFigures, facts)
 	dto := filingDTO{Kind: kindDraft, KindLabel: kindLabel(kindDraft), ScoreRunID: run.ID, Facts: facts, Sections: secs,
-		Checks: rules.Checks, Summary: rules.Summary, Statements: stmts}
+		Checks: rules.Checks, Summary: rules.Summary, Statements: stmts, Annex: annexOf(ev, in)}
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	if lim != nil { // 하루 상한(설정했을 때만) — 기록하지 않고 대체 응답을 미리보기로 싣는다
 		return aiLimitError(c, lim, filingResponse{Event: toLabeledEvent(ev), Filing: dto, Agent: meta, Disclosure: disclosure})
@@ -257,7 +268,34 @@ func (s *server) getFiling(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if dto.Annex, err = s.filingAnnex(c, ev, f.ScoreRunID); err != nil {
+		return err
+	}
 	return c.JSON(filingResponse{Event: toLabeledEvent(ev), Filing: dto, Agent: meta, Disclosure: disclosure})
+}
+
+// annexOf 는 입력(구조 설계 확정 판)으로 신고서 부록을 만든다(축제 종목이 아니면 nil).
+func annexOf(ev *store.Event, in score.Input) *festival.Annex {
+	return festival.BuildAnnex(profileOf(ev), in, festival.Dates{StartsOn: ev.StartsOn, EndsOn: ev.EndsOn})
+}
+
+// filingAnnex 는 신고서 판의 부록이다 — 그 판의 근거 채점 기록이 지금 입력 판의 것일 때만(입력이 바뀐 옛 판은 nil).
+func (s *server) filingAnnex(c fiber.Ctx, ev *store.Event, runID string) (*festival.Annex, error) {
+	if len(ev.Profile) == 0 {
+		return nil, nil
+	}
+	run, err := s.Store.GetScoreRun(c.Context(), ev.ID, runID)
+	if errors.Is(err, store.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil || run.InputVersion != ev.InputVersion {
+		return nil, err
+	}
+	in, err := decodeInput(ev)
+	if err != nil {
+		return nil, err
+	}
+	return annexOf(ev, in), nil
 }
 
 func toFilingDTO(f *store.Filing) (filingDTO, agent.Meta, error) {

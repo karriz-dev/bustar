@@ -5,6 +5,8 @@
 // NewRate 한 곳에서만 한다.
 package score
 
+import "strconv"
+
 // BpOne 은 100% 를 bp 로 나타낸 값이다.
 const BpOne int64 = 10000
 
@@ -73,4 +75,17 @@ func (r ratio) clamp() ratio {
 		return ratio{BpOne, 1}
 	}
 	return r
+}
+
+// String 은 "25%" · "18.5%" 꼴(끝의 .0 은 뺀다, 음수는 −)이다 — 규칙 문장용.
+func (r Rate) String() string {
+	p := r.Pct
+	sign := ""
+	if p < 0 {
+		sign, p = "−", -p
+	}
+	if p == float64(int64(p)) {
+		return sign + strconv.FormatInt(int64(p), 10) + "%"
+	}
+	return sign + strconv.FormatFloat(p, 'f', 1, 64) + "%"
 }

@@ -27,18 +27,26 @@ const (
 )
 
 type bookingDTO struct {
-	Mock        bool   `json:"mock"`
-	Provider    string `json:"provider"`
-	Label       string `json:"label"`
-	TicketPrice int64  `json:"ticketPrice"`
-	MaxQuantity int    `json:"maxQuantity"`
-	Open        bool   `json:"open"`
-	Notice      string `json:"notice"`
+	Mock        bool    `json:"mock"`
+	Provider    string  `json:"provider"`
+	Label       string  `json:"label"`
+	Product     labeled `json:"product"` // 파는 것 — 축제(v7) 종목은 업그레이드권(D-40), 예전 종목 티켓
+	TicketPrice int64   `json:"ticketPrice"`
+	MaxQuantity int     `json:"maxQuantity"`
+	Open        bool    `json:"open"`
+	Notice      string  `json:"notice"`
 }
 
 func bookingOf(ev *store.Event, in score.Input) bookingDTO {
-	return bookingDTO{Mock: true, Provider: "BUSTAR 가상 예매처(모의)", Label: "예매하기", TicketPrice: in.TicketPrice,
+	b := bookingDTO{Mock: true, Provider: "BUSTAR 가상 예매처(모의)", Label: "예매하기", Product: productOf(in), TicketPrice: in.TicketPrice,
 		MaxQuantity: maxBookingQty, Open: domain.BookingOpen(domain.Status(ev.Status)), Notice: bookingNotice}
+	if in.IsFestival() {
+		b.Provider = "예매처 A (모의 연동)"
+		if p := profileOf(ev); p != nil && p.PassName != "" {
+			b.Product.Label = p.PassName
+		}
+	}
+	return b
 }
 
 type rewardDTO struct {

@@ -78,3 +78,57 @@ func TestSettleLoss(t *testing.T) {
 		t.Error("시뮬 30% 행과 같아야 한다")
 	}
 }
+
+// BRF-27(덱 v7): 업그레이드권 배치 4회 → 85%(42,500장) → 워터폴 정산 = 시뮬 85% 행. 관객 1주 11,848원 · 50주 592,400원.
+func TestBRF27SalesAndSettlement(t *testing.T) {
+	in := seed.BRF27Input()
+	p := Plan(in)
+	wantCum := []int64{14_875, 27_625, 36_125, 42_500}
+	wantLabel := []string{"1차 판매(D-30)", "2차 판매(D-14)", "3차 판매(D-7)", "현장 판매 · 확장 존 F&B · MD(D-DAY)"}
+	var entries []Entry
+	var sold int64
+	for i, b := range p {
+		if b.CumTickets != wantCum[i] || b.Label != wantLabel[i] {
+			t.Errorf("배치 %d: %d장 %q", b.No, b.CumTickets, b.Label)
+		}
+		entries = append(entries, BatchEntries(in, b, sold)...)
+		sold = b.CumTickets
+	}
+	tot := Sum(in, entries)
+	if tot.TicketsSold != 42_500 || tot.Ticket != 3_400_000_000 || tot.ZoneFnb != 159_375_000 || tot.ZoneMd != 153_000_000 || tot.Sponsor != 0 {
+		t.Fatalf("원장 합계 %+v", tot)
+	}
+	for _, e := range entries {
+		if e.Channel == ChannelFnbMd || e.Channel == ChannelSponsor {
+			t.Errorf("축제 종목에 예전 갈래 %s", e.Channel)
+		}
+	}
+	r := Settle(in, tot)
+	f := r.Festival
+	if f == nil || !r.MatchesSimulation {
+		t.Fatalf("워터폴 정산이 시뮬과 다르다: %+v", r)
+	}
+	if f.RecoveryPool != 3_177_647_727 || f.BusinessProfit != 745_647_727 || f.Senior.Payout != 1_895_770_739 ||
+		f.Junior.Payout != 1_095_770_739 || f.City.Total != 213_541_477 || f.Operator.Bonus != 74_564_772 {
+		t.Errorf("85%% 정산 = %+v", f)
+	}
+	if f.Senior.Return.Pct != 18.5 || f.Junior.Return.Pct != 31.7 {
+		t.Errorf("수익률 관객 %v · 금융사 %v, want 18.5 · 31.7", f.Senior.Return.Pct, f.Junior.Return.Pct)
+	}
+	if r.PerUnitPayout != 11_848 || r.Dust != 90_739 || r.Units != 160_000 || r.SubordinatedAbsorbed != 0 {
+		t.Errorf("1주당 %d · 나머지 %d · 주수 %d", r.PerUnitPayout, r.Dust, r.Units)
+	}
+	if got := OnChainAmount(r.PerUnitPayout, 50); got != 592_400 {
+		t.Errorf("투자자 A 50주 = %d, want 592,400(덱 592,500 은 반올림 표시)", got)
+	}
+	// 첫 배치(29.75%)의 예상(시뮬 행 — 확장 존도 그 판매율로)은 관객 원금 손실 구간 1주 6,951원(−30.5%).
+	first := Sum(in, BatchEntries(in, p[0], 0))
+	row := score.RowAt(in, first.SellThrough.Bp)
+	if row.Zone != score.ZoneLoss || row.InvestorPayout/in.Units != 6_951 || row.InvestorReturn.Pct != -30.5 {
+		t.Errorf("29.75%% = %s · 1주 %d · %v", row.Zone, row.InvestorPayout/in.Units, row.InvestorReturn.Pct)
+	}
+	// 원장 기준(확장 존 수익은 아직 없음)은 더 낮다 — 정산은 모든 배치 뒤에만 한다.
+	if fr := in.Festival.FromSales(first.TicketsSold, first.Ticket, first.ZoneFnb, first.ZoneMd, in.UnitPrice); fr.Senior.Payout/in.Units != 6_267 {
+		t.Errorf("29.75%% 원장 기준 1주 %d", fr.Senior.Payout/in.Units)
+	}
+}

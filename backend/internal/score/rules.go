@@ -55,10 +55,11 @@ var indicatorDefs = []indicatorDef{
 type calc struct {
 	in        Input
 	offering  int64
-	be        ratio // 손익분기(bp 분수, [0,100%] 로 자름)
-	ls        ratio // 원금 손실 시작(bp 분수, [0,100%])
-	refBp     int64 // 보수적 기준 판매율 = min(기본 가정, 전년 실적)
-	baseTotal int64 // 기본 판매율의 총매출(원)
+	be        ratio    // 손익분기(bp 분수, [0,100%] 로 자름)
+	ls        ratio    // 원금 손실 시작(bp 분수, [0,100%])
+	refBp     int64    // 보수적 기준 판매율 = min(기본 가정, 전년 실적)
+	baseTotal int64    // 기본 판매율의 총매출(원) — 축제 종목은 회수재원
+	fest      *FestRow // 축제 종목의 기본 판매율 워터폴(예전 종목은 nil)
 }
 
 func newCalc(in Input) *calc {
@@ -70,7 +71,9 @@ func newCalc(in Input) *calc {
 	if in.PrevYearSellThroughBp > 0 && in.PrevYearSellThroughBp < c.refBp {
 		c.refBp = in.PrevYearSellThroughBp
 	}
-	c.baseTotal = RowAt(in, in.BaseSellThroughBp).TotalRevenue
+	base := RowAt(in, in.BaseSellThroughBp)
+	c.baseTotal = base.TotalRevenue
+	c.fest = base.Festival
 	return c
 }
 

@@ -16,6 +16,7 @@ import (
 
 	"github.com/karriz-dev/bustar/backend/internal/chain"
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/notify"
 	"github.com/karriz-dev/bustar/backend/internal/score"
 	"github.com/karriz-dev/bustar/backend/internal/settle"
@@ -79,6 +80,8 @@ type settlementDTO struct {
 	Investor        investorDTO     `json:"investor"`
 	Zone            score.Zone      `json:"zone"`
 	Check           settleCheckDTO  `json:"check"`
+	// Waterfall 은 축제(v7) 종목의 워터폴 정산이다(api.md §0.9). 예전 종목 null.
+	Waterfall *festival.SettlementWaterfall `json:"waterfall"`
 }
 
 func toSettlementDTO(in score.Input, r settle.Settlement) settlementDTO {
@@ -130,6 +133,9 @@ func (s *server) settleEvent(c fiber.Ctx) error {
 		}
 		r := settle.Settle(in, t)
 		dto = toSettlementDTO(in, r)
+		if r.Festival != nil {
+			dto.Waterfall = festival.BuildWaterfall(profileOf(e), in, *r.Festival, festival.Dates{StartsOn: e.StartsOn, EndsOn: e.EndsOn})
+		}
 		row := &store.Settlement{ID: store.NewID(), EventID: e.ID, TotalRevenue: t.Total, ProjectCost: r.ProjectCost,
 			OperatingProfit: r.OperatingProfit, InvestorPayout: r.InvestorPayout, Units: r.Units, PerUnitPayout: r.PerUnitPayout,
 			CreatedBy: &actor, CreatedAt: time.Now().UTC()}
@@ -182,6 +188,8 @@ type distributionDTO struct {
 	OffChain      offChainDTO     `json:"offChain"`
 	Dust          int64           `json:"dust"`
 	Source        string          `json:"source"`
+	// LedgerPayments 는 체인 밖 지급 기록(금융사 · 운영사 · 부산시, 모의)이다 — 정산 워터폴에서 읽는다(api.md §0.9).
+	LedgerPayments []festival.LedgerPayment `json:"ledgerPayments"`
 }
 
 // gwDistribution 은 게이트웨이 응답의 distribution 칸(필요한 것만, chain-api.md §3.5).
@@ -226,6 +234,7 @@ func buildDistribution(raw json.RawMessage, source string, sd settlementDTO) (*d
 	}
 	off := max(sd.Investor.Units-d.OnChainUnits, 0)
 	d.OffChain = offChainDTO{Units: off, Amount: off * sd.Investor.PerUnitPayout, Note: "devnet 데모 지갑 밖 배정분 — 계좌부 · 신탁 지급(모의)"}
+	d.LedgerPayments = festival.LedgerPayments(sd.Waterfall)
 	return d, nil
 }
 
@@ -539,13 +548,26 @@ type publicInvestorDTO struct {
 }
 
 type publicSettlementDTO struct {
-	CreatedAt       time.Time         `json:"createdAt"`
-	Notice          string            `json:"notice"`
-	Revenue         revenueDTO        `json:"revenue"`
-	ProjectCost     int64             `json:"projectCost"`
-	OperatingProfit int64             `json:"operatingProfit"`
-	Investor        publicInvestorDTO `json:"investor"`
-	Zone            score.Zone        `json:"zone"`
+	CreatedAt       time.Time           `json:"createdAt"`
+	Notice          string              `json:"notice"`
+	Revenue         revenueDTO          `json:"revenue"`
+	ProjectCost     int64               `json:"projectCost"`
+	OperatingProfit int64               `json:"operatingProfit"`
+	Investor        publicInvestorDTO   `json:"investor"`
+	Zone            score.Zone          `json:"zone"`
+	Waterfall       *publicWaterfallDTO `json:"waterfall"` // 축제(v7) 종목만 — 예전 종목 null
+}
+
+// publicWaterfallDTO 는 공개 정산의 워터폴 요약이다(api.md §0.9 — 운영 세부 · 단계 금액은 콘솔만).
+type publicWaterfallDTO struct {
+	Model          string                  `json:"model"`
+	RecoveryPool   int64                   `json:"recoveryPool"`
+	BusinessProfit int64                   `json:"businessProfit"`
+	Senior         festival.SeniorPayout   `json:"senior"`
+	Junior         festival.JuniorPayout   `json:"junior"`
+	Operator       festival.OperatorPayout `json:"operator"`
+	City           festival.CityReturn     `json:"city"`
+	NextRound      *festival.NextRound     `json:"nextRound"`
 }
 
 func toPublicSettlement(st *store.Settlement) *publicSettlementDTO {
@@ -553,10 +575,15 @@ func toPublicSettlement(st *store.Settlement) *publicSettlementDTO {
 	if err != nil {
 		return nil
 	}
-	return &publicSettlementDTO{CreatedAt: d.CreatedAt, Notice: d.Notice, Revenue: d.Revenue, ProjectCost: d.ProjectCost,
+	out := &publicSettlementDTO{CreatedAt: d.CreatedAt, Notice: d.Notice, Revenue: d.Revenue, ProjectCost: d.ProjectCost,
 		OperatingProfit: d.OperatingProfit, Zone: d.Zone,
 		Investor: publicInvestorDTO{Principal: d.Investor.Principal, Profit: d.Investor.Profit, Payout: d.Investor.Payout,
 			Return: d.Investor.Return, PerUnitPayout: d.Investor.PerUnitPayout}}
+	if w := d.Waterfall; w != nil {
+		out.Waterfall = &publicWaterfallDTO{Model: w.Model, RecoveryPool: w.RecoveryPool, BusinessProfit: w.BusinessProfit,
+			Senior: w.Senior, Junior: w.Junior, Operator: w.Operator, City: w.City, NextRound: w.NextRound}
+	}
+	return out
 }
 
 // replayIf 는 cond 일 때만 장면 이름을 준다.

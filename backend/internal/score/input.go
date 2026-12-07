@@ -79,6 +79,10 @@ type Input struct {
 	// 시장 · 확장
 	Recurring          bool `json:"recurring"`          // 정례 개최(매년 반복)
 	LocalTourismLinked bool `json:"localTourismLinked"` // 부산 관광 · 지역 연계
+
+	// Festival 은 덱 v7(D-36) 의 Baseline / Upside 워터폴 가정값이다(축제 종목만, 예전 종목은 nil).
+	// 있으면 사업비 · 티켓 · 주수 · 후순위 같은 예전 칸은 Normalized 가 이 값에서 다시 채운다.
+	Festival *Festival `json:"festival,omitempty"`
 }
 
 // Offering 은 투자자 모집액(1주 가격 × 주수)이다.
@@ -109,6 +113,12 @@ const (
 // Validate 는 입력을 검사해 잘못된 칸 목록을 돌려준다(없으면 nil).
 func (in Input) Validate() []FieldError {
 	var errs []FieldError
+	if in.Festival != nil {
+		if fe := in.validateFestival(); len(fe) > 0 {
+			return fe
+		}
+		in = in.Normalized()
+	}
 	add := func(field, msg string) { errs = append(errs, FieldError{Field: field, Message: msg}) }
 	money := func(field, name string, v int64, positive bool) {
 		switch {

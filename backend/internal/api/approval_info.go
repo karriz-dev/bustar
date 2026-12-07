@@ -9,6 +9,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"github.com/karriz-dev/bustar/backend/internal/domain"
+	"github.com/karriz-dev/bustar/backend/internal/festival"
 	"github.com/karriz-dev/bustar/backend/internal/filing"
 	"github.com/karriz-dev/bustar/backend/internal/store"
 )
@@ -132,6 +133,7 @@ type publicFilingDTO struct {
 	Sections   []publicSectionDTO   `json:"sections"`
 	Checks     []publicCheckDTO     `json:"checks"`
 	Statements []publicStatementDTO `json:"statements"`
+	Annex      *festival.Annex      `json:"annex"` // 가상 발행인 정보 · 재무제표(축제 종목, api.md §0.12)
 }
 
 func toPublicFiling(f *store.Filing, approvedAt time.Time) (publicFilingDTO, error) {
@@ -184,6 +186,9 @@ func (s *server) publicGetFiling(c fiber.Ctx) error {
 	}
 	dto, err := toPublicFiling(f, info.ApprovedAt)
 	if err != nil {
+		return err
+	}
+	if dto.Annex, err = s.filingAnnex(c, ev, f.ScoreRunID); err != nil {
 		return err
 	}
 	c.Set(fiber.HeaderCacheControl, publicCache)

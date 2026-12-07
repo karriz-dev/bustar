@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/url"
 	"os"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -103,7 +104,7 @@ func TestPGSeedResetAndTransitions(t *testing.T) {
 	st, db := pgStore(t)
 	ctx := context.Background()
 
-	ev, err := st.GetEvent(ctx, seed.EventWave27)
+	ev, err := st.GetEvent(ctx, seed.EventBRF27)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,22 +112,25 @@ func TestPGSeedResetAndTransitions(t *testing.T) {
 	if err := json.Unmarshal(ev.Input, &in); err != nil {
 		t.Fatal(err)
 	}
-	if in != seed.Wave27Input() || ev.Status != string(domain.StatusRegistered) {
-		t.Fatalf("시드 WAVE-27 이 다르다: %s", ev.Status)
+	if !reflect.DeepEqual(in, seed.BRF27Input()) || ev.Status != string(domain.StatusRegistered) || ev.Code != "BRF-27" || len(ev.Profile) == 0 {
+		t.Fatalf("시드 BRF-27 이 다르다: %s %s", ev.Code, ev.Status)
 	}
-	if run, err := st.LatestScoreRun(ctx, seed.EventYeongdo, "base"); err != nil || run.Total != 70 {
-		t.Fatalf("영도 시드 채점 = %+v, %v", run, err)
+	if b, err := st.GetEvent(ctx, seed.EventBIFF27); err != nil || b.Code != "BIFF-27" || b.Status != string(domain.StatusRegistered) {
+		t.Fatalf("시드 BIFF-27 = %+v, %v", b, err)
+	}
+	if _, err := st.LatestScoreRun(ctx, seed.EventBRF27, ""); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("기본 시드(D-41 등록부터)에는 채점 기록이 없어야 한다: %v", err)
 	}
 
 	// 승인 전 발행은 거부(409 가 될 오류).
-	_, err = st.Transition(ctx, seed.EventWave27, domain.ActionIssue, seed.UserOperator, nil)
+	_, err = st.Transition(ctx, seed.EventBRF27, domain.ActionIssue, seed.UserOperator, nil)
 	var te *domain.TransitionError
 	if !errors.As(err, &te) {
 		t.Fatalf("등록 상태에서 발행이 거부되어야 한다: %v", err)
 	}
 
 	// 채점 → scored + 기록.
-	out, err := st.Transition(ctx, seed.EventWave27, domain.ActionScore, seed.UserIssuer, func(tx *gorm.DB, e *Event) error {
+	out, err := st.Transition(ctx, seed.EventBRF27, domain.ActionScore, seed.UserIssuer, func(tx *gorm.DB, e *Event) error {
 		run, err := NewScoreRun(e.ID, "base", e.InputVersion, in, nil, score.Score(in), &[]string{seed.UserIssuer}[0])
 		if err != nil {
 			return err
@@ -136,16 +140,16 @@ func TestPGSeedResetAndTransitions(t *testing.T) {
 	if err != nil || out.Status != string(domain.StatusScored) {
 		t.Fatalf("채점 전이 = %+v, %v", out, err)
 	}
-	run, err := st.LatestScoreRun(ctx, seed.EventWave27, "")
-	if err != nil || run.Total != 72 || run.Verdict != "conditional" {
+	run, err := st.LatestScoreRun(ctx, seed.EventBRF27, "")
+	if err != nil || run.Total != 83 || run.Verdict != "conditional" || run.RulesVersion != score.FestivalRulesVersion {
 		t.Fatalf("채점 기록 = %+v, %v", run, err)
 	}
 	// 덧붙이는 기록은 고칠 수 없다.
 	if err := db.Exec(`UPDATE score_runs SET total = 99 WHERE id = ?`, run.ID).Error; err == nil {
 		t.Fatal("score_runs UPDATE 가 막혀야 한다")
 	}
-	sums, err := st.LatestScoreSummaries(ctx, []string{seed.EventWave27, seed.EventYeongdo})
-	if err != nil || sums[seed.EventWave27].Total != 72 || sums[seed.EventYeongdo].Total != 70 {
+	sums, err := st.LatestScoreSummaries(ctx, []string{seed.EventBRF27, seed.EventBIFF27})
+	if _, has := sums[seed.EventBIFF27]; err != nil || sums[seed.EventBRF27].Total != 83 || has {
 		t.Fatalf("요약 = %+v, %v", sums, err)
 	}
 
@@ -154,12 +158,12 @@ func TestPGSeedResetAndTransitions(t *testing.T) {
 	if err != nil || n != len(seed.Events()) {
 		t.Fatalf("리셋 %d, %v", n, err)
 	}
-	ev, _ = st.GetEvent(ctx, seed.EventWave27)
+	ev, _ = st.GetEvent(ctx, seed.EventBRF27)
 	if ev.Status != string(domain.StatusRegistered) {
-		t.Errorf("리셋 뒤 WAVE-27 상태 = %s", ev.Status)
+		t.Errorf("리셋 뒤 BRF-27 상태 = %s", ev.Status)
 	}
-	if _, err := st.LatestScoreRun(ctx, seed.EventWave27, ""); !errors.Is(err, ErrNotFound) {
-		t.Errorf("리셋 뒤 WAVE-27 채점 기록이 남았다: %v", err)
+	if _, err := st.LatestScoreRun(ctx, seed.EventBRF27, ""); !errors.Is(err, ErrNotFound) {
+		t.Errorf("리셋 뒤 BRF-27 채점 기록이 남았다: %v", err)
 	}
 
 	// 세션.
@@ -242,7 +246,7 @@ func TestPGAgentStore(t *testing.T) {
 	if e, _ := as.CacheGet(ctx, "k1"); e == nil {
 		t.Error("리셋 뒤 캐시가 사라졌다")
 	}
-	if ev, err := st.GetEventByCode(ctx, "WAVE-27"); err != nil || ev.ID != seed.EventWave27 {
+	if ev, err := st.GetEventByCode(ctx, "BRF-27"); err != nil || ev.ID != seed.EventBRF27 {
 		t.Errorf("코드로 찾기 = %+v %v", ev, err)
 	}
 	if _, err := st.GetEventByCode(ctx, "NOPE-1"); !errors.Is(err, ErrNotFound) {

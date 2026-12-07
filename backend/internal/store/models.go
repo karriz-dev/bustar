@@ -83,6 +83,7 @@ type Event struct {
 	CreatedBy     *string    `gorm:"column:created_by;type:uuid"`
 	CreatedAt     time.Time  `gorm:"column:created_at"`
 	UpdatedAt     time.Time  `gorm:"column:updated_at"`
+	Profile       JSONB      `gorm:"column:profile"` // 0008 — 축제 종목 설명(internal/festival.Profile), 예전 종목 NULL
 }
 
 // TableName 은 표 이름이다.

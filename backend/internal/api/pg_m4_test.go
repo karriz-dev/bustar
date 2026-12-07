@@ -122,7 +122,7 @@ func TestPGInvestorM4(t *testing.T) {
 	if st, m, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"subscription"}`, op); st != 200 {
 		t.Fatalf("리셋 subscription = %d %v", st, m)
 	}
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 	if mapOf(w["status"])["code"] != "subscription" || mapOf(w["booking"])["open"] != true {
 		t.Fatalf("청약 프리셋 = %v", w["status"])
@@ -133,7 +133,7 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 
 	// KYC 전 청약 → 403. 신청 → 콘솔 목록(이름 · 이메일 가림) → 승인.
-	if st, m, _ := a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"WAVE-27","units":26}`, gt); st != 403 || errorOf(t, m) != "KYC_REQUIRED" {
+	if st, m, _ := a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"BRF-27","units":26}`, gt); st != 403 || errorOf(t, m) != "KYC_REQUIRED" {
 		t.Errorf("KYC 전 청약 = %d %v", st, m)
 	}
 	if st, m, _ := a.do("POST", "/api/v1/me/kyc", "", gt); st != 200 || mapOf(mapOf(m["kyc"])["status"])["code"] != "pending" {
@@ -172,12 +172,12 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 	gt = a.login2google(fg, "google-sub-1") // 세션의 KYC 를 새로 읽는다(Principal 은 요청마다 DB 에서)
 
-	// 청약: Google 투자자 26주(+ 시드 A 52주). 중복 · 범위.
-	st, m, _ = a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"wave-27","units":26}`, gt)
+	// 청약: Google 투자자 26주(+ 시드 A 65주). 중복 · 범위.
+	st, m, _ = a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"brf-27","units":26}`, gt)
 	if st != 201 || mapOf(m["subscription"])["amount"] != float64(260_000) || mapOf(mapOf(m["subscription"])["status"])["code"] != "applied" {
 		t.Fatalf("청약 = %d %v", st, m)
 	}
-	if st, m, _ := a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"WAVE-27","units":1}`, gt); st != 409 || errorOf(t, m) != "DUPLICATE" {
+	if st, m, _ := a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"BRF-27","units":1}`, gt); st != 409 || errorOf(t, m) != "DUPLICATE" {
 		t.Errorf("중복 청약 = %d %v", st, m)
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 409 || errorOf(t, m) != "ALLOCATION_NOT_CONFIRMED" {
@@ -185,8 +185,8 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/subscriptions", "", br)
 	bk := mapOf(m["book"])
-	if st != 200 || mapOf(bk["status"])["code"] != "open" || mapOf(bk["applied"])["units"] != float64(78) ||
-		mapOf(bk["virtual"])["units"] != float64(51_922) || mapOf(bk["total"])["units"] != float64(52_000) ||
+	if st != 200 || mapOf(bk["status"])["code"] != "open" || mapOf(bk["applied"])["units"] != float64(91) ||
+		mapOf(bk["virtual"])["units"] != float64(207_909) || mapOf(bk["total"])["units"] != float64(208_000) ||
 		mapOf(bk["demand"])["pct"] != float64(130) {
 		t.Errorf("청약 장부 = %d %v", st, bk)
 	}
@@ -195,7 +195,7 @@ func TestPGInvestorM4(t *testing.T) {
 	if st, _, _ := a.do("POST", "/api/v1/events/"+id+"/allocation/request", "", op); st != 200 {
 		t.Fatal("배정 요청(운영자)")
 	}
-	if st, m, _ := a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"WAVE-27","units":10}`, a.login("investor-b")); st != 409 || errorOf(t, m) != "SUBSCRIPTION_CLOSED" {
+	if st, m, _ := a.do("POST", "/api/v1/me/subscriptions", `{"eventCode":"BRF-27","units":10}`, a.login("investor-b")); st != 409 || errorOf(t, m) != "SUBSCRIPTION_CLOSED" {
 		t.Errorf("요청 뒤 청약 = %d %v", st, m)
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/allocation/approve", "", op); st != 409 || errorOf(t, m) != "MAKER_CHECKER" {
@@ -218,7 +218,7 @@ func TestPGInvestorM4(t *testing.T) {
 		t.Errorf("내 배정 = %d %v", st, sub)
 	}
 	_, m, _ = a.do("GET", "/api/v1/me/subscriptions", "", a.login("investor-a"))
-	if sa := mapOf(m["items"].([]any)[0]); mapOf(sa["allocation"])["units"] != float64(40) || mapOf(sa["allocation"])["refund"] != float64(120_000) || sa["isSeed"] != true {
+	if sa := mapOf(m["items"].([]any)[0]); mapOf(sa["allocation"])["units"] != float64(50) || mapOf(sa["allocation"])["refund"] != float64(150_000) || sa["isSeed"] != true {
 		t.Errorf("A 배정 = %v", sa)
 	}
 
@@ -238,7 +238,7 @@ func TestPGInvestorM4(t *testing.T) {
 	if sm := mapOf(m["summary"]); st != 200 || sm["delivered"] != float64(2) || sm["lines"] != float64(2) || sm["pending"] != float64(0) {
 		t.Fatalf("배정분 전송 = %d %v", st, m)
 	}
-	if g.balances[pub] != 20 || g.balances["investor-a"] != 40 || !g.whitelist[pub] {
+	if g.balances[pub] != 20 || g.balances["investor-a"] != 50 || !g.whitelist[pub] {
 		t.Errorf("가짜 체인 잔고 = %v", g.balances)
 	}
 	st, m, _ = a.do("POST", "/api/v1/events/"+id+"/allocation/deliver", "", op)
@@ -257,15 +257,15 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 
 	// 내 지갑 보내기: X(화이트리스트 밖) → Hook 거부, A → 성공, 하루 상한 3.
-	st, m, _ = a.do("POST", "/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"investor-x","units":5}`, gt)
+	st, m, _ = a.do("POST", "/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-x","units":5}`, gt)
 	if st != 200 || mapOf(m["chain"])["ok"] != false || mapOf(mapOf(m["chain"])["error"])["layer"] != "hook" {
 		t.Errorf("X 로 보내기 = %d %v", st, m)
 	}
-	st, m, _ = a.do("POST", "/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"investor-a","units":5}`, gt)
+	st, m, _ = a.do("POST", "/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-a","units":5}`, gt)
 	if st != 200 || mapOf(m["chain"])["ok"] != true || g.balances[pub] != 15 {
 		t.Errorf("A 로 보내기 = %d %v", st, m)
 	}
-	if st, m, _ := a.do("POST", "/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"`+pub+`","units":1}`, gt); st != 422 {
+	if st, m, _ := a.do("POST", "/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"`+pub+`","units":1}`, gt); st != 422 {
 		t.Errorf("자기에게 = %d %v", st, m)
 	}
 	var leaked int64
@@ -273,28 +273,28 @@ func TestPGInvestorM4(t *testing.T) {
 	if leaked != 0 {
 		t.Errorf("chain_ops 에 암호문 %d", leaked)
 	}
-	a.do("POST", "/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"investor-b","units":1}`, gt)
-	if st, m, _ := a.do("POST", "/api/v1/me/transfers", `{"eventCode":"WAVE-27","to":"investor-b","units":1}`, gt); st != 429 ||
+	a.do("POST", "/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-b","units":1}`, gt)
+	if st, m, _ := a.do("POST", "/api/v1/me/transfers", `{"eventCode":"BRF-27","to":"investor-b","units":1}`, gt); st != 429 ||
 		errorOf(t, m) != "TRANSFER_LIMIT_REACHED" || mapOf(m["error"])["details"].(map[string]any)["scope"] != "user" {
 		t.Errorf("보내기 상한 = %d %v", st, m)
 	}
 
 	// 공유 링크 · 가상 예매(공유 경유는 홍보 지표로만).
-	st, m, _ = a.do("POST", "/api/v1/me/share-links", `{"eventCode":"WAVE-27"}`, gt)
+	st, m, _ = a.do("POST", "/api/v1/me/share-links", `{"eventCode":"BRF-27"}`, gt)
 	code := mapOf(m["shareLink"])["code"].(string)
-	if st != 201 || !strings.HasPrefix(mapOf(m["shareLink"])["url"].(string), "https://bustar.example/events/WAVE-27?s=s_") ||
+	if st != 201 || !strings.HasPrefix(mapOf(m["shareLink"])["url"].(string), "https://bustar.example/events/BRF-27?s=s_") ||
 		mapOf(m["reward"])["scope"] != "ticket_or_visit_only" {
 		t.Errorf("공유 링크 = %d %v", st, m)
 	}
-	if st, m, _ := a.do("POST", "/api/v1/me/share-links", `{"eventCode":"WAVE-27"}`, gt); st != 200 || mapOf(m["shareLink"])["code"] != code {
+	if st, m, _ := a.do("POST", "/api/v1/me/share-links", `{"eventCode":"BRF-27"}`, gt); st != 200 || mapOf(m["shareLink"])["code"] != code {
 		t.Errorf("공유 링크 다시 = %d %v", st, m)
 	}
-	if st, m, _ := a.do("POST", "/api/v1/public/bookings", fmt.Sprintf(`{"eventCode":"WAVE-27","quantity":2,"shareCode":%q}`, code), ""); st != 201 ||
-		mapOf(m["booking"])["viaShare"] != true || mapOf(m["booking"])["amount"] != float64(90_000) {
+	if st, m, _ := a.do("POST", "/api/v1/public/bookings", fmt.Sprintf(`{"eventCode":"BRF-27","quantity":2,"shareCode":%q}`, code), ""); st != 201 ||
+		mapOf(m["booking"])["viaShare"] != true || mapOf(m["booking"])["amount"] != float64(160_000) {
 		t.Errorf("공유 경유 예매 = %d %v", st, m)
 	}
-	a.do("POST", "/api/v1/public/bookings", `{"eventCode":"WAVE-27","quantity":1}`, "")
-	if st, _, _ := a.do("POST", "/api/v1/public/bookings", `{"eventCode":"WAVE-27","quantity":5}`, ""); st != 422 {
+	a.do("POST", "/api/v1/public/bookings", `{"eventCode":"BRF-27","quantity":1}`, "")
+	if st, _, _ := a.do("POST", "/api/v1/public/bookings", `{"eventCode":"BRF-27","quantity":5}`, ""); st != 422 {
 		t.Errorf("예매 5장 = %d", st)
 	}
 	st, m, _ = a.do("GET", "/api/v1/events/"+id+"/promotion", "", br)
@@ -319,8 +319,8 @@ func TestPGInvestorM4(t *testing.T) {
 	}
 	_, m, _ = a.do("GET", "/api/v1/me/wallet", "", gt)
 	ds := m["distributions"].([]any)
-	if len(ds) != 1 || mapOf(ds[0])["units"] != float64(14) || mapOf(ds[0])["amount"] != float64(14*11_420) ||
-		mapOf(ds[0])["perUnitPayout"] != float64(11_420) || mapOf(mapOf(m["balances"])["vkrw"])["amount"] != float64(14*11_420) {
+	if len(ds) != 1 || mapOf(ds[0])["units"] != float64(14) || mapOf(ds[0])["amount"] != float64(14*11_848) ||
+		mapOf(ds[0])["perUnitPayout"] != float64(11_848) || mapOf(mapOf(m["balances"])["vkrw"])["amount"] != float64(14*11_848) {
 		t.Errorf("내 분배 = %v / %v", ds, m["balances"])
 	}
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/close", "", op); st != 200 || statusOf(m) != "closed" {
@@ -413,7 +413,7 @@ func TestPGChainBudget(t *testing.T) {
 	if st, _, _ := a.do("POST", "/api/v1/admin/demo/reset", `{"preset":"approved"}`, op); st != 200 {
 		t.Fatal("리셋")
 	}
-	_, w, _ := a.do("GET", "/api/v1/public/events/WAVE-27", "", "")
+	_, w, _ := a.do("GET", "/api/v1/public/events/BRF-27", "", "")
 	id := w["id"].(string)
 	if st, m, _ := a.do("POST", "/api/v1/events/"+id+"/issue", "", op); st != 200 {
 		t.Fatalf("발행 = %d %v", st, m)
