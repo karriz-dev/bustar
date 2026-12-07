@@ -1,6 +1,6 @@
 # BUSTAR 시연 영상 v7 녹화 목록 (실제 흐름 시연, BRF-27)
 
-작성: bustar-marketer, 2026-12-07 오후. 상태: **글만**. 12-08 00:30 전환 · 동결 뒤 **운영(live) 주소**에서 이 목록대로 찍는다. 대본은 `SCRIPT-v7.md`(장면 #0~#16). 지난 판은 `SHOTLIST-v7-prev.md`.
+작성: bustar-marketer, 2026-12-07 오후. 상태: **글만**. v7 전환은 끝났고(운영은 v7 · `default`), 로고가 들어간 정적 재배포 뒤 메인 세션의 신호로 **운영(live) 주소**에서 이 목록대로 찍는다. 대본은 `SCRIPT-v7.md`(장면 #0~#16). 지난 판은 `SHOTLIST-v7-prev.md`.
 
 - 콘솔 https://bustar-admin.carl-lee.dev · 투자자 앱 https://bustar.carl-lee.dev. **시험 API(18401)에는 손대지 않는다**(지금은 프런트가 그곳에서 리셋 · E2E 를 돌린다).
 - 본 녹화는 `default`(BRF-27 막 등록)에서 시작해 **끊지 않고 끝까지** 간다. 다시 찍을 때의 지름길은 `subscription`(청약이 열린 상태. 신고서 · 광고 심사가 시드돼 있다).
@@ -9,7 +9,7 @@
 ## 0. 녹화 전에 메인 세션에서 받을 것 · 지킬 것
 
 1. **쓰기 조작 승인**: 아래 "런 구성"의 리셋과 테이크별 "허용 쓰기" 전부. 승인된 것만 녹화 스크립트의 허용 목록에 넣고 나머지 쓰기는 막는다.
-2. **녹화 시간대**: 12-08 00:30 동결 뒤 ~ 04:00 무렵. 그동안 배포 · 재기동 · DB 변경 · 다른 사람의 데모 리셋을 멈춘다.
+2. **녹화 시간대**: 로고가 들어간 정적 재배포 뒤 메인 세션이 신호를 줄 때부터(v7 전환은 12-07 오후에 끝남). 그동안 배포 · 재기동 · DB 변경 · 다른 사람의 데모 리셋을 멈춘다.
 3. **운영 지갑 조용한 구간(소각 테이크 뒤)**: 받아들인 소각 테이크(T10)가 끝난 때부터 **사용자의 Solscan 클립이 도착하거나 12-08 13:00 이 될 때까지**(먼저 오는 쪽), 운영 지갑 `3FPa6eidnYAjtFc3um6MK1aBiFYBX1isudtg3Jc2UjL8` 을 쓰는 체인 작업을 아무것도 하지 않는다. 시험 · 리허설 · 대체 테이크 · 데모 리셋 · KYC · 지갑 만들기 · 전송이 모두 들어간다. Solscan 계정 기록의 맨 위 줄이 이 소각이어야 하기 때문이다.
    - T11(Explorer 녹화)은 읽기만이라 이 구간에 해도 된다.
    - 다시 찍을 일이 있으면 T10 전에 끝낸다. T10 뒤에 R-sub 를 다시 돌리면 새 소각이 맨 위가 되므로 T11 을 다시 찍고, 메인 세션이 사용자에게 새 6자를 다시 보낸다.
@@ -26,7 +26,7 @@
 - **녹화 방식**(NOTES.md 그대로): CDP `Page.startScreencast` → 30fps 심볼릭 링크 방식으로 굽기. 커서 · 클릭 · 스크롤은 `events.json` 에 기록(구성이 커서 · 클릭 고리를 그림). 조작은 요소 가운데로 `mouse.move(steps 24)` → 250ms → click, 스크롤은 `scrollTo({behavior: "smooth"})`, 휴대폰 숫자 입력은 `keyboard.type(delay 120)`.
 - **나란히 녹화(T6 · T10)**: 콘솔 컨텍스트와 휴대폰 컨텍스트를 한 스크립트에서 함께 띄우고 두 screencast 를 같이 돌린다. 두 `events.json` 의 시각은 같은 시계(node `performance.now()`)로 적어 구성에서 맞춘다.
 - **쓰기 막기**: `ctx.route("**/*")` 에서 GET/HEAD/OPTIONS 와 그 테이크의 허용 쓰기만 통과, 나머지는 abort 하고 기록. 테이크 앞뒤로 `GET /api/v1/events/e0000000-0000-4000-8000-000000000027` 을 저장한다.
-- **숫자 대조**: 화면에 나온 숫자의 API 응답을 `rec/v7/<테이크>/api/` 에 저장한다. 영상에는 화면에 보였고 API 와 같은 값만 쓴다.
+- **숫자 대조**: 화면에 나온 숫자의 API 응답을 `rec/v7/<테이크>/api/` 에 저장한다. 영상에는 화면에 보였고 API 와 같은 값만 쓴다. 모션그래픽 인서트의 값도 이 파일들에서만 뽑는다(§6.1).
 - **체인 대조**: 서명은 RPC 단건 조회(`getSignatureStatuses` · `getTransaction` 로그 · `getTokenSupply`)로 천천히(공용 RPC 429). 결과는 `rec/v7/<테이크>/chain/`. 응답에 `source: replay` 가 하나라도 있으면 그 장면 꼬리표를 "사전 실행"으로.
 - **지갑 잔액**: 운영 지갑 `getBalance` 를 런 앞뒤로 기록.
 - **비밀값 점검**: 테이크마다 프레임을 훑어 JWT · 게이트웨이 토큰 · DB 주소 · 키가 보이는 순간이 없는지 본다. 공개키 · 서명은 보여도 된다. 개발자 도구 · 터미널은 찍지 않는다.
@@ -44,7 +44,7 @@
 
 ## 3. 테이크
 
-### T0 사전 점검 (읽기만, 녹화 아님, 00:30 직후, 운영 주소)
+### T0 사전 점검 (읽기만, 녹화 아님, 재배포 직후, 운영 주소)
 
 - `GET /api/v1/health`: 체인 게이트웨이 · AI 상태, v7 빌드(BRF-27 · BIFF-27 시드).
 - `GET /api/v1/events/{BRF-27}/presets`: base 65.1% · 42.8% · 발행 적합, conservative 91.1% · 발행하지 않음.
@@ -154,9 +154,10 @@ Solscan 은 일반 Playwright 에서 Cloudflare 확인 화면(403)이 나오고 
 - #15 의 앞 6초(맨 위 줄)만 Solscan 으로 바꾸고, 뒤 문장(실패 줄)은 T11 Explorer 의 Failed 줄 구간을 그대로 이어 쓴다. 내레이션은 그대로("탐색기에도 …").
 - 꼬리표 "Solscan(devnet) · 사용자 녹화". 6자가 읽히지 않거나, 사용자 계정 이름 · 다른 탭 · 알림이 보이면 쓰지 않는다.
 
-### 표지 · 끝 카드 (녹화 없음)
+### 표지 · 끝 카드 · 모션그래픽 (녹화 없음)
 
-- 표지(#0 앞 1.5초) · 끝 카드(#16)는 구성 HTML 로 만든다. 별 아이콘 + BUSTAR 는 design.md 토큰 · Pretendard 만. 행사 사진 · 덱 그림은 쓰지 않는다.
+- 표지(MG-0) · 장 전환 · 끝 카드(MG-E)와 장면 안 인서트(MG-2 ~ MG-6)는 구성 HTML 로 만든다(§6). 로고는 정식 파일 `bustar-logo-dark-bg-master.png` 만, design.md 7.5 대로. 행사 사진 · 덱 그림은 쓰지 않는다.
+- 앱 화면에도 곧 로고가 들어간다(정적 재배포 예정). 녹화는 그 재배포 뒤 메인 세션의 신호로 시작한다.
 
 ## 4. E2E 가 아직 보여 주지 않은 화면 · 상태 (T0 · 본 녹화에서 확인, 안 되면 보고)
 
@@ -181,3 +182,159 @@ Solscan 은 일반 Playwright 에서 Cloudflare 확인 화면(403)이 나오고 
 - 실제로 나온 서명 · 주소 · 숫자를 `SCRIPT-v7.md` 증거 칸과 맞추고, 다른 것은 대본을 화면에 맞춰 고친 뒤 내레이션을 만든다(장 단위 3회, 목소리는 사용자 선택).
 - 런 앞뒤 잔액 차이(쓴 SOL), 다시 찍은 횟수, 사전 실행으로 바꾼 장면, STAR Agent 실호출 횟수를 보고에 적는다.
 - 12-08 13:00 에 `inbox/solscan/` 을 한 번 보고, 클립이 있으면 §3 T12 편집 자리대로 넣고, 없으면 Explorer 판으로 렌더한다.
+
+## 6. 모션그래픽 제작 (motion-graphics-prompt 스킬, 인서트 목록 · 박자표는 `SCRIPT-v7.md` "모션그래픽 인서트")
+
+녹화 · 렌더는 아직 하지 않는다. 아래는 동결 · 녹화 뒤의 제작 규칙이다.
+
+### 6.1 값과 재료
+
+- **값은 녹화한 런에서만**: `tools/mg-values.mjs` 가 `rec/v7/<테이크>/api/*.json` · `chain/*.json` 에서 아래 값을 뽑아 `assets/mg/values.json` 을 만든다. 인서트 HTML 은 이 파일만 읽고, 값이 하나라도 없으면 빌드를 멈춘다(손으로 숫자를 적지 않는다). 서명 · 주소는 앞 6자만.
+  - T6: 발행 수량 · mint · 발행 서명, 배정분 전송 A · B 수량 · 공개키, 발행인 잔량(공급량 − 전송 합).
+  - T7: 전송 응답 `layer` · `code` · `customCode` · 서명 · 받는 지갑.
+  - T9: `settlement.waterfall` 의 recoveryPool · capex · steps[1..8] · senior.payout · senior.units · perUnitPayout.
+  - T10: `distribution.perUnitPayout` · holders[](수량 · 금액 · 서명) · `ledgerPayments[]` · `preBurn` 수량 · 서명, 소각 supplyBefore · supplyAfter · 서명, RPC `getTokenSupply`.
+- **로고**: `frontend/packages/ui/src/assets/brand/bustar-logo-dark-bg-master.png`(1260×324, 메타데이터 없음, 다크 바탕 원본)를 `assets/brand/` 로 복사해 쓴다(저장소 쪽 원본은 고치지 않는다). 작은 자리가 필요하면 `bustar-logo-dark-bg-216.png`, 별만 필요하면 `bustar-mark-192.png`. design.md 7.5: 늘이기 · 색 바꾸기 · 다시 그리기 · 로고 자체를 움직이는 효과 금지(페이드 · 위치 이동만), 사방 여백 높이의 25% 이상, `bg` 바탕에서만. NAS 원본 `bustar/assets/logo.png` 은 쓰지 않고 손대지 않는다.
+- **글꼴 · 색**: Pretendard, 숫자는 고정폭(`font-variant-numeric: tabular-nums`). 색은 design.md 토큰만: `bg` #0b0b0d · `surface` #141418 · `fg` #f4f4f6 · `fg-muted` #9a9aa6 · `accent` #fc2088(지금 단계 · 움직이는 토큰만) · `success` #3ddc84(관문 통과) · `danger` #ff5d6c(거부만) · `sol-purple` #9945ff · `sol-green` #14f195(체인 점만) · 트랜치 `fan` · `fan-gain` · `fin` · `fin-gain` · `city` · `ops`(워터폴 조각 · 범례 점만). 새 색을 만들지 않는다.
+- **글자 크기**: 28px 아래 없음. 단계 이름 96px, 큰 숫자 120px, 노드 이름 32px, 작은 글 28px.
+
+### 6.2 제작 규칙 (스킬의 build · gotchas 를 HyperFrames 에 맞춤)
+
+1. 인서트마다 HyperFrames 구성 하나(`compositions/mg-*.html`, 1920×1080), 본편 타임라인의 SCRIPT 시각에 얹는다. 모든 스타일은 시간의 함수: 멈춘 타임라인을 `window.__timelines` 에 등록하고 프레임마다 탐색한다. CSS transition · 타이머 · 무한 애니메이션 · 프레임 사이에 남는 상태 없음.
+2. 스프링은 닫힌 꼴 계단 응답. 목표가 여러 번 바뀌는 값은 바뀔 때마다의 스프링을 더한 값이라 시간의 순수 함수로 남는다. 오버슈트는 작게(체크 · 엑스 · 튕겨 돌아오는 토큰만).
+3. 굴러가는 숫자는 칸마다 마스크된 세로 열이고, 열의 목표가 그 자리 숫자다(글자 바꿔치기 금지). 고정폭 숫자.
+4. 선 · 워터폴 조각은 시간으로 계산한 `stroke-dashoffset` · 너비로 그린다. 조각 사이 2px 틈, 조각마다 이름 + 금액(`fg`).
+5. 글자는 `overflow: hidden` 감싸개 안에서 마스크 선 위로 올라온다. 페이드하지 않는다(로고만 페이드 · 위치 이동).
+6. 틀 ↔ 칩 모핑: 녹화 틀의 사각 · 모서리 · 테두리를 한 박 동안 칩의 사각으로 보간한다. 녹화 영상은 틀이 칩 크기가 될 때까지 그 안에서 계속 재생한다.
+7. 박자: 120 BPM 격자, 인서트는 박 단위. 숫자가 바뀌는 박은 내레이션 `words[].start` 에 맞춘다(±0.25초). 배경음을 고르면 numpy 로 박 격자를 재고 인서트 시작을 가장 가까운 강박으로 반 박 안에서 옮긴다.
+8. 소리: 틀 ↔ 칩 모핑 · 토큰 도착 · 관문 통과 · 관문 거부 · 공급량 0 에 짧은 효과음, 측정한 봉우리로 놓고 내레이션 아래로 덕킹. 효과음은 승인 뒤 ElevenLabs 로 한 번에 만든다(코드 합성음 쓰지 않음). 없으면 무음으로 먼저 만든다.
+9. 렌더: 인서트 하나를 먼저 60fps · 프레임당 4 서브프레임 → ffmpeg `tmix` 모션 블러 → 30fps 로 내려 30fps 그대로 구운 것과 비교한다. 나아 보이면 인서트만 그렇게 구워 영상으로 넣고, 아니면 본편과 같이 30fps(`--fps 30`, `--docker` 없이, `HYPERFRAMES_NO_TELEMETRY=1`).
+10. 전체 렌더 전에 인서트마다 박당 한 프레임과 인서트 경계 프레임을 뽑아 본다: 박에서 어긋난 것, 비좁은 것, 28px 아래 글자, 컷 뒤에 남은 강조 상자를 고친다. 렌더 뒤 한 프레임 튐(앞뒤보다 3배 큰 프레임 차)을 찾아본다. `npx hyperframes check --json` 오류 0.
+
+**함정**
+- Pretendard 가 늦게 오면 첫 프레임이 대체 글꼴로 찍힌다: 첫 프레임 전에 `document.fonts.ready` 를 기다린다.
+- 로고 PNG 를 먼저 디코드하지 않으면 처음 나오는 프레임이 빈다.
+- 고정폭 숫자가 아니면 굴러가는 숫자가 떨린다.
+- 크기가 바뀌는 요소(틀 ↔ 칩)에 `will-change` 를 걸면 글자가 흐려진다.
+- 모핑하는 칩 안에서 바뀌는 글자는 따로 마스크와 들어오고 나가는 시각을 가져야 겹치지 않는다.
+- 숨긴 부모 아래 `visibility: visible` 자식은 비쳐 보인다: `inherit` 를 쓴다.
+
+### 6.3 시작 관문
+
+코드를 다 쓰기 전에 메인 세션에 먼저 보인다: 내레이션 시간 위에 올린 박자표(인서트 11개의 시작 · 박 · 숫자가 바뀌는 낱말), 스틸 8장(MG-0 · 장 전환 하나 · MG-2 · MG-3 · MG-4 · MG-5 · MG-6 · MG-E). 확인을 받은 뒤 나머지를 만든다. 스틸의 숫자는 시험 스택 E2E 값이 아니라 본 녹화의 `values.json` 값이어야 한다(녹화 전이면 "자리 값" 표시를 단다).
+
+### 6.4 제작 프롬프트 (스킬 형식, 영어)
+
+```
+<inputs>
+Already provided: brand tokens (bg #0b0b0d, surface #141418, fg #f4f4f6, fg-muted #9a9aa6,
+accent #fc2088, success #3ddc84, danger #ff5d6c, sol-purple #9945ff, sol-green #14f195;
+tranche colors fan #fc2088, fan-gain #ff8cc3, fin #a774ff, fin-gain #cdb2ff, city #3ddc84,
+ops #6e6e7a), Pretendard, the official logo PNG (bustar-logo-dark-bg-master.png, 1260x324,
+dark backgrounds only), screen recordings of the real console and phone, and values.json
+built from the recorded API and RPC responses of the same run.
+Ask me for: the narration word timings (ElevenLabs words[].start) and, if one is chosen,
+the background track and its BPM.
+</inputs>
+
+<direction>
+Calm, restrained keynote-style product-demo graphics for a regulated finance product.
+Every graphic grows out of the step chip or a value on the real screen before it, and
+lands back on the same value on the next real screen: nothing appears from nowhere.
+Transitions: the recording frame morphs into its step chip and the next chip grows into
+the next frame; text rises out of a mask line; lines and waterfall slices draw; digits
+roll in masked columns; check and cross icons spring in with a tiny overshoot at most;
+a wallet node expands into the phone frame.
+Near-black canvas, white type, pink only for the current step and the moving token,
+tranche colors only on waterfall slices and legend dots, danger red only on the rejection.
+Pretendard, tabular numerals, nothing under 28px. No cursor inside graphics. No camera
+moves inside graphics. Not a loop. The logo only fades and moves; it is never stretched,
+recolored, redrawn or animated, and keeps clear space of 25% of its height.
+Banned: bouncy easing, particle bursts, glows, gradients, confetti, coin or money icons,
+flashing or fast blinking, moving backgrounds behind recordings or subtitles, crossfades,
+blur-ins (the logo fade is the only exception), 3D flips, holds longer than 1s inside an
+insert (except the end card's disclaimer hold), real institutions' logos, day/night
+imagery, fake app screens that pretend to perform the action, any number not in
+values.json, anything that looks like a template.
+</direction>
+
+<structure>
+120 BPM, 57 beats of graphics placed inside a 168-second screen-recorded demo; inside an
+insert something happens on every beat.
+MG-0 title (3 beats, 0:00.0): the logo fades in rising 12px → "BRF-27 실제 시연" rises
+from a mask and five step chips spring in → chip 1 turns pink, the bar moves to the top
+and the console frame grows out of chip 1.
+Step changes MG-C2..C5 (2 beats each, centred on the cuts at 0:41.5, 1:41.5, 2:00.5,
+2:21.0): the recording frame shrinks into its chip while the next chip turns pink and the
+step name rises large in the centre → the name sinks and the next chip grows into the
+next recording frame.
+MG-2 token flow (5 beats, 1:25.5): "160,000주" lifts off the real mint result → a line
+draws through a "허가 목록" gate and splits to wallets A and B → tokens ride the line and
+both counters roll 0→50 → the issuer counter rolls to 159,900 → wallet B expands into the
+phone frame where the real wallet recording starts.
+MG-3 two gates (6 beats, 1:33.5): 10주 leaves issuer for investor-x → gate 1 Token-2022
+opens with a check → the token passes → gate 2 Transfer Hook shows a cross, the token hits
+it and springs back half a step → "오류 6001 · RECIPIENT_NOT_WHITELISTED" and the failed
+signature's first 6 characters rise → the two gates become the two layer boxes of the
+real rejection card.
+MG-4 waterfall (8 beats, 1:54.0): a recovery-pool bar 31.8억 with a dashed 사업비 24.3억
+line; one slice fills per beat: 관객 원금 → 금융사 원금 (reaches the dashed line) →
+운영사 성과보수 → 관객 목표수익 → 금융사 목표수익 → 부산 축제기금 → the excess split for
+관객 and 금융사 → the 관객 slices gather into 1,895,770,739원 ÷ 160,000주 and roll to
+1주당 11,848원 on the spoken number.
+MG-5 distribution (6 beats, 2:01.5): the 11,848 vKRW node draws two lines to wallets A
+and B under a "체인 위 · devnet" band → both roll to 592,400 vKRW → a divider "체인 밖 ·
+지급 기록(모의)" draws → three ledger rows rise one by one → the panel shrinks into the
+console's distribution column.
+MG-6 supply countdown (5 beats, 2:25.5): 공급량 160,000 → rolls to 100 (issuer remainder
+burned before distribution) → A 50 · B 50 appear under it → rolls to 0 on the spoken
+word "영" → the 0 becomes the real "소각 뒤 공급량 0주" box.
+MG-E end card (16 beats, 2:40.0): logo fade, title and chips, both URLs, the repo and two
+disclaimer lines arrive within 3 beats, then hold.
+</structure>
+
+<build>
+1. One HyperFrames composition per insert, 1920x1080, mounted on the main timeline at
+   the times above. Every style is computed from time: a paused timeline registered in
+   window.__timelines and sought per frame; no CSS transitions, no timers, no infinite
+   animations, no state carried between frames.
+2. Springs are closed-form step responses. A value that changes target many times is
+   the sum of one spring per change, so it stays a pure function of time.
+3. Values come only from values.json, generated from the recorded API and chain JSON of
+   the same run; the build fails on a missing key. Signatures and addresses show only
+   their first 6 characters.
+4. Rolling digits: each digit is a masked column translated by a spring; the column's
+   target is the digit value, never a text swap.
+5. Lines and waterfall slices draw from stroke-dashoffset and widths computed from t;
+   slices keep a 2px gap and carry their name and amount in white.
+6. Text rises out of a mask line inside an overflow-hidden wrapper, never fades.
+7. Frame-to-chip morph: rect, radius and border interpolate over one beat while the
+   recording keeps playing inside.
+8. Beat grid at 120 BPM; the beat where a number changes is aligned to the narration
+   word that says it (words[].start ± 0.25 s). With a music bed, measure its beats with
+   numpy and nudge each insert to the nearest downbeat within half a beat.
+9. A short SFX on chip morphs, token arrival, gate pass, gate reject and supply 0, each
+   placed by its measured peak and ducked under the narration.
+10. Render one insert at 60fps with 4 subframes per frame blended by ffmpeg tmix and
+    downsampled to 30fps; keep that path only if it reads better than a plain 30fps
+    render.
+11. Render one frame per beat of every insert plus every insert boundary before the full
+    render. Fix anything off the grid, cramped, under 28px, or any highlight box that
+    survives a cut. After rendering, scan for single-frame pops (frame-difference spikes
+    3x their neighbours).
+</build>
+
+<gotchas>
+Await document.fonts.ready before the first frame or early frames render in the fallback
+font. Decode the logo before rendering or its first frame is blank. Use tabular numerals
+or the digits jitter as they roll. Never put will-change on anything that scales or the
+text renders blurry. Text that swaps inside the morphing chip needs its own mask and its
+own enter and exit timing or it overlaps. A child with visibility: visible shows through
+a hidden parent, so use inherit.
+</gotchas>
+
+<start>
+Show the beat map on the narration timeline and eight stills (MG-0, one step change,
+MG-2, MG-3, MG-4, MG-5, MG-6, MG-E) before building the full set.
+</start>
+```
