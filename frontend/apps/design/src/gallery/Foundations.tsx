@@ -149,6 +149,9 @@ const pairs: { f: string; b: string; need: number; use: string; under?: string }
   { f: "--bx-line-strong", b: "--bx-surface", need: 3, use: "입력 테두리 / 카드" },
   { f: "--bx-accent", b: "--bx-surface-3", need: 3, use: "막대 / 트랙" },
   { f: "--bx-accent-fill", b: "--bx-bg", need: 3, use: "알림 종 배지 / 머리말" },
+  { f: "--bx-accent-text", b: "--bx-surface-2", need: 4.5, use: "자금 흐름 '지금' / 칸" },
+  { f: "--bx-accent", b: "--bx-surface-2", need: 3, use: "지금 칸 · 역할 카드 고름 테두리" },
+  { f: "--bx-warning", b: "--bx-surface-3", need: 3, use: "인출 막대 요청됨 빗금" },
   { f: "--bx-fg-disabled", b: "--bx-bg", need: 0, use: "비활성(기준 밖)" },
 ];
 

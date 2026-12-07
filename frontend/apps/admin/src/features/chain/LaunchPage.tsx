@@ -134,7 +134,9 @@ function StepRow({
               {done === undefined ? step.action : `${step.action}(다시)`}
             </Button>
           ) : (
-            <span className="text-xs text-fg-muted">체인 쓰기는 운영자가 합니다.</span>
+            <span className="text-xs text-fg-muted">
+              체인 쓰기는 플랫폼 운영자(BUSTAR)가 합니다.
+            </span>
           )}
           {canRun && !enabled && lockedReason && !hideAfterSuccess(step, done) && (
             <span className="text-xs text-fg-muted">{lockedReason}</span>
@@ -455,9 +457,10 @@ function LaunchBody({ event }: { event: Event }) {
         // ⑤ 승인(증권사)에서 바로 넘어온 경우 — 체인 쓰기는 운영자만(막는 것은 서버). 계정을 바꿔 이어 하게
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface-2 p-3">
           <p className="m-0 flex-1 text-sm text-fg-body">
-            발행 · KYC 승인 · 전송(체인 쓰기)은 운영자가 합니다. 지금 계정은 결과만 볼 수 있습니다.
+            발행 · KYC 승인 · 전송(체인 쓰기)은 플랫폼 운영자(BUSTAR)가 합니다. 지금 계정은 결과만
+            볼 수 있습니다.
           </p>
-          <SwitchAccountButton username="operator" label="운영자로 바꿔 이어 하기" />
+          <SwitchAccountButton username="operator" label="플랫폼 운영자로 바꿔 이어 하기" />
         </div>
       )}
       {history.isPending ? (

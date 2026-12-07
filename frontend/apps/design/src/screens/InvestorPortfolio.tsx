@@ -131,7 +131,7 @@ export function InvestorPortfolio({
           status={allocated ? "allocated" : "applied"}
           units={s.units}
           amount={s.amount}
-          custody={{ label: "데모 신탁(모의 연동)", deposited: s.amount }}
+          custody={{ label: "신탁사 A (가상)", deposited: s.amount }}
           allocation={allocated ? s.allocation : null}
           token={
             allocated

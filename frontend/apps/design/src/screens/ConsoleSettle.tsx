@@ -70,7 +70,7 @@ export function ConsoleSettle() {
         }
         footer={
           <div className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-fg">운영자 (가상)</span>
+            <span className="font-semibold text-fg">플랫폼 운영자(BUSTAR)</span>
             <span className="text-fg-muted">데모 계정</span>
           </div>
         }

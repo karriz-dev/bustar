@@ -108,7 +108,7 @@ export interface SubscriptionFormProps {
    * 없으면 일반 문장
    */
   lossStartText?: ReactNode;
-  /** 청약금 보관처 이름(기본 "데모 신탁(모의 연동)") */
+  /** 청약금 보관처 이름(기본 "신탁사 A (가상)" — 옆 모의 연동 배지는 늘) */
   custodyLabel?: ReactNode;
   /** 서버 오류(409 DUPLICATE · 403 KYC_REQUIRED 등 message 그대로) */
   error?: ReactNode;
@@ -132,7 +132,7 @@ export function SubscriptionForm({
   acknowledged,
   onAcknowledgedChange,
   lossStartText,
-  custodyLabel = "데모 신탁(모의 연동)",
+  custodyLabel = "신탁사 A (가상)",
   error,
   disabled = false,
   className,
@@ -445,7 +445,7 @@ export function SubscriptionCard({
         ? `${formatShares(allocation.units)} 배정${allocation.ratioPct !== undefined ? ` · 배정 비율 ${formatPercent(allocation.ratioPct)}` : ""}`
         : status === "refunded"
           ? "배정되지 않았습니다."
-          : "모집이 끝나면 증권사가 요청하고 운영자 · 신탁이 승인해 확정합니다.",
+          : "모집이 끝나면 증권사가 요청하고 신탁사가 승인해 확정합니다.",
       state: allocated ? "done" : status === "refunded" ? "failed" : "current",
       ...(allocation?.confirmedAt ? { meta: allocation.confirmedAt } : {}),
     },

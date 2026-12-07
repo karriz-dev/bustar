@@ -104,11 +104,11 @@ function SalesBody({ event }: { event: Event }) {
           예매처 · PG 매출 연동은 모의입니다. 배치를 한 번 돌릴 때마다 정해진 일정대로 매출 원장에
           줄이 쌓이고, 판매율은 원장에서 계산됩니다(배치 {s.batchesDone}/{s.batchesTotal}
           {s.complete ? " · 모두 끝남" : ""}).
-          {!canRun && !s.complete && " 배치는 운영자가 돌립니다."}
+          {!canRun && !s.complete && " 배치는 플랫폼 운영자가 돌립니다."}
         </p>
         {role !== "operator" && !s.complete && (
           <div className="mt-3">
-            <SwitchAccountButton username="operator" label="운영자로 바꿔 이어 하기" />
+            <SwitchAccountButton username="operator" label="플랫폼 운영자로 바꿔 이어 하기" />
           </div>
         )}
         {batch.isError && (

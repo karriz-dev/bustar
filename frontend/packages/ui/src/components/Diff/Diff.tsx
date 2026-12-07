@@ -7,7 +7,7 @@ export interface DiffBlockProps {
   /** 비교한 판 번호(api.md §6.6 from.version · to.version) */
   from?: number;
   to?: number;
-  /** 판 이름(api.md §6.6 kindLabel — 발행사 원안 · STAR Agent 초안) */
+  /** 판 이름(api.md §6.6 kindLabel — 발행인 원안 · STAR Agent 초안) */
   fromLabel?: ReactNode;
   toLabel?: ReactNode;
   /**

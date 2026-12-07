@@ -280,7 +280,9 @@ export function AdClassifyCard({ event }: { event: Event }) {
             </ul>
           )}
           {pending > 0 && !canWrite && (
-            <p className="m-0 text-xs text-fg-muted">분류는 발행사 · 운영자가 실행합니다.</p>
+            <p className="m-0 text-xs text-fg-muted">
+              분류는 발행인(SPC) · 플랫폼 운영자가 실행합니다.
+            </p>
           )}
           {canWrite && <NewPromoForm eventId={event.id} />}
           <p className="m-0 text-xs text-fg-muted">

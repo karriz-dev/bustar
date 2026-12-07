@@ -276,7 +276,7 @@ export function InvestorWave27({
               status="applied"
               units={investor.subscription.units}
               amount={investor.subscription.amount}
-              custody={{ label: "데모 신탁(모의 연동)", deposited: investor.subscription.amount }}
+              custody={{ label: "신탁사 A (가상)", deposited: investor.subscription.amount }}
               appliedAt={investor.subscription.appliedAt}
             />
           ) : undefined

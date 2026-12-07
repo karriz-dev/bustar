@@ -196,7 +196,7 @@ function KycRow({
             )}
           </span>
         ) : (
-          <span className="text-xs text-fg-muted">운영자 · 증권사</span>
+          <span className="text-xs text-fg-muted">플랫폼 운영자 · 증권사</span>
         )}
       </TD>
     </TR>
@@ -268,9 +268,9 @@ function KycBody() {
         {!canAct && (
           <div className="mb-3 flex flex-wrap items-center gap-3 rounded-md bg-surface-2 p-3">
             <p className="m-0 flex-1 text-sm text-fg-body">
-              KYC 승인 · 철회는 운영자 · 증권사가 합니다.
+              KYC 승인 · 철회는 플랫폼 운영자 · 증권사가 합니다.
             </p>
-            <SwitchAccountButton username="operator" label="운영자로 바꿔 이어 하기" />
+            <SwitchAccountButton username="operator" label="플랫폼 운영자로 바꿔 이어 하기" />
           </div>
         )}
         {list.isPending ? (

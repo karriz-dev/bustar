@@ -20,6 +20,7 @@ import { ApiError, errorMessage } from "../../api/client";
 import { useCreateEvent, useUpdateInput } from "../../api/queries/events";
 import type { CreateEventRequest, Event, EventScene } from "../../api/types";
 import { canDo, roleCan } from "../../lib/permissions";
+import { roleLabelOf } from "../../lib/roles";
 import { useConsole } from "../../stores/console";
 import { useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
@@ -125,7 +126,8 @@ function EditInput({ event }: { event: Event }) {
       {!roleCan(role, "update_input") ? (
         <Alert variant="info" title="보기 전용" className="col-span-12">
           <p>
-            {user?.roleLabel} 계정은 입력을 볼 수만 있습니다. 입력 수정은 발행사 · 운영자가 합니다.
+            {user ? roleLabelOf(user.role, user.roleLabel) : ""} 계정은 입력을 볼 수만 있습니다.
+            입력 수정은 발행인(SPC) · 플랫폼 운영자가 합니다.
           </p>
         </Alert>
       ) : (
@@ -472,7 +474,7 @@ export function RegisterPage() {
         canCreate ? (
           <NewEvent template={event} />
         ) : (
-          <Alert variant="info" title="행사 등록은 발행사 · 운영자가 합니다">
+          <Alert variant="info" title="행사 등록은 발행인(SPC) · 플랫폼 운영자가 합니다">
             <p>이 계정은 종목을 볼 수만 있습니다.</p>
           </Alert>
         )

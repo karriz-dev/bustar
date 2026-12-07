@@ -154,6 +154,52 @@ export function Screens() {
           />
         </div>
       </article>
+      <article id="screen-console-trust" className="scroll-mt-20">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="m-0 text-h3 font-bold text-fg">
+              콘솔 · TRUST 신탁 — 신탁 계좌 · 사업비 인출 · 정산 확정 (D-49 · 12.19)
+            </h3>
+            <p className="m-0 text-xs text-fg-muted">
+              데스크톱 1440 × 900 축소 · 머리 자금 흐름 띠 · 신탁(모의) · 발행인 요청 → 신탁 승인 ·
+              금융사 A 확인(모의) · 백오피스 로그인 역할 카드(12.8)
+            </p>
+          </div>
+          <ButtonLink href="?screen=console-trust" external size="sm" iconEnd={<ExternalLink />}>
+            전체 화면으로 열기
+          </ButtonLink>
+        </div>
+        <div className="flex flex-col gap-6 overflow-x-auto">
+          <Frame
+            src="?screen=console-trust&view=drawdown"
+            title="사업비 인출 — 신탁 로그인(M2 승인 대기) · 1440 폭"
+            width={1440}
+            height={900}
+            scale={0.62}
+          />
+          <Frame
+            src="?screen=console-trust&view=ledger"
+            title="신탁 계좌(모의) 원장 — 청산 뒤 · 1440 폭"
+            width={1440}
+            height={900}
+            scale={0.62}
+          />
+          <Frame
+            src="?screen=console-trust&view=settlement&role=issuer"
+            title="정산 확정 — 발행인(SPC) 로그인(요청 뒤) · 1440 폭"
+            width={1440}
+            height={900}
+            scale={0.62}
+          />
+          <Frame
+            src="?screen=console-login"
+            title="백오피스 로그인 — 역할 카드 · 1440 폭"
+            width={1440}
+            height={900}
+            scale={0.62}
+          />
+        </div>
+      </article>
       <MobileSet
         id="screen-start"
         title="투자자 앱 · 앱 시작 — 스플래시 → 로그인 (12.15)"
@@ -167,7 +213,7 @@ export function Screens() {
       <MobileSet
         id="screen-login"
         title="투자자 앱 · 로그인 · 첫 지갑 만들기 (12.8)"
-        note="Google 로 로그인(GIS 가 그리는 단추 — 갤러리는 자리만) + 데모 투자자, 첫 로그인 지갑 만들기"
+        note="스플래시와 같은 뼈대 · Google 단추(GIS 가 그림 — 갤러리는 자리만) + 데모 계정 시트 · 자세히 시트 · 고지 두 줄(D-49), 첫 로그인 지갑 만들기"
         frames={[
           { src: "?screen=investor-login", title: "로그인 — Google 설정 있음 · 390" },
           {
@@ -175,6 +221,8 @@ export function Screens() {
             title: "로그인 — google.enabled: false · 360",
             small: true,
           },
+          { src: "?screen=investor-login&sheet=demo", title: "데모 계정 시트 · 390" },
+          { src: "?screen=investor-login&sheet=about", title: "자세히 시트 · 360", small: true },
           { src: "?screen=investor-onboard&state=creating", title: "지갑을 만들고 있습니다 · 390" },
           {
             src: "?screen=investor-onboard&state=ready",

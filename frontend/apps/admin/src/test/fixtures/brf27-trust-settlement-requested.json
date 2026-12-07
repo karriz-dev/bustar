@@ -1,0 +1,746 @@
+{
+  "account": {
+    "trustee": "신탁사 A (가상)",
+    "name": "BRF-27 관리신탁 계좌(모의)",
+    "kind": "관리형 금전신탁(모의)",
+    "mock": true,
+    "note": "청약금 · 출자금 · 매출금을 발행인(SPC)과 분리해 보관합니다. 실제 신탁 계좌가 아닙니다(모의)."
+  },
+  "balance": 3279647727,
+  "checks": [
+    {
+      "key": "fundedEqualsCapex",
+      "label": "관객 선순위 청약 확정액 + 금융사 후순위 출자 = 사업비",
+      "ok": true,
+      "expected": 2432000000,
+      "actual": 2432000000
+    },
+    {
+      "key": "drawdownsEqualCapex",
+      "label": "사업비 인출 합계 = 사업비",
+      "ok": true,
+      "expected": 2432000000,
+      "actual": 2432000000
+    },
+    {
+      "key": "collectionsEqualSales",
+      "label": "매출금 집계 = 판매 원장(회수재원 + 로열티)",
+      "ok": true,
+      "expected": 3279647727,
+      "actual": 3279647727
+    },
+    {
+      "key": "payoutsEqualWaterfall",
+      "label": "정산 지급 = 정산 워터폴(로열티 · 관객 · 금융사 · 운영사 · 부산 기금)",
+      "ok": null,
+      "expected": 0,
+      "actual": 0
+    },
+    {
+      "key": "closingBalance",
+      "label": "청산 뒤 잔액 = 끝전(dust)",
+      "ok": null,
+      "expected": 0,
+      "actual": 0
+    }
+  ],
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다.",
+      "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다."
+    ]
+  },
+  "drawdowns": [
+    {
+      "milestone": "m1",
+      "no": 1,
+      "label": "M1 청약 완료 · 발행",
+      "dday": "D-120",
+      "date": "2027-06-03",
+      "amount": 80000000,
+      "cumulative": 80000000,
+      "items": "발행 · 신탁 · 공시",
+      "payee": "기획사 A (가상) · 공급사(모의)",
+      "evidence": [
+        {
+          "key": "allocationConfirmed",
+          "label": "청약 · 배정 확정(신탁)"
+        },
+        {
+          "key": "juniorDeposited",
+          "label": "금융사 A 후순위 출자금 입금(모의)"
+        },
+        {
+          "key": "issuanceContract",
+          "label": "발행 · 신탁 · 공시 용역 계약서"
+        }
+      ],
+      "status": {
+        "code": "approved",
+        "label": "인출 완료"
+      },
+      "request": {
+        "at": "2026-12-07T06:56:51.019214Z",
+        "by": {
+          "role": "issuer",
+          "roleLabel": "발행인(SPC)"
+        },
+        "evidence": ["allocationConfirmed", "juniorDeposited", "issuanceContract"]
+      },
+      "approval": {
+        "at": "2026-12-07T06:56:51.03016Z",
+        "by": {
+          "role": "trustee",
+          "roleLabel": "신탁사 A (가상)"
+        }
+      },
+      "coSign": {
+        "label": "금융사 A 확인(모의)",
+        "holder": "금융사 A (가상)",
+        "confirmed": true
+      }
+    },
+    {
+      "milestone": "m2",
+      "no": 2,
+      "label": "M2 헤드라이너 출연 계약 · 공연 취소보험",
+      "dday": "D-45",
+      "date": "2027-08-17",
+      "amount": 817000000,
+      "cumulative": 897000000,
+      "items": "섭외 계약금 50% · 공연 취소보험 · 해외 마케팅 50%",
+      "payee": "기획사 A (가상) · 공급사(모의)",
+      "evidence": [
+        {
+          "key": "headlinerContract",
+          "label": "헤드라이너 2팀 출연 계약서"
+        },
+        {
+          "key": "insurancePolicy",
+          "label": "공연 취소보험 증권"
+        },
+        {
+          "key": "disclosureFiled",
+          "label": "D-45 수시공시"
+        }
+      ],
+      "status": {
+        "code": "approved",
+        "label": "인출 완료"
+      },
+      "request": {
+        "at": "2026-12-07T06:56:51.679091Z",
+        "by": {
+          "role": "issuer",
+          "roleLabel": "발행인(SPC)"
+        },
+        "evidence": ["headlinerContract", "insurancePolicy", "disclosureFiled"]
+      },
+      "approval": {
+        "at": "2026-12-07T06:56:51.687118Z",
+        "by": {
+          "role": "trustee",
+          "roleLabel": "신탁사 A (가상)"
+        }
+      },
+      "coSign": {
+        "label": "금융사 A 확인(모의)",
+        "holder": "금융사 A (가상)",
+        "confirmed": true
+      }
+    },
+    {
+      "milestone": "m3",
+      "no": 3,
+      "label": "M3 업그레이드권 판매 시작",
+      "dday": "D-30",
+      "date": "2027-09-01",
+      "amount": 275000000,
+      "cumulative": 1172000000,
+      "items": "스테이지 제작 50% · 해외 마케팅 50%",
+      "payee": "기획사 A (가상) · 공급사(모의)",
+      "evidence": [
+        {
+          "key": "salesOpen",
+          "label": "업그레이드권 판매 시작 · 예매처 연동(모의)"
+        },
+        {
+          "key": "stageContract",
+          "label": "글로벌 스테이지 제작 계약서"
+        }
+      ],
+      "status": {
+        "code": "approved",
+        "label": "인출 완료"
+      },
+      "request": {
+        "at": "2026-12-07T06:56:51.694966Z",
+        "by": {
+          "role": "issuer",
+          "roleLabel": "발행인(SPC)"
+        },
+        "evidence": ["salesOpen", "stageContract"]
+      },
+      "approval": {
+        "at": "2026-12-07T06:56:51.701928Z",
+        "by": {
+          "role": "trustee",
+          "roleLabel": "신탁사 A (가상)"
+        }
+      },
+      "coSign": {
+        "label": "금융사 A 확인(모의)",
+        "holder": "금융사 A (가상)",
+        "confirmed": true
+      }
+    },
+    {
+      "milestone": "m4",
+      "no": 4,
+      "label": "M4 행사",
+      "dday": "D-7 ~ D-DAY",
+      "date": "2027-09-24",
+      "amount": 1260000000,
+      "cumulative": 2432000000,
+      "items": "섭외 잔금 · 항공 · 숙박 · 라이더 · 제작 잔금 · 존 운영",
+      "payee": "기획사 A (가상) · 공급사(모의)",
+      "evidence": [
+        {
+          "key": "artistArrival",
+          "label": "출연 확인(항공 · 숙박)"
+        },
+        {
+          "key": "siteInspection",
+          "label": "현장 점검(무대 · 존 운영)"
+        }
+      ],
+      "status": {
+        "code": "approved",
+        "label": "인출 완료"
+      },
+      "request": {
+        "at": "2026-12-07T06:56:51.709219Z",
+        "by": {
+          "role": "issuer",
+          "roleLabel": "발행인(SPC)"
+        },
+        "evidence": ["artistArrival", "siteInspection"]
+      },
+      "approval": {
+        "at": "2026-12-07T06:56:51.716546Z",
+        "by": {
+          "role": "trustee",
+          "roleLabel": "신탁사 A (가상)"
+        }
+      },
+      "coSign": {
+        "label": "금융사 A 확인(모의)",
+        "holder": "금융사 A (가상)",
+        "confirmed": true
+      }
+    }
+  ],
+  "entries": [
+    {
+      "seq": 1,
+      "at": "2026-12-07T06:56:42.040017Z",
+      "kind": {
+        "code": "subscription_deposit",
+        "label": "청약금 입금"
+      },
+      "direction": "in",
+      "amount": 650000,
+      "balance": 650000,
+      "counterparty": "투자자 청약 65주",
+      "memo": "",
+      "milestone": null,
+      "link": null
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-07T06:56:42.056978Z",
+      "kind": {
+        "code": "virtual_deposit",
+        "label": "가상 청약 청약금 입금"
+      },
+      "direction": "in",
+      "amount": 2079350000,
+      "balance": 2080000000,
+      "counterparty": "가상 청약 몫 207,935주(다른 채널 · 모의)",
+      "memo": "",
+      "milestone": null,
+      "link": null
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-07T06:56:42.063965Z",
+      "kind": {
+        "code": "subscription_refund",
+        "label": "초과 청약 환급"
+      },
+      "direction": "out",
+      "amount": 150000,
+      "balance": 2079850000,
+      "counterparty": "투자자 청약 65주 → 배정 50주",
+      "memo": "",
+      "milestone": null,
+      "link": null
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-07T06:56:42.063965Z",
+      "kind": {
+        "code": "subscription_refund",
+        "label": "초과 청약 환급"
+      },
+      "direction": "out",
+      "amount": 479850000,
+      "balance": 1600000000,
+      "counterparty": "가상 청약 몫 207,935주 → 배정 159,950주",
+      "memo": "",
+      "milestone": null,
+      "link": null
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-07T06:56:42.063965Z",
+      "kind": {
+        "code": "junior_capital",
+        "label": "금융사 후순위 출자금 입금"
+      },
+      "direction": "in",
+      "amount": 832000000,
+      "balance": 2432000000,
+      "counterparty": "금융사 A (가상)",
+      "memo": "배정 확정 = M1 · 모의",
+      "milestone": "m1",
+      "link": {
+        "type": "allocation"
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-07T06:56:51.03016Z",
+      "kind": {
+        "code": "drawdown",
+        "label": "사업비 인출"
+      },
+      "direction": "out",
+      "amount": 80000000,
+      "balance": 2352000000,
+      "counterparty": "기획사 A (가상) · 공급사(모의)",
+      "memo": "M1 청약 완료 · 발행",
+      "milestone": "m1",
+      "link": {
+        "milestone": "m1",
+        "type": "drawdown"
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-07T06:56:51.687118Z",
+      "kind": {
+        "code": "drawdown",
+        "label": "사업비 인출"
+      },
+      "direction": "out",
+      "amount": 817000000,
+      "balance": 1535000000,
+      "counterparty": "기획사 A (가상) · 공급사(모의)",
+      "memo": "M2 헤드라이너 출연 계약 · 공연 취소보험",
+      "milestone": "m2",
+      "link": {
+        "milestone": "m2",
+        "type": "drawdown"
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-07T06:56:51.701928Z",
+      "kind": {
+        "code": "drawdown",
+        "label": "사업비 인출"
+      },
+      "direction": "out",
+      "amount": 275000000,
+      "balance": 1260000000,
+      "counterparty": "기획사 A (가상) · 공급사(모의)",
+      "memo": "M3 업그레이드권 판매 시작",
+      "milestone": "m3",
+      "link": {
+        "milestone": "m3",
+        "type": "drawdown"
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-07T06:56:51.716546Z",
+      "kind": {
+        "code": "drawdown",
+        "label": "사업비 인출"
+      },
+      "direction": "out",
+      "amount": 1260000000,
+      "balance": 0,
+      "counterparty": "기획사 A (가상) · 공급사(모의)",
+      "memo": "M4 행사",
+      "milestone": "m4",
+      "link": {
+        "milestone": "m4",
+        "type": "drawdown"
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-07T06:56:51.723229Z",
+      "kind": {
+        "code": "sales_collection",
+        "label": "매출금 집계"
+      },
+      "direction": "in",
+      "amount": 1038545454,
+      "balance": 1038545454,
+      "counterparty": "예매처 A · 확장 존 POS(모의)",
+      "memo": "1차 배치 · 누적 판매율 29.8%",
+      "milestone": null,
+      "link": {
+        "batchNo": 1,
+        "type": "sales_batch"
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-07T06:56:51.72323Z",
+      "kind": {
+        "code": "sales_collection",
+        "label": "매출금 집계"
+      },
+      "direction": "in",
+      "amount": 890181819,
+      "balance": 1928727273,
+      "counterparty": "예매처 A · 확장 존 POS(모의)",
+      "memo": "2차 배치 · 누적 판매율 55.3%",
+      "milestone": null,
+      "link": {
+        "batchNo": 2,
+        "type": "sales_batch"
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-07T06:56:51.723231Z",
+      "kind": {
+        "code": "sales_collection",
+        "label": "매출금 집계"
+      },
+      "direction": "in",
+      "amount": 593454545,
+      "balance": 2522181818,
+      "counterparty": "예매처 A · 확장 존 POS(모의)",
+      "memo": "3차 배치 · 누적 판매율 72.3%",
+      "milestone": null,
+      "link": {
+        "batchNo": 3,
+        "type": "sales_batch"
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-07T06:56:51.723234Z",
+      "kind": {
+        "code": "sales_collection",
+        "label": "매출금 집계"
+      },
+      "direction": "in",
+      "amount": 757465909,
+      "balance": 3279647727,
+      "counterparty": "예매처 A · 확장 존 POS(모의)",
+      "memo": "4차 배치 · 누적 판매율 85%",
+      "milestone": null,
+      "link": {
+        "batchNo": 4,
+        "type": "sales_batch"
+      }
+    }
+  ],
+  "event": {
+    "id": "e0000000-0000-4000-8000-000000000027",
+    "code": "BRF-27",
+    "status": {
+      "code": "operating",
+      "label": "운영"
+    },
+    "inputVersion": 2,
+    "allowedActions": ["settle", "drawdown_request", "drawdown_approve", "settlement_request"]
+  },
+  "settlementPreview": {
+    "id": "",
+    "createdAt": "0001-01-01T00:00:00Z",
+    "createdBy": null,
+    "virtual": true,
+    "notice": "가상 매출 원장 · 모의 연동 · 원금 비보장",
+    "ledger": {
+      "entries": 6,
+      "batches": 4,
+      "ticketsSold": 42500,
+      "ticketCapacity": 50000,
+      "sellThrough": {
+        "bp": 8500,
+        "pct": 85
+      }
+    },
+    "revenue": {
+      "ticket": 3400000000,
+      "sponsor": 0,
+      "fnbMd": 312375000,
+      "total": 3712375000
+    },
+    "projectCost": 2432000000,
+    "operatingProfit": 745647727,
+    "subordinated": {
+      "amount": 832000000,
+      "absorbed": 0
+    },
+    "investor": {
+      "units": 160000,
+      "principal": 1600000000,
+      "profitShare": {
+        "bp": 0,
+        "pct": 0
+      },
+      "profit": 295770739,
+      "payout": 1895770739,
+      "return": {
+        "bp": 1849,
+        "pct": 18.5
+      },
+      "perUnitPayout": 11848,
+      "dust": 90739
+    },
+    "zone": "profit",
+    "check": {
+      "simulationSellThrough": {
+        "bp": 8500,
+        "pct": 85
+      },
+      "simulationInvestorPayout": 1895770739,
+      "matchesSimulation": true
+    },
+    "waterfall": {
+      "model": "festival_v7",
+      "grossSales": 3400000000,
+      "vat": 309090910,
+      "netSales": 3090909090,
+      "platformFee": 123636363,
+      "royalty": 102000000,
+      "fnbIncome": 159375000,
+      "mdIncome": 153000000,
+      "recoveryPool": 3177647727,
+      "capex": 2432000000,
+      "businessProfit": 745647727,
+      "steps": [
+        {
+          "no": 1,
+          "key": "seniorPrincipal",
+          "label": "관객 원금",
+          "to": "senior",
+          "cap": 1600000000,
+          "amount": 1600000000
+        },
+        {
+          "no": 2,
+          "key": "juniorPrincipal",
+          "label": "금융사 원금",
+          "to": "junior",
+          "cap": 832000000,
+          "amount": 832000000
+        },
+        {
+          "no": 3,
+          "key": "operatorBonus",
+          "label": "운영사 성과보수(잔여 10% · 상한 1억)",
+          "to": "operator",
+          "cap": 100000000,
+          "amount": 74564772
+        },
+        {
+          "no": 4,
+          "key": "seniorTarget",
+          "label": "관객 목표수익(원금의 15%까지)",
+          "to": "senior",
+          "cap": 240000000,
+          "amount": 240000000
+        },
+        {
+          "no": 5,
+          "key": "juniorTarget",
+          "label": "금융사 목표수익(원금의 25%까지)",
+          "to": "junior",
+          "cap": 208000000,
+          "amount": 208000000
+        },
+        {
+          "no": 6,
+          "key": "cityFund",
+          "label": "초과이익 50% → 부산 축제기금",
+          "to": "city",
+          "cap": null,
+          "amount": 111541477
+        },
+        {
+          "no": 7,
+          "key": "seniorExcess",
+          "label": "초과이익 나머지 반분 — 관객",
+          "to": "senior",
+          "cap": null,
+          "amount": 55770739
+        },
+        {
+          "no": 8,
+          "key": "juniorExcess",
+          "label": "초과이익 나머지 반분 — 금융사",
+          "to": "junior",
+          "cap": null,
+          "amount": 55770739
+        }
+      ],
+      "unrecovered": 0,
+      "senior": {
+        "label": "관객 선순위",
+        "units": 160000,
+        "principal": 1600000000,
+        "payout": 1895770739,
+        "profit": 295770739,
+        "return": {
+          "bp": 1849,
+          "pct": 18.5
+        },
+        "perUnitPayout": 11848,
+        "dust": 90739,
+        "channel": {
+          "code": "chain",
+          "label": "토큰 보유분 × 1주당 지급(vKRW · devnet)"
+        }
+      },
+      "junior": {
+        "label": "금융사 후순위",
+        "holder": "금융사 A (가상)",
+        "principal": 832000000,
+        "payout": 1095770739,
+        "profit": 263770739,
+        "return": {
+          "bp": 3170,
+          "pct": 31.7
+        },
+        "channel": {
+          "code": "ledger",
+          "label": "계좌부 · 신탁 지급(모의)"
+        }
+      },
+      "operator": {
+        "label": "운영사 성과보수",
+        "holder": "기획사 A (가상)",
+        "amount": 74564772,
+        "channel": {
+          "code": "ledger",
+          "label": "신탁 지급(모의)"
+        }
+      },
+      "city": {
+        "label": "부산시 환원",
+        "holder": "부산 축제기금 (가상)",
+        "royalty": 102000000,
+        "fund": 111541477,
+        "total": 213541477,
+        "note": "로열티 1.02억 + 초과이익 기금 1.12억 → 2028 Baseline 재원",
+        "channel": {
+          "code": "ledger",
+          "label": "신탁 지급(모의)"
+        }
+      },
+      "nextRound": {
+        "code": "BRF-28",
+        "label": "BRF-28 우선 청약권",
+        "eligibility": "보유자",
+        "displayOnly": true,
+        "note": "표시만 — 실제 청약 기능이 아닙니다."
+      }
+    },
+    "request": {
+      "requestedAt": "2026-12-07T06:56:54.504561Z",
+      "requestedBy": {
+        "role": "issuer",
+        "roleLabel": "발행인(SPC)"
+      },
+      "evidence": [
+        {
+          "key": "salesClosed",
+          "label": "판매 마감 · 가상 판매 배치 4/4",
+          "ok": true
+        },
+        {
+          "key": "drawdownsDone",
+          "label": "사업비 인출 M1 ~ M4 완료(신탁 승인)",
+          "ok": true
+        },
+        {
+          "key": "trustReconciled",
+          "label": "신탁 매출금 집계 = 판매 원장",
+          "ok": true
+        }
+      ],
+      "confirmed": false,
+      "confirmedAt": null,
+      "confirmedBy": null
+    },
+    "confirmedBy": null
+  },
+  "settlementRequest": {
+    "requestedAt": "2026-12-07T06:56:54.504561Z",
+    "requestedBy": {
+      "role": "issuer",
+      "roleLabel": "발행인(SPC)"
+    },
+    "evidence": [
+      {
+        "key": "salesClosed",
+        "label": "판매 마감 · 가상 판매 배치 4/4",
+        "ok": true
+      },
+      {
+        "key": "drawdownsDone",
+        "label": "사업비 인출 M1 ~ M4 완료(신탁 승인)",
+        "ok": true
+      },
+      {
+        "key": "trustReconciled",
+        "label": "신탁 매출금 집계 = 판매 원장",
+        "ok": true
+      }
+    ],
+    "confirmed": false,
+    "confirmedAt": null,
+    "confirmedBy": null
+  },
+  "stage": {
+    "code": "collecting",
+    "label": "매출금 집계 중"
+  },
+  "summary": {
+    "deposits": 2080000000,
+    "refunds": 480000000,
+    "juniorIn": 832000000,
+    "drawn": 2432000000,
+    "collections": 3279647727,
+    "payouts": 0,
+    "balance": 3279647727,
+    "totalIn": 6191647727,
+    "totalOut": 2912000000
+  }
+}

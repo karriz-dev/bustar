@@ -19,6 +19,7 @@ import type {
 } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { statusRank } from "../../lib/permissions";
+import { ROLE_NAME } from "../../lib/roles";
 import { agentMeta } from "../agent/AgentSource";
 import { AnnexStatement } from "../festival/AnnexStatement";
 import { thresholdText, zoneView } from "../score/view";
@@ -40,7 +41,7 @@ const sceneLabel: Record<EventScene, string> = {
 const sourceFrom: Record<string, string> = {
   scoreRun: "구조 설계 확정 채점 기록",
   facts: "신고서 기재 사항",
-  issuer: "발행사 원안 값",
+  issuer: "발행인(SPC) 원안 값",
 };
 
 const diffOp: Record<string, string> = { changed: "변경", added: "추가", removed: "삭제" };
@@ -53,7 +54,7 @@ function dotDate(date: string | undefined): string {
 export function kindLabelOf(res: FilingResponse): string {
   const f = res.filing;
   if (f.kindLabel) return f.kindLabel;
-  return f.kind === "issuer_original" ? "발행사 원안" : "STAR Agent 초안";
+  return f.kind === "issuer_original" ? "발행인(SPC) 원안" : "STAR Agent 초안";
 }
 
 export interface ApprovalState {
@@ -79,20 +80,20 @@ export function approvalOf(event: Event, version: number, latest: number): Appro
     return {
       approved: true,
       label: "승인 완료",
-      detail: `Maker 발행사(기획사) → Checker 증권사 · 종목 상태 '${event.status.label}'`,
+      detail: `Maker ${ROLE_NAME.issuer} → Checker ${ROLE_NAME.broker} · 종목 상태 '${event.status.label}'`,
     };
   }
   if (rank === statusRank("ad_review")) {
     return {
       approved: false,
       label: "결재 중 — 광고 심사 단계(승인 전)",
-      detail: "Checker 증권사의 승인을 기다립니다. 승인 전까지 초안입니다.",
+      detail: `Checker ${ROLE_NAME.broker}의 승인을 기다립니다. 승인 전까지 초안입니다.`,
     };
   }
   return {
     approved: false,
     label: "미승인 — 초안",
-    detail: "Maker 발행사(기획사) → Checker 증권사 승인 전까지 확정이 아닙니다.",
+    detail: `Maker ${ROLE_NAME.issuer} → Checker ${ROLE_NAME.broker} 승인 전까지 확정이 아닙니다.`,
   };
 }
 
@@ -126,7 +127,7 @@ function Tag({ children, strong = false }: { children: ReactNode; strong?: boole
   );
 }
 
-/** 문단을 쓴 쪽 — FilingPage 의 originBadge 와 같은 뜻(발행사 원안 · AI · 규칙 문장). 문단 없음(none)은 표시 없음 */
+/** 문단을 쓴 쪽 — FilingPage 의 originBadge 와 같은 뜻(발행인(SPC) 원안 · AI · 규칙 문장). 문단 없음(none)은 표시 없음 */
 function OriginTag({
   origin,
   kind,
@@ -141,7 +142,7 @@ function OriginTag({
     return (
       <Tag>
         <FileText aria-hidden className="size-3" />
-        발행사 원안
+        발행인(SPC) 원안
       </Tag>
     );
   if (origin === "llm")
@@ -189,7 +190,7 @@ function Cover({
   const passed = f.checks.filter((c) => c.ok).length;
   const failed = f.checks.length - passed;
   const writer = original
-    ? "발행사 원안 — 발행사가 낸 문단(AI 아님)"
+    ? "발행인(SPC) 원안 — 발행인이 낸 문단(AI 아님)"
     : `STAR Agent — ${agentMeta(res.agent)}`;
   // 덱 v7 S3 "첫 장에 손실 시작 · 손익분기" — 요약정보 첫 문단(계약: 늘 규칙 문장 · 저장된 채점 값)을 그대로 옮긴다
   const keyRisk = f.sections.find((s) => s.key === "summaryRisk")?.paragraphs?.[0] ?? null;
@@ -245,7 +246,7 @@ function Cover({
       <KeyTable
         label="표지 정보"
         rows={[
-          ["발행인", issuerName ?? "행사 기획사(발행사) — 가상"],
+          ["발행인", issuerName ?? "발행인(SPC) — 가상"],
           [
             "모집 총액",
             `${formatWon(event.offering.amount, { style: "exact" })}(${formatWon(event.offering.amount)}) · 1주 ${formatWon(event.offering.unitPrice, { style: "exact" })} × ${formatShares(event.offering.units)}`,

@@ -24,8 +24,11 @@ import { RouterLink } from "./lib/RouterLink";
  *   /operate/kyc           KYC · 허가 목록 — 데모 KYC 승인(체인 허가 목록 + 잠김 풀기) · 반려 · 철회(§5.3.3)
  *   /operate/subscription  청약 · 배정 — 청약 열기 → 배정 요청(Maker) · 승인(Checker) → 배정분 전송(§5.3.5)
  *   /operate/sales         매출 연동(S8) — 가상 판매 배치 · 판매율 · 65.3% 선
- *   /operate/settlement    정산 · 분배(S9) — 정산 요약 → 분배(vKRW) → 소각(공급량 0)
+ *   /operate/settlement    정산 · 분배(S9) — 정산 요약 → 분배(vKRW) → 소각(공급량 0). 정산 확정은 /trust/settlement
  *   /operate/disclosure    공시 — 투자자 앱에 실린 판매율 · 정산 보고
+ *   /trust/ledger          신탁 계좌(모의) — 원장(줄마다 잔액) · 대사 5개(§0.15.2)
+ *   /trust/drawdown        사업비 인출 M1~M4 — 발행인(SPC) 요청 → 신탁 승인(§0.15.3)
+ *   /trust/settlement      정산 요청(발행인(SPC)) → 정산 확정(신탁) — 분배 · 소각은 /operate/settlement(§0.15.4)
  *   그 밖 메뉴             빈 상태(무엇이 · 언제)
  */
 
@@ -157,6 +160,25 @@ export const routes: RouteObject[] = [
             path: "operate/subscription",
             lazy: async () => ({
               Component: (await import("./features/investors/SubscriptionPage")).SubscriptionPage,
+            }),
+          },
+          // D-49 TRUST · 신탁(api.md §0.15) — 신탁 계좌(모의) · 사업비 인출 M1~M4 · 정산 요청 → 확정
+          {
+            path: "trust/ledger",
+            lazy: async () => ({
+              Component: (await import("./features/trust/TrustLedgerPage")).TrustLedgerPage,
+            }),
+          },
+          {
+            path: "trust/drawdown",
+            lazy: async () => ({
+              Component: (await import("./features/trust/DrawdownPage")).DrawdownPage,
+            }),
+          },
+          {
+            path: "trust/settlement",
+            lazy: async () => ({
+              Component: (await import("./features/trust/TrustSettlementPage")).TrustSettlementPage,
             }),
           },
           {

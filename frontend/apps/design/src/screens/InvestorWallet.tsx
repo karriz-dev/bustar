@@ -188,7 +188,7 @@ export function InvestorWallet({
             ? { reason: "데모 반려 예시 — 같은 지갑으로 신청이 두 번 들어왔습니다." }
             : {})}
           {...(kyc === "revoked"
-            ? { reason: "운영자가 데모 시연을 위해 KYC 를 철회했습니다." }
+            ? { reason: "플랫폼 운영자(BUSTAR)가 데모 시연을 위해 KYC 를 철회했습니다." }
             : {})}
           action={
             kyc === "none" || kyc === "rejected" ? (

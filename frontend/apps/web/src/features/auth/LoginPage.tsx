@@ -97,17 +97,10 @@ function GoogleBlock({
   disabled: boolean;
 }) {
   const { slotRef, state } = useGoogleButton(clientId, onCredential, { text: "continue_with" });
-  // Google 단추 iframe 은 밝은 문서다. 앱(color-scheme dark) 안에서는 브라우저가 iframe 바탕을 흰 사각으로 칠하므로
-  // iframe 에만 light 를 준다(단추는 Google 이 그린 그대로). [bustar-designer] GoogleSignInSlot 으로 옮길 것
+  // iframe 밝은 바탕 · 진행 중 막기(aria-disabled)는 GoogleSignInSlot 이 맡는다
   return (
-    <div
-      className={cx(
-        "flex justify-center [&_iframe]:[color-scheme:light]",
-        disabled && "pointer-events-none opacity-60",
-      )}
-      aria-busy={disabled}
-    >
-      <GoogleSignInSlot slotRef={slotRef} state={state} note={null} />
+    <div aria-busy={disabled}>
+      <GoogleSignInSlot slotRef={slotRef} state={state} note={null} disabled={disabled} />
     </div>
   );
 }
@@ -313,7 +306,7 @@ export function LoginPage() {
           <div className="flex flex-col gap-3">
             {demoErr && <ErrorAlert err={demoErr} />}
             <DemoAccountList
-              title="공개 데모 계정"
+              title={null}
               note={null}
               accounts={(demo.data ?? []).map(toDemoAccount)}
               pendingId={demoLogin.isPending ? demoLogin.variables : null}

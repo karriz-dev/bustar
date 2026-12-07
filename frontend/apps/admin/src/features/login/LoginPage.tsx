@@ -1,9 +1,17 @@
-import { Alert, Button, cx, DataNotice, Field, FlagBadge, Input, Logo, Skeleton } from "@bustar/ui";
+import {
+  Alert,
+  Button,
+  DataNotice,
+  Field,
+  FlagBadge,
+  Input,
+  Logo,
+  RadioCardGroup,
+  Skeleton,
+} from "@bustar/ui";
 import {
   BriefcaseBusiness,
   Building2,
-  Circle,
-  CircleCheck,
   LogIn,
   type LucideIcon,
   UserRound,
@@ -15,6 +23,7 @@ import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { ApiError, errorMessage } from "../../api/client";
 import { useDemoAccounts, useLogin } from "../../api/queries/auth";
 import type { User } from "../../api/types";
+import { ROLE_DOES, roleLabelOf } from "../../lib/roles";
 import { hasLiveSession, useSession } from "../../stores/session";
 import { HealthStatus } from "../health/HealthStatus";
 import { NOTICE_ITEMS } from "../shell/ConsoleShell";
@@ -33,20 +42,12 @@ import { NOTICE_ITEMS } from "../shell/ConsoleShell";
  */
 const PUBLIC_DEMO_PASSWORD = "bustar-demo-2026";
 
-/** 역할 카드 순서(발행사 → 증권사 → 신탁 → 운영자 — 데모 흐름 순) · 아이콘 · 맡는 일(api.md §1.7) */
+/** 역할 카드 순서(발행인(SPC) → 증권사 → 신탁사 → 플랫폼 운영자 — 데모 흐름 순) · 아이콘. 이름 · 한 줄은 lib/roles(D-49) */
 const ROLES: Record<string, { order: number; Icon: LucideIcon; does: string }> = {
-  issuer: {
-    order: 1,
-    Icon: Building2,
-    does: "행사 등록 · 구조 설계 · 신고서 초안 · 광고 심사 요청(Maker)",
-  },
-  broker: {
-    order: 2,
-    Icon: BriefcaseBusiness,
-    does: "광고 · 신고서 승인(Checker) · 청약 열기 · 배정 요청",
-  },
-  trustee: { order: 3, Icon: Vault, does: "배정 승인(Checker) · 정산 · 청약금 보관(모의)" },
-  operator: { order: 4, Icon: Wrench, does: "발행 · 분배 · 소각(체인) · KYC · 데모 리셋" },
+  issuer: { order: 1, Icon: Building2, does: ROLE_DOES.issuer },
+  broker: { order: 2, Icon: BriefcaseBusiness, does: ROLE_DOES.broker },
+  trustee: { order: 3, Icon: Vault, does: ROLE_DOES.trustee },
+  operator: { order: 4, Icon: Wrench, does: ROLE_DOES.operator },
 };
 
 /** 백오피스 계정만 고른다 — 투자자 계정은 투자자 앱(bustar.carl-lee.dev)에서 쓴다 */
@@ -55,7 +56,7 @@ const consoleAccounts = (accounts: User[]) =>
     .filter((a) => a.role !== "investor")
     .sort((a, b) => (ROLES[a.role]?.order ?? 9) - (ROLES[b.role]?.order ?? 9));
 
-/** 역할 카드(라디오) — 키보드는 화살표로 고르고, 초점은 카드 테두리로 보인다 */
+/** 역할 카드(@bustar/ui RadioCardGroup — 네이티브 라디오라 화살표로 고르고, 초점은 카드 테두리 밖 선) */
 function RoleCards({
   accounts,
   value,
@@ -66,57 +67,25 @@ function RoleCards({
   onChange: (username: string) => void;
 }) {
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend className="mb-2 p-0 text-sm font-semibold text-fg">역할(데모 계정)</legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {accounts.map((a) => {
-          const meta = ROLES[a.role];
-          const Icon = meta?.Icon ?? UserRound;
-          const checked = a.username === value;
-          return (
-            <label
-              key={a.id}
-              className={cx(
-                "relative flex min-h-(--bx-touch) cursor-pointer items-start gap-3 rounded-md border bg-surface-2 p-3 transition-colors duration-(--bx-dur-fast)",
-                "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                checked ? "border-accent" : "border-line hover:border-line-strong",
-              )}
-            >
-              <input
-                type="radio"
-                name="account"
-                value={a.username}
-                checked={checked}
-                onChange={() => onChange(a.username)}
-                className="sr-only"
-              />
-              <span
-                aria-hidden
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-surface-3 text-fg"
-              >
-                <Icon className="size-5" />
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-sm font-bold text-fg">{a.roleLabel}</span>
-                  <span className="font-mono text-2xs text-fg-muted">{a.username}</span>
-                </span>
-                {meta && <span className="text-xs text-fg-body">{meta.does}</span>}
-              </span>
-              {checked ? (
-                <CircleCheck aria-hidden className="size-5 shrink-0 text-accent" />
-              ) : (
-                <Circle aria-hidden className="size-5 shrink-0 text-fg-muted" />
-              )}
-            </label>
-          );
-        })}
-      </div>
-      <p className="m-0 text-xs text-fg-muted">
-        가상 계정입니다. 요청(Maker)과 승인(Checker)은 다른 계정이 합니다 · 실행 권한은 서버가
-        확인합니다.
-      </p>
-    </fieldset>
+    <RadioCardGroup
+      legend="역할(데모 계정)"
+      name="account"
+      columns={2}
+      value={value}
+      onChange={onChange}
+      options={accounts.map((a) => {
+        const meta = ROLES[a.role];
+        const Icon = meta?.Icon ?? UserRound;
+        return {
+          value: a.username,
+          label: roleLabelOf(a.role, a.roleLabel),
+          sub: a.username,
+          ...(meta ? { description: meta.does } : {}),
+          icon: <Icon />,
+        };
+      })}
+      note="가상 계정입니다. 요청(Maker)과 승인(Checker)은 다른 계정이 합니다 · 실행 권한은 서버가 확인합니다."
+    />
   );
 }
 
@@ -138,7 +107,7 @@ function LoginForm({ accounts, demo }: { accounts: User[]; demo: boolean }) {
   const navigate = useNavigate();
   const login = useLogin();
   const next = safeNext(params.get("next"));
-  // ?as=<아이디> 로 온 계정(결재 흐름의 "계정 바꾸기") → 없으면 데모 흐름(S1 · S2)을 시작하는 발행사
+  // ?as=<아이디> 로 온 계정(결재 흐름의 "계정 바꾸기") → 없으면 데모 흐름(S1 · S2)을 시작하는 발행인(SPC)
   const wanted = params.get("as");
   const [username, setUsername] = useState(
     (
@@ -222,8 +191,8 @@ function BrandPanel() {
           STAR Launch 발행 콘솔
         </p>
         <p className="m-0 text-sm text-fg-body lg:text-md">
-          발행사 · 증권사 · 신탁 · 운영자가 행사 한 건을 등록부터 승인 · 발행 · 정산 · 공시까지 나눠
-          맡습니다.
+          발행인(SPC) · 증권사 · 신탁사 · 플랫폼 운영자(BUSTAR)가 행사 한 건을 등록부터 승인 · 발행
+          · 정산 · 공시까지 나눠 맡습니다. 돈은 신탁에 보관되고(모의), 기획사는 위탁 운영사입니다.
         </p>
       </div>
     </section>

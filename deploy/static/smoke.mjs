@@ -382,7 +382,8 @@ try {
     log("admin 로그인 뒤", new URL(page.url()).pathname);
     check("admin 로그인 → /issue/score", ok && new URL(page.url()).pathname === "/issue/score", page.url());
     await page.screenshot({ path: `${OUT}/admin-after-login.png` });
-    for (const path of ["/issue/score", "/operate/settlement", "/issue/launch"]) {
+    // /trust/ledger(D-49 신탁 원장 — GET /events/{id}/trust, 백엔드 §0.15 가 함께 배포돼 있어야 200)
+    for (const path of ["/issue/score", "/operate/settlement", "/issue/launch", "/trust/ledger"]) {
       let r2 = null;
       let err = "";
       try {

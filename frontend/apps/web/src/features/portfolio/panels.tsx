@@ -10,7 +10,7 @@ import {
   Skeleton,
   SubscriptionCard,
 } from "@bustar/ui";
-import { ClipboardList, Coins, Link2 } from "lucide-react";
+import { ClipboardList, Coins, Landmark, Link2 } from "lucide-react";
 import { errorMessage } from "../../api/client";
 import {
   isMissingRoute,
@@ -23,7 +23,7 @@ import { formatDateTime } from "../../lib/datetime";
 import { shareLink } from "../../lib/share";
 import { useToasts } from "../../stores/toast";
 import { ServerPending } from "../auth/ServerPending";
-import { toSubscriptionCardProps } from "../wallet/view";
+import { CUSTODY_LINE, toSubscriptionCardProps } from "../wallet/view";
 
 /*
  * 내 투자의 탭 패널 — 청약 · 공유 링크, 그리고 내 계좌(GET /me/portfolio)가 아직 없을 때(404) 물러나는 예전 보유 목록.
@@ -105,6 +105,10 @@ export function Subscriptions() {
     );
   return (
     <div className="flex flex-col gap-3">
+      <p className="m-0 flex items-start gap-1.5 text-sm text-fg">
+        <Landmark aria-hidden className="mt-0.5 size-4 shrink-0 text-fg-body" />
+        <span>{CUSTODY_LINE}</span>
+      </p>
       {subs.data.items.map((s) => (
         <SubscriptionCard key={s.id} {...toSubscriptionCardProps(s)} />
       ))}

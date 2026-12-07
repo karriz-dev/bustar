@@ -1,0 +1,160 @@
+{
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다.",
+      "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다."
+    ]
+  },
+  "event": {
+    "id": "e0000000-0000-4000-8000-000000000027",
+    "code": "BRF-27",
+    "status": {
+      "code": "closed",
+      "label": "소각 · 종료"
+    },
+    "inputVersion": 2,
+    "allowedActions": []
+  },
+  "ledger": [
+    {
+      "batchNo": 1,
+      "entryNo": 1,
+      "channel": {
+        "code": "ticket",
+        "label": "업그레이드권(예매처 · 가상)"
+      },
+      "label": "1차 판매(D-30)",
+      "quantity": 14875,
+      "amount": 1190000000,
+      "createdAt": "2026-12-07T06:47:00.958277Z"
+    },
+    {
+      "batchNo": 2,
+      "entryNo": 1,
+      "channel": {
+        "code": "ticket",
+        "label": "업그레이드권(예매처 · 가상)"
+      },
+      "label": "2차 판매(D-14)",
+      "quantity": 12750,
+      "amount": 1020000000,
+      "createdAt": "2026-12-07T06:47:00.958278Z"
+    }
+  ],
+  "sales": {
+    "virtual": true,
+    "notice": "가상 예매 데이터 · 모의 연동",
+    "product": {
+      "code": "upgrade_pass",
+      "label": "업그레이드권"
+    },
+    "festival": {
+      "grossSales": 3400000000,
+      "vat": 309090910,
+      "netSales": 3090909090,
+      "platformFee": 123636363,
+      "royalty": 102000000,
+      "zoneIncome": 312375000,
+      "recoveryPool": 3177647727,
+      "capex": 2432000000,
+      "seniorCovered": {
+        "bp": 10000,
+        "pct": 100
+      }
+    },
+    "asOf": "2026-12-07T06:47:00.958282Z",
+    "ticketCapacity": 50000,
+    "ticketsSold": 42500,
+    "sellThrough": {
+      "bp": 8500,
+      "pct": 85
+    },
+    "baseSellThrough": {
+      "bp": 8500,
+      "pct": 85
+    },
+    "breakEven": {
+      "exists": true,
+      "sellThrough": {
+        "bp": 6505,
+        "pct": 65.1
+      },
+      "note": ""
+    },
+    "lossStart": {
+      "exists": true,
+      "sellThrough": {
+        "bp": 4280,
+        "pct": 42.8
+      },
+      "note": ""
+    },
+    "zone": "profit",
+    "revenue": {
+      "ticket": 3400000000,
+      "sponsor": 0,
+      "fnbMd": 312375000,
+      "total": 3712375000
+    },
+    "sponsor": {
+      "confirmed": 0,
+      "target": 0
+    },
+    "batchesDone": 4,
+    "batchesTotal": 4,
+    "nextBatch": null,
+    "complete": true,
+    "history": [
+      {
+        "batchNo": 1,
+        "label": "1차 판매(D-30)",
+        "at": "2026-12-07T06:47:00.958277Z",
+        "ticketsSold": 14875,
+        "sellThrough": {
+          "bp": 2975,
+          "pct": 29.8
+        },
+        "revenueTotal": 1190000000
+      },
+      {
+        "batchNo": 2,
+        "label": "2차 판매(D-14)",
+        "at": "2026-12-07T06:47:00.958278Z",
+        "ticketsSold": 27625,
+        "sellThrough": {
+          "bp": 5525,
+          "pct": 55.3
+        },
+        "revenueTotal": 2210000000
+      },
+      {
+        "batchNo": 3,
+        "label": "3차 판매(D-7)",
+        "at": "2026-12-07T06:47:00.958279Z",
+        "ticketsSold": 36125,
+        "sellThrough": {
+          "bp": 7225,
+          "pct": 72.3
+        },
+        "revenueTotal": 2890000000
+      },
+      {
+        "batchNo": 4,
+        "label": "현장 판매 · 확장 존 F&B · MD(D-DAY)",
+        "at": "2026-12-07T06:47:00.958282Z",
+        "ticketsSold": 42500,
+        "sellThrough": {
+          "bp": 8500,
+          "pct": 85
+        },
+        "revenueTotal": 3712375000
+      }
+    ]
+  }
+}

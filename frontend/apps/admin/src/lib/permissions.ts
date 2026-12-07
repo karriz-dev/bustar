@@ -15,6 +15,13 @@ const actionRoles: Partial<Record<EventAction, readonly Role[]>> = {
   approve: ["broker", "operator"],
   open_subscribe: ["operator", "broker"],
   issue: ["operator"],
+  // D-49(api.md §0.15.5) — 정산 확정은 신탁(Checker, 발행인(SPC) 요청 뒤). 플랫폼 운영자는 403
+  settle: ["trustee"],
+  allocation_request: ["broker", "operator"],
+  allocation_approve: ["trustee", "operator"],
+  drawdown_request: ["issuer"],
+  drawdown_approve: ["trustee"],
+  settlement_request: ["issuer"],
 };
 
 export function roleCan(role: Role | undefined, action: EventAction): boolean {
@@ -36,12 +43,12 @@ export function statusRank(code: StatusCode | string | undefined): number {
   return STATUS_ORDER.indexOf(code as StatusCode) + 1;
 }
 
-/** 이 역할이 데모 리셋을 할 수 있는가(§7: 운영자만) */
+/** 이 역할이 데모 리셋을 할 수 있는가(§7: 플랫폼 운영자만) */
 export function canResetDemo(role: Role | undefined): boolean {
   return role === "operator";
 }
 
-/** STAR Agent 를 부를 수 있는 쓰기(근거 문장 만들기 · 신고서 초안) — docs/api.md §6.1: 발행사 · 운영자만 */
+/** STAR Agent 를 부를 수 있는 쓰기(근거 문장 만들기 · 신고서 초안) — docs/api.md §6.1: 발행인(SPC) · 플랫폼 운영자만 */
 export function canCallAgent(role: Role | undefined): boolean {
   return role === "issuer" || role === "operator";
 }

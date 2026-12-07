@@ -70,7 +70,7 @@ export function ConsoleStructure() {
         }
         footer={
           <div className="flex flex-col gap-1 text-xs">
-            <span className="font-semibold text-fg">기획사 A (가상) · Maker</span>
+            <span className="font-semibold text-fg">발행인(SPC) · Maker</span>
             <span className="text-fg-muted">데모 계정</span>
           </div>
         }

@@ -100,7 +100,13 @@ export type EventAction =
   | "start_ops"
   | "settle"
   | "distribute"
-  | "close";
+  | "close"
+  // D-49(api.md §0.15.5) — 상태를 바꾸지 않는 Maker/Checker 단계. 역할은 따로 거른다(lib/permissions.ts)
+  | "allocation_request"
+  | "allocation_approve"
+  | "drawdown_request"
+  | "drawdown_approve"
+  | "settlement_request";
 
 /* ---------- 채점 입력 (§4.1) ---------- */
 
@@ -754,7 +760,7 @@ export interface FilingStatement {
 
 export interface Filing {
   version: number;
-  /** draft = STAR Agent 초안 · issuer_original = 발행사 원안(LLM 없음, 규칙 문단) */
+  /** draft = STAR Agent 초안 · issuer_original = 발행인(SPC) 원안(LLM 없음, 규칙 문단) */
   kind?: "draft" | "issuer_original" | string;
   kindLabel?: string;
   statements?: FilingStatement[];
@@ -1325,6 +1331,10 @@ export interface Settlement {
   };
   /** §0.9(v7) 축제 종목만 */
   waterfall?: SettlementWaterfall | null;
+  /** D-49(§0.15.4) 발행인(SPC)의 정산 요청(Maker). 요청 미리보기면 null */
+  request?: SettlementRequest | null;
+  /** D-49 정산을 확정한 신탁(Checker) */
+  confirmedBy?: RoleRef | null;
 }
 
 export interface WaterfallStep {
@@ -1650,4 +1660,138 @@ export interface OpsSignal {
   /** 서버가 쓴 한 줄(토스트에 그대로) */
   summary: string;
   at: string;
+}
+
+/* ---------- 신탁 · SPC (§0.15, D-49) — 신탁 · 계좌부는 모의, 주체는 모두 가상 ---------- */
+
+/** 역할 + 표시 이름(서버 글 그대로) */
+export interface RoleRef {
+  role: Role;
+  roleLabel: string;
+}
+
+/** §0.15.2 stage.code */
+export type TrustStageCode =
+  | "empty"
+  | "subscribing"
+  | "funded"
+  | "drawing"
+  | "drawn"
+  | "collecting"
+  | "settled"
+  | "closed";
+
+/** 원장 합계 — 서버가 기록에서 계산(화면은 더하지 않는다) */
+export interface TrustSummary {
+  deposits: number;
+  refunds: number;
+  juniorIn: number;
+  drawn: number;
+  collections: number;
+  payouts: number;
+  balance: number;
+  /** 들어온 줄 합 · 나간 줄 합(12-07 밤 더함) — 늘 balance = totalIn − totalOut(서버 값) */
+  totalIn: number;
+  totalOut: number;
+}
+
+/** 원장 줄이 가리키는 기록. 체인 줄(관객 분배)만 서명 · 탐색기가 있다 */
+export type TrustEntryLink =
+  | { type: "allocation" }
+  | { type: "drawdown"; milestone: string }
+  | { type: "sales_batch"; batchNo: number }
+  | {
+      type: "chain";
+      operation: string;
+      signature: string | null;
+      explorerUrl: string | null;
+    };
+
+export interface TrustEntry {
+  seq: number;
+  at: string;
+  kind: CodeLabel;
+  direction: "in" | "out";
+  amount: number;
+  /** 이 줄 뒤 잔액 */
+  balance: number;
+  counterparty: string;
+  memo: string;
+  milestone: string | null;
+  link: TrustEntryLink | null;
+}
+
+export type DrawdownStatusCode = "locked" | "ready" | "requested" | "approved";
+
+export interface Drawdown {
+  milestone: string;
+  no: number;
+  label: string;
+  dday: string;
+  date: string | null;
+  amount: number;
+  /** 누적 — 서버 값 */
+  cumulative: number;
+  items: string;
+  payee: string;
+  evidence: { key: string; label: string }[];
+  status: CodeLabel<DrawdownStatusCode>;
+  request: { at: string; by: RoleRef | null; evidence: string[] } | null;
+  approval: { at: string; by: RoleRef | null } | null;
+  /** 금융사 A 확인(모의) — 표시만(계정 없음) */
+  coSign: { label: string; holder: string; confirmed: boolean };
+}
+
+export interface SettlementRequest {
+  requestedAt: string;
+  requestedBy: RoleRef | null;
+  /** 서버가 확인한 근거 */
+  evidence: { key: string; label: string; ok: boolean }[];
+  confirmed: boolean;
+  confirmedAt: string | null;
+  confirmedBy: RoleRef | null;
+}
+
+export interface TrustCheck {
+  key: string;
+  label: string;
+  /** null = 아직 그 단계 전 */
+  ok: boolean | null;
+  expected: number;
+  actual: number;
+}
+
+export interface TrustState {
+  balance: number;
+  summary: TrustSummary;
+  stage: CodeLabel<TrustStageCode>;
+}
+
+/** GET /events/{id}/trust */
+export interface TrustResponse extends TrustState {
+  event: EventRef;
+  account: { trustee: string; name: string; kind: string; mock: boolean; note: string };
+  entries: TrustEntry[];
+  drawdowns: Drawdown[];
+  settlementRequest: SettlementRequest | null;
+  /** 정산 요청 뒤 · 확정 전 미리보기(§0.15.4 — 요청 응답 preview 와 같은 꼴, 저장 안 함). 그 밖에는 null */
+  settlementPreview?: Settlement | null;
+  checks: TrustCheck[];
+  disclosure: Disclosure;
+}
+
+/** POST /drawdowns · /drawdowns/{m}/approve */
+export interface DrawdownWriteResponse {
+  event: EventRef;
+  drawdown: Drawdown;
+  trust: TrustState;
+  disclosure: Disclosure;
+}
+
+/** POST /settlement/request — preview 는 확정 전 계산(저장 안 함) */
+export interface SettlementRequestResponse {
+  event: EventRef;
+  settlementRequest: SettlementRequest;
+  preview: Settlement;
+  disclosure: Disclosure;
 }

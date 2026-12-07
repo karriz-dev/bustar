@@ -23,16 +23,10 @@ import {
   WaterfallBar,
   ZoneBadge,
 } from "@bustar/ui";
-import { ArrowRight, CheckCircle2, Coins, Flame, Lock, Scale } from "lucide-react";
+import { ArrowRight, CheckCircle2, Coins, Flame, Lock } from "lucide-react";
 import { useState } from "react";
-import { errorMessage } from "../../api/client";
-import {
-  useCloseEvent,
-  useDistribute,
-  useSales,
-  useSettle,
-  useSettlement,
-} from "../../api/queries/sales";
+import { useCloseEvent, useDistribute, useSales, useSettlement } from "../../api/queries/sales";
+import { useTrust } from "../../api/queries/trust";
 import type {
   ChainResult,
   Event,
@@ -43,6 +37,7 @@ import type {
 } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { statusRank } from "../../lib/permissions";
+import { ROLE_NAME } from "../../lib/roles";
 import { useSession } from "../../stores/session";
 import { ChainPendingCard, ChainTxCard } from "../chain/ChainTxCard";
 import { ChainWriteError, useElapsed } from "../chain/chainUi";
@@ -182,61 +177,60 @@ function burnOf(burn: ChainResult | null, supply: Supply | null): SettlementBurn
   };
 }
 
-/** 정산 전: 정산 확정(운영자 · 신탁) */
+/**
+ * 정산 전: 정산 요청(발행인(SPC)) → 정산 확정(신탁) 상태와 그 화면으로 가는 길(D-49 · api.md §0.15.4).
+ * 정산 확정은 신탁(Checker)만 한다 — 플랫폼 운영자는 403 이라 이 화면에는 확정 단추를 두지 않는다.
+ */
 function SettleCard({ event }: { event: Event }) {
   const role = useSession((s) => s.user?.role);
   const sales = useSales(event.id);
-  const settle = useSettle(event.id);
-  const canSettle =
-    (role === "operator" || role === "trustee") && event.status.code === "operating";
+  const trust = useTrust(event.id);
   const s = sales.data?.sales;
+  const sr = trust.data?.settlementRequest ?? null;
+  const step = sr
+    ? `정산 요청됨(${sr.requestedBy?.roleLabel ?? ROLE_NAME.issuer} · ${formatDateTime(sr.requestedAt)}) — ${trust.data?.account.trustee ?? ROLE_NAME.trustee}의 확정을 기다립니다.`
+    : "아직 정산 요청 전입니다.";
   return (
     <Card padding="lg">
       <CardHeader
         eyebrow="S9 · 정산"
-        title="정산 확정 — 원장 합계 → 투자자 배분"
+        title="정산 요청 → 확정 — 원장 합계 → 배분"
         level={2}
         meta={<FlagBadge kind="mock" label="가상 매출 원장 · 모의 연동" />}
       />
       <div className="flex flex-col gap-3">
         <p className="m-0 text-sm text-fg-body">
-          행사가 끝난 뒤 매출 원장 합계로 영업이익을 확정하고, 투자자 원금 · 이익 몫 · 1주당
-          배분액을 계산합니다(서버). 계산은 판매율 시뮬레이션의 같은 판매율 행과 맞춰 봅니다.
+          행사가 끝나면 {ROLE_NAME.issuer}이 정산을 요청(Maker)하고 {ROLE_NAME.trustee}가
+          확정(Checker)합니다. 확정하면 서버가 회수재원을 배분 순서대로 계산해 기록하고, 이 화면에서{" "}
+          {ROLE_NAME.operator}가 관객 분배 · 소각(체인)을 실행합니다.
         </p>
         {s && (
           <p className="m-0 text-sm text-fg">
             매출 원장: 배치 {s.batchesDone}/{s.batchesTotal} · 판매율{" "}
             {formatPercent(s.sellThrough.pct)} · 매출 합계 {formatWon(s.revenue.total)}
-            {!s.complete && " — 가상 판매 배치가 모두 끝나야 정산할 수 있습니다."}
+            {!s.complete && " — 가상 판매 배치가 모두 끝나야 정산을 요청할 수 있습니다."}
           </p>
         )}
-        {s && !s.complete && (
-          <div>
-            <ButtonLink href="/operate/sales" size="sm" iconEnd={<ArrowRight />}>
+        {trust.isSuccess && <p className="m-0 text-sm font-semibold text-fg">{step}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          {s && !s.complete && (
+            <ButtonLink
+              href="/operate/sales"
+              size="sm"
+              variant="secondary"
+              iconEnd={<ArrowRight />}
+            >
               매출 연동으로
             </ButtonLink>
-          </div>
-        )}
-        {canSettle ? (
-          <div>
-            <Button
-              variant="primary"
-              iconStart={<Scale />}
-              loading={settle.isPending}
-              disabled={s ? !s.complete : false}
-              onClick={() => settle.mutate()}
-            >
-              정산 확정
-            </Button>
-          </div>
-        ) : (
-          <p className="m-0 text-xs text-fg-muted">정산은 운영자 · 신탁이 확정합니다.</p>
-        )}
-        {settle.isError && (
-          <Alert variant="danger" title="정산하지 못했습니다" live>
-            <p className="m-0">{errorMessage(settle.error)}</p>
-          </Alert>
-        )}
+          )}
+          <ButtonLink href="/trust/settlement" size="sm" iconEnd={<ArrowRight />}>
+            {role === "issuer" && !sr
+              ? "정산 요청으로"
+              : role === "trustee" && sr
+                ? "정산 확정으로"
+                : "정산 요청 · 확정 보기"}
+          </ButtonLink>
+        </div>
       </div>
     </Card>
   );

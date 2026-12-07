@@ -68,10 +68,10 @@ const checklistOf: Record<FilingSectionCode, ChecklistStatus> = {
   missing: "missing",
 };
 
-/** 목차 문단을 쓴 쪽(sections[].origin) — 발행사 원안 · AI 초안 · 규칙 문장. 문단 없음(none)은 표시 없음 */
+/** 목차 문단을 쓴 쪽(sections[].origin) — 발행인(SPC) 원안 · AI 초안 · 규칙 문장. 문단 없음(none)은 표시 없음 */
 function originBadge(origin: string | undefined, kind: string | undefined) {
   if (kind === "issuer_original" || origin === "issuer")
-    return <span className="text-2xs text-fg-muted">발행사 원안</span>;
+    return <span className="text-2xs text-fg-muted">발행인(SPC) 원안</span>;
   if (origin === "llm") return <FlagBadge kind="ai-draft" />;
   if (origin === "rules") return <FlagBadge kind="fallback" label="규칙 문장" />;
   return undefined;
@@ -338,7 +338,7 @@ function OutlineCard({
         <MockBadge from={from} />
         {f.kind === "issuer_original" ? (
           <Badge tone="neutral" icon={<FileText />}>
-            {f.kindLabel || "발행사 원안"}
+            {f.kindLabel ?? "발행인(SPC) 원안"}
           </Badge>
         ) : (
           <AgentSourceBadges agent={res.agent} />
@@ -459,7 +459,9 @@ export function FilingBody({ event }: { event: Event }) {
               description="구조 설계 확정 값으로 목차 8개와 항목별 초안 문단을 만들고, 필수 기재 누락을 규칙으로 점검합니다. 원금 손실 시작 판매율은 저장된 채점 · 시뮬 결과에서 옮깁니다."
               action={
                 draftButton ?? (
-                  <p className="m-0 text-xs text-fg-muted">초안은 발행사 · 운영자가 만듭니다.</p>
+                  <p className="m-0 text-xs text-fg-muted">
+                    초안은 발행인(SPC) · 플랫폼 운영자가 만듭니다.
+                  </p>
                 )
               }
             />
@@ -532,7 +534,7 @@ export function FilingBody({ event }: { event: Event }) {
                   }
                 >
                   <p className="m-0">
-                    다음은 홍보 문구 분류와 광고 심사(발행사 → 증권사 승인)입니다.
+                    다음은 홍보 문구 분류와 광고 심사(발행인(SPC) → 증권사 승인)입니다.
                   </p>
                 </Alert>
               )}

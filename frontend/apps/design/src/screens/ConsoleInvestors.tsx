@@ -107,14 +107,14 @@ function ConsoleFrame({
   );
 }
 
-/** 콘솔 · KYC 대기 · 승인/철회 — design.md 12.14 (운영자). confirm 이면 승인 확인 창을 연 상태 */
+/** 콘솔 · KYC 대기 · 승인/철회 — design.md 12.14 (플랫폼 운영자). confirm 이면 승인 확인 창을 연 상태 */
 export function ConsoleKyc({ confirm = false }: { confirm?: boolean }) {
   const [open, setOpen] = useState(confirm);
   return (
     <ConsoleFrame
       value="kyc"
       title="KYC · 허가 목록"
-      who="운영자 (가상)"
+      who="플랫폼 운영자(BUSTAR)"
       actions={
         <>
           <FlagBadge kind="mock" label="데모 KYC · 실제 신원 확인 아님" />
@@ -236,7 +236,7 @@ export function ConsoleKyc({ confirm = false }: { confirm?: boolean }) {
 
 /**
  * 콘솔 · 청약 · 배정(Maker/Checker) — design.md 12.14. role=broker 는 요청한 증권사(Maker) 화면,
- * role=operator 는 승인할 운영자 · 신탁(Checker) 화면
+ * role=operator 는 승인할 신탁(Checker) 화면(D-49 — 배정 승인은 신탁)
  */
 export function ConsoleAllocation({ role = "operator" }: { role?: "broker" | "operator" }) {
   const checker = role === "operator";
@@ -244,7 +244,7 @@ export function ConsoleAllocation({ role = "operator" }: { role?: "broker" | "op
     <ConsoleFrame
       value="subscribe"
       title="청약 · 배정"
-      who={checker ? "운영자 (가상)" : "증권사 (가상)"}
+      who={checker ? "신탁사 A (가상)" : "증권사 A (가상)"}
       actions={
         <>
           <FlagBadge kind="virtual" />
@@ -324,8 +324,8 @@ export function ConsoleAllocation({ role = "operator" }: { role?: "broker" | "op
           <ApprovalItem
             code="APR-0419"
             title="배정 확정 · 초과청약 1.3배 안분"
-            maker="증권사"
-            checker="운영자 · 신탁"
+            maker="증권사 A (가상)"
+            checker="신탁사 A (가상)"
             status="waiting"
             detail="청약 52,000주 → 배정 40,000주 · 환급 1.2억 원(모의)"
             time="07.20 17:40"
@@ -342,7 +342,7 @@ export function ConsoleAllocation({ role = "operator" }: { role?: "broker" | "op
                 }
               : {
                   actionNote:
-                    "요청한 사람(Maker)은 승인할 수 없습니다. 운영자 · 신탁(Checker) 계정으로 승인합니다.",
+                    "요청한 사람(Maker)은 승인할 수 없습니다. 신탁(Checker) 계정으로 승인합니다.",
                 })}
           />
         </Card>

@@ -37,6 +37,8 @@ export interface GoogleSignInSlotProps {
   note?: ReactNode;
   /** 갤러리 · 시험용 — 외부 스크립트 없이 자리만 보인다(Google 단추를 흉내 내지 않는다) */
   placeholder?: boolean;
+  /** 다른 로그인이 진행 중 — 누를 수 없게(aria-disabled · 불투명도 60%) */
+  disabled?: boolean;
   className?: string;
 }
 
@@ -50,10 +52,20 @@ export function GoogleSignInSlot({
   error,
   note = GOOGLE_SIGNIN_NOTE,
   placeholder = false,
+  disabled = false,
   className,
 }: GoogleSignInSlotProps) {
   return (
-    <div className={cx("flex w-full flex-col items-center gap-2", className)}>
+    <div
+      aria-disabled={disabled || undefined}
+      className={cx(
+        // Google 단추 iframe 은 밝은 문서 — 다크 문서(color-scheme dark) 안에서 브라우저가 iframe 바탕을
+        // 흰 사각으로 칠하지 않게 iframe 에만 light 를 준다(단추는 Google 이 그린 그대로)
+        "flex w-full flex-col items-center gap-2 [&_iframe]:[color-scheme:light]",
+        disabled && "pointer-events-none opacity-60",
+        className,
+      )}
+    >
       {state === "error" ? (
         <Alert variant="warning" title="Google 로그인을 불러오지 못했습니다" className="w-full">
           <p>{error ?? "잠시 뒤 다시 시도하거나 아래 데모 투자자로 둘러볼 수 있습니다."}</p>
@@ -115,9 +127,12 @@ export interface DemoAccountListProps {
   /** 로그인 중인 계정 */
   pendingId?: string | null | undefined;
   disabled?: boolean;
-  title?: ReactNode;
-  /** 제목 아래 안내 */
-  note?: ReactNode;
+  /** 제목. null 이면 제목 줄 없음(하단 시트 제목이 같은 말을 할 때 — design.md 7.6 · 12.8) */
+  title?: ReactNode | null;
+  /** 제목 아래 안내. null 이면 없음 */
+  note?: ReactNode | null;
+  /** 목록 이름(낭독기) — 제목이 없을 때 쓴다 */
+  label?: string;
   className?: string;
 }
 
@@ -131,15 +146,23 @@ export function DemoAccountList({
   disabled = false,
   title = "데모 투자자로 둘러보기",
   note = "가입 없이 준비된 가상 투자자로 들어갑니다(공개 데모 계정).",
+  label = "데모 계정",
   className,
 }: DemoAccountListProps) {
+  const hasTitle = title !== null && title !== undefined && title !== false;
+  const hasNote = note !== null && note !== undefined && note !== false;
   return (
     <section className={cx("flex flex-col gap-2", className)}>
-      <div>
-        <h2 className="m-0 text-md font-bold text-fg">{title}</h2>
-        {note && <p className="m-0 text-xs text-fg-body">{note}</p>}
-      </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      {(hasTitle || hasNote) && (
+        <div>
+          {hasTitle && <h2 className="m-0 text-md font-bold text-fg">{title}</h2>}
+          {hasNote && <p className="m-0 text-xs text-fg-body">{note}</p>}
+        </div>
+      )}
+      <ul
+        aria-label={hasTitle ? undefined : label}
+        className="m-0 flex list-none flex-col gap-2 p-0"
+      >
         {accounts.map((a) => {
           const pending = pendingId === a.id;
           return (

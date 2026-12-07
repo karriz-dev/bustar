@@ -246,6 +246,7 @@ export function SubscribeFlow({
       max={e.shares}
       acknowledged={ack}
       onAcknowledgedChange={setAck}
+      // D-49: 보관처는 라이브러리 기본 "신탁사 A (가상)" — 모의 연동 배지는 시트가 함께 단다
       {...(r.disclosed && r.lossStart.exists
         ? {
             lossStartText: `판매율이 ${formatPercent(r.lossStart.sellThrough.pct)} 아래로 떨어지면 원금 손실이 시작됩니다.`,

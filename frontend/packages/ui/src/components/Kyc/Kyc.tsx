@@ -63,9 +63,9 @@ export function KycBadge({ status, label, size = "sm", className }: KycBadgeProp
 }
 
 const kycText: Record<KycState, string> = {
-  none: "청약하려면 투자자 확인(KYC)을 신청해 주세요. 데모 KYC 라 실제 신원을 확인하지 않고, 운영자가 승인하면 끝납니다.",
+  none: "청약하려면 투자자 확인(KYC)을 신청해 주세요. 데모 KYC 라 실제 신원을 확인하지 않고, 플랫폼 운영자(BUSTAR)가 승인하면 끝납니다.",
   pending:
-    "운영자가 확인하고 있습니다. 승인되면 내 지갑이 종목의 허가 목록(KYC 화이트리스트)에 오르고 토큰 계정 잠김이 풀립니다.",
+    "플랫폼 운영자(BUSTAR)가 확인하고 있습니다. 승인되면 내 지갑이 종목의 허가 목록(KYC 화이트리스트)에 오르고 토큰 계정 잠김이 풀립니다.",
   verified: "청약할 수 있습니다. 내 지갑이 허가 목록에 올라 배정된 종목 토큰을 받을 수 있습니다.",
   rejected:
     "KYC 신청이 반려되었습니다. 다시 신청할 수 있습니다. 승인된 적이 없어 지갑 · 보유에는 바뀐 것이 없습니다.",
@@ -90,7 +90,7 @@ function kycSteps(
     },
     {
       id: "review",
-      label: "운영자 확인",
+      label: "플랫폼 운영자 확인",
       description:
         status === "rejected"
           ? (reason ?? "반려되었습니다 — 다시 신청할 수 있습니다.")
@@ -138,7 +138,7 @@ export interface KycStatusProps {
 }
 
 /**
- * 투자자 확인(KYC) 칸 — 상태 배지 · 설명 · 단계(신청 → 운영자 확인 → 허가 목록 등록) · 행동.
+ * 투자자 확인(KYC) 칸 — 상태 배지 · 설명 · 단계(신청 → 플랫폼 운영자 확인 → 허가 목록 등록) · 행동.
  * "데모 KYC · 실제 신원 확인 아님"을 늘 보인다(design.md 9).
  */
 export function KycStatus({

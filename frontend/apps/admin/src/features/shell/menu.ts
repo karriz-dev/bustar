@@ -25,6 +25,8 @@ export interface MenuItem {
   doneAt?: StatusCode;
   /** 잠겼을 때 이유(design.md 12.3) */
   lockedReason?: string;
+  /** 누가 무엇을 하는가(Maker → Checker) — 빈 상태 화면에도 보인다(D-49) */
+  who?: string;
 }
 
 export interface MenuGroup {
@@ -174,6 +176,50 @@ export const menu: MenuGroup[] = [
         ready: true,
         opensAt: "approved",
         lockedReason: "⑤ 승인 뒤에 열립니다",
+      },
+    ],
+  },
+  {
+    // D-49 신탁 · SPC(api.md §0.15 · design.md 12.19). 요청(Maker)과 승인(Checker)은 한 화면에서(계정을 바꿔 이어 하기)
+    label: "TRUST · 신탁",
+    items: [
+      {
+        id: "trust-ledger",
+        label: "신탁 계좌",
+        title: "신탁 계좌(모의)",
+        path: "/trust/ledger",
+        plan: "청약금 · 금융사 후순위 출자금 · 매출금 입금과 사업비 인출 · 정산 지급을 시각 순 원장과 잔액으로 봅니다(모의).",
+        task: "D-49 · api.md §0.15.2",
+        who: "보관 · 원장: 신탁사 A (가상) · 모두 볼 수 있음",
+        ready: true,
+        opensAt: "approved",
+        lockedReason: "⑤ 승인 뒤에 열립니다",
+      },
+      {
+        id: "trust-drawdown",
+        label: "사업비 인출",
+        title: "사업비 인출(마일스톤 M1~M4)",
+        path: "/trust/drawdown",
+        plan: "사업비는 한 번에 나가지 않습니다 — M1 발행 · 청약 완료 → M2 헤드라이너 계약 · 취소보험 → M3 판매 시작 → M4 행사. 발행인(SPC)이 근거를 붙여 인출을 요청하고 신탁사가 승인합니다(금융사 A 확인 — 모의).",
+        task: "D-49 · api.md §0.15.3",
+        who: "인출 요청(Maker): 발행인(SPC) → 인출 승인(Checker): 신탁사 A (가상)",
+        ready: true,
+        opensAt: "issued",
+        doneAt: "settled",
+        lockedReason: "STAR Launch 발행 뒤에 열립니다",
+      },
+      {
+        id: "trust-settlement",
+        label: "정산 확정",
+        title: "정산 요청 · 확정",
+        path: "/trust/settlement",
+        plan: "판매 마감 뒤 발행인(SPC)이 정산을 요청하고 신탁사가 워터폴 정산을 확정합니다. 확정 뒤 체인 분배 · 소각은 플랫폼 운영자(정산 · 분배).",
+        task: "D-49 · api.md §0.15.4",
+        who: "정산 요청(Maker): 발행인(SPC) → 정산 확정(Checker): 신탁사 A (가상)",
+        ready: true,
+        opensAt: "operating",
+        doneAt: "settled",
+        lockedReason: "매출 연동(가상 판매) 뒤에 열립니다",
       },
     ],
   },

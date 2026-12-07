@@ -284,7 +284,7 @@ useEffect(() => {
       <Demo
         id="c-kyc"
         title="KycBadge · KycStatus · StepList"
-        note="데모 KYC — 실제 신원 확인 아님(늘). 신청 → 운영자 확인 → 허가 목록 등록"
+        note="데모 KYC — 실제 신원 확인 아님(늘). 신청 → 플랫폼 운영자 확인 → 허가 목록 등록"
         code={`<KycStatus status={toKycStatus(me.user.kycStatus.code)} limitWon={5_000_000}
   requestedAt="12.06 01:02" action={<Button block>KYC 신청하기</Button>} />
 <StepList label="지갑 만들기 단계" steps={[
@@ -385,7 +385,7 @@ useEffect(() => {
               status="applied"
               units={investor.subscription.units}
               amount={investor.subscription.amount}
-              custody={{ label: "데모 신탁(모의 연동)", deposited: investor.subscription.amount }}
+              custody={{ label: "신탁사 A (가상)", deposited: investor.subscription.amount }}
               appliedAt={investor.subscription.appliedAt}
             />
             <SubscriptionCard
@@ -394,7 +394,7 @@ useEffect(() => {
               status="allocated"
               units={investor.subscription.units}
               amount={investor.subscription.amount}
-              custody={{ label: "데모 신탁(모의 연동)", deposited: investor.subscription.amount }}
+              custody={{ label: "신탁사 A (가상)", deposited: investor.subscription.amount }}
               allocation={investor.subscription.allocation}
               token={{
                 signature: investor.sigToken,

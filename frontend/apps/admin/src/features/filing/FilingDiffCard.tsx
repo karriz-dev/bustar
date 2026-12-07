@@ -17,14 +17,14 @@ import { LoadError, thresholdText } from "../score/view";
 
 /*
  * 정정 diff(S3, T09) — docs/api.md §6.6. 두 판의 기재 사항 줄(changes)과 목차별 문단(sections[].lines)을 서버가 비교한다.
- * 덱 04①: v1 발행사 원안 → v2 STAR 초안 = "판매율 가정 95% → 85%(근거: 전년 동급 행사 판매율) + 37.5% 미만 원금 손실 문구 추가".
- * 숫자는 서버 값(85% · 37.5% · 65.3% = 저장된 구조 설계 채점 기록, 95% = 발행사 원안). 화면은 비교 · 계산하지 않는다.
+ * 덱 04①: v1 발행인(SPC) 원안 → v2 STAR 초안 = "판매율 가정 95% → 85%(근거: 전년 동급 행사 판매율) + 37.5% 미만 원금 손실 문구 추가".
+ * 숫자는 서버 값(85% · 37.5% · 65.3% = 저장된 구조 설계 채점 기록, 95% = 발행인(SPC) 원안). 화면은 비교 · 계산하지 않는다.
  */
 
 const sourceFrom: Record<string, string> = {
   scoreRun: "구조 설계 확정 채점 기록",
   facts: "신고서 기재 사항",
-  issuer: "발행사 원안 값",
+  issuer: "발행인(SPC) 원안 값",
 };
 
 /** 줄 글 안의 값(서버 Rate)을 찾아 굵게 — 못 찾으면 글 그대로 */
@@ -104,7 +104,7 @@ function statusMeta(s: FilingDiffSection): ReactNode {
 }
 
 export function FilingDiffCard({ event, latest }: { event: Event; latest: number }) {
-  // 기본은 첫 판 → 마지막 판(시드 종목은 v1 발행사 원안 → 정정 전부: 95→85 · 37.5% 문구 · 이해상충). 판 사이 비교는 단추로
+  // 기본은 첫 판 → 마지막 판(시드 종목은 v1 발행인(SPC) 원안 → 정정 전부: 95→85 · 37.5% 문구 · 이해상충). 판 사이 비교는 단추로
   const pairs: [number, number][] = [[1, latest]];
   if (latest >= 3) for (let v = 2; v <= latest; v++) pairs.push([v - 1, v]);
   const [pick, setPick] = useState<[number, number] | null>(null);

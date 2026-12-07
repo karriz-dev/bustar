@@ -52,7 +52,7 @@ export function FilingStatusCard({ event }: { event: Event }) {
           <div className="flex flex-wrap items-center gap-2">
             {filing.data?.from === "mock" && <FlagBadge kind="mock" label="목업 응답" />}
             {res.filing.kind === "issuer_original" ? (
-              <Badge tone="neutral">{res.filing.kindLabel || "발행사 원안"}</Badge>
+              <Badge tone="neutral">{res.filing.kindLabel ?? "발행인(SPC) 원안"}</Badge>
             ) : approved ? (
               <Badge tone="success" icon={<CheckCircle2 />}>
                 승인본 — 사람이 승인한 판

@@ -18,7 +18,7 @@ import { PRINT_NOTICE, VIRTUAL_MARK } from "./printStyles";
 
 /*
  * 증권신고서 인쇄본 — 실제 응답(12-05 v1 · v2)에 12-06 계약 칸(kind · kindLabel · statements)을 얹은 판으로 시험한다.
- *   v3 = STAR 초안(점검 모두 통과, 승인된 종목의 최신 판) · v1 = 발행사 원안(점검 실패, 지난 판)
+ *   v3 = STAR 초안(점검 모두 통과, 승인된 종목의 최신 판) · v1 = 발행인(SPC) 원안(점검 실패, 지난 판)
  */
 const base = eventFixture as unknown as Event;
 const closed: Event = {
@@ -66,7 +66,7 @@ const v1: FilingResponse = {
   filing: {
     ...v1Raw.filing,
     kind: "issuer_original",
-    kindLabel: "발행사 원안",
+    kindLabel: "발행인(SPC) 원안",
     sections: v1Raw.filing.sections.map((s) => ({
       ...s,
       origin: s.paragraphs.length > 0 ? "issuer" : "none",
@@ -226,7 +226,7 @@ describe("증권신고서 인쇄본", () => {
     expect(doc.textContent).toContain(closed.name);
     expect(doc.textContent).toContain("v3 · STAR Agent 초안");
     expect(doc.textContent).toContain("승인 완료");
-    expect(doc.textContent).toContain("Maker 발행사(기획사) → Checker 증권사");
+    expect(doc.textContent).toContain("Maker 발행인(SPC) → Checker 증권사 A (가상)");
     // 계정 id 를 싣지 않는다(역할만)
     expect(doc.textContent?.includes(v3.filing.createdBy)).toBe(false);
 
@@ -262,15 +262,15 @@ describe("증권신고서 인쇄본", () => {
     expect(methods.every((m) => m === "GET")).toBe(true);
   });
 
-  it("지난 판(v1 발행사 원안): 원안 표시 · 실패 행 · 대체된 판, AI 초안 배지 없음", async () => {
+  it("지난 판(v1 발행인(SPC) 원안): 원안 표시 · 실패 행 · 대체된 판, AI 초안 배지 없음", async () => {
     stubApi();
     renderAt(`/issue/filing/print?event=${ID}&version=1`);
     const doc = await screen.findByRole("article", { name: "증권신고서 인쇄본" });
-    expect(doc.textContent).toContain("v1 · 발행사 원안");
+    expect(doc.textContent).toContain("v1 · 발행인(SPC) 원안");
     expect(doc.textContent).toContain("대체된 판");
     expect(doc.textContent).not.toContain("승인 완료");
     expect(within(doc).queryByText("AI 초안")).toBeNull();
-    expect(within(doc).getAllByText("발행사 원안").length).toBeGreaterThan(0);
+    expect(within(doc).getAllByText("발행인(SPC) 원안").length).toBeGreaterThan(0);
     const checks = within(doc).getByRole("table", { name: "필수 기재 점검 결과" });
     expect(within(checks).getAllByText("실패").length).toBe(
       v1.filing.checks.filter((c) => !c.ok).length,

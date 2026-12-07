@@ -56,4 +56,14 @@ describe("메뉴 잠김 · 끝남(docs/api.md §1.7 전이 표)", () => {
     expect(menuStatus(item("sales"), ev("subscription")).status).toBe("locked");
     expect(menuStatus(item("kyc"), ev("registered"))).toEqual({});
   });
+
+  it("TRUST · 신탁(D-49): 신탁 계좌는 승인 뒤 · 사업비 인출은 발행 뒤 · 정산 확정은 운영 뒤", () => {
+    expect(menuStatus(item("trust-ledger"), ev("ad_review")).status).toBe("locked");
+    expect(menuStatus(item("trust-ledger"), ev("approved"))).toEqual({});
+    expect(menuStatus(item("trust-drawdown"), ev("subscription")).status).toBe("locked");
+    expect(menuStatus(item("trust-drawdown"), ev("issued"))).toEqual({});
+    expect(menuStatus(item("trust-settlement"), ev("issued")).status).toBe("locked");
+    expect(menuStatus(item("trust-settlement"), ev("operating"))).toEqual({});
+    expect(menuStatus(item("trust-settlement"), ev("settled")).status).toBe("done");
+  });
 });

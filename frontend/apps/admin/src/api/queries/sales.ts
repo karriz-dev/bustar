@@ -16,7 +16,7 @@ import { eventKeys } from "./events";
  *   GET  /events/{id}/sales          원장 · 판매율(가상 예매 데이터 · 모의 연동)
  *   POST /events/{id}/sales/batch    가상 판매 배치(운영자) { batches?: 1~4 }
  *   GET  /events/{id}/settlement     정산 · 분배 · 소각 기록(정산 전 404 SETTLEMENT_NOT_FOUND → null)
- *   POST /events/{id}/settle         운영 → 정산(운영자 · 신탁)
+ *   POST /events/{id}/settle         운영 → 정산 = 정산 확정(신탁 Checker, 발행인(SPC) 요청 뒤 — D-49 §0.15.4. 플랫폼 운영자 403)
  *   POST /events/{id}/distribute     정산 → 분배(devnet, vKRW) { replayScene?: "distribution" }
  *   POST /events/{id}/close          분배 → 소각 · 종료 { replayScene?: "burn" }
  * 쓰기 뒤에는 종목 · 공개 종목 조회를 모두 다시 읽는다(낙관적 갱신 없음). 체인 쓰기는 자동 재시도하지 않는다.

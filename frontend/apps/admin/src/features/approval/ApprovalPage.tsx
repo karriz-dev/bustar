@@ -22,6 +22,7 @@ import { useApprove } from "../../api/queries/approval";
 import type { Event } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { canDo, statusRank } from "../../lib/permissions";
+import { ROLE_NAME } from "../../lib/roles";
 import { useSession } from "../../stores/session";
 import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
@@ -102,8 +103,8 @@ function ApprovalBody({ event }: { event: Event }) {
           <ApprovalItem
             code={event.code}
             title={`${event.name} — 증권신고서 승인`}
-            maker="발행사(기획사)"
-            checker="증권사"
+            maker={ROLE_NAME.issuer}
+            checker={ROLE_NAME.broker}
             status={status}
             {...(result
               ? {
@@ -130,7 +131,7 @@ function ApprovalBody({ event }: { event: Event }) {
               ? {
                   actionNote:
                     role === "issuer"
-                      ? "광고 심사로 보낸 발행사(Maker)는 승인할 수 없습니다. 승인은 증권사(Checker) 계정으로 합니다."
+                      ? "광고 심사로 보낸 발행인(SPC · Maker)은 승인할 수 없습니다. 승인은 증권사(Checker) 계정으로 합니다."
                       : "승인은 증권사(Checker)가 합니다.",
                 }
               : {})}
@@ -240,7 +241,7 @@ export function ApprovalPage() {
         <EmptyState
           icon={<Lock />}
           title="④ 광고 심사 뒤에 열립니다"
-          description={`지금 상태는 "${event.status.label}"입니다. ④ 광고 심사에서 발행사가 신고서를 광고 심사로 보내면 증권사가 여기서 승인합니다.`}
+          description={`지금 상태는 "${event.status.label}"입니다. ④ 광고 심사에서 발행인(SPC)이 신고서를 광고 심사로 보내면 증권사가 여기서 승인합니다.`}
           action={<ButtonLink href="/issue/ad-review">④ 광고 심사로</ButtonLink>}
         />
       ) : (

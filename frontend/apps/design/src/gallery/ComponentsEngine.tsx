@@ -434,21 +434,21 @@ const { title, detail, checks } = describeChainRejection(error.layer, error.code
         title="ApprovalItem · ReconcileSummary"
         note="Maker / Checker 처리 주체 분리 · 일 1회 3자 대사 · S5 승인 게이트(api.md §5.2)"
         code={`// S5 — 결재 번호 없는 승인 게이트. Checker(증권사)만 단추, 그 밖에는 actionNote
-<ApprovalItem title="증권신고서 v3 승인 · 광고 심사 통과" maker="발행사" checker="증권사"
+<ApprovalItem title="증권신고서 v3 승인 · 광고 심사 통과" maker="발행인(SPC)" checker="증권사"
   status="waiting" detail="필수 점검 8/8 통과 · 홍보 문구 3건 분류" time="2026.12.07 14:02"
   actions={role === "broker" ? <Button size="sm">승인</Button> : undefined}
   actionNote="요청한 사람(Maker)은 승인할 수 없습니다. 증권사(Checker) 계정으로 승인합니다." />
 
-<ApprovalItem code="APR-0418" title="2차 사업비 인출(무대 제작 잔금 1.2억 원)"
-  maker="기획사 A" checker="증권사 B" status="waiting" actions={…} />
+<ApprovalItem code="APR-0418" title="M2 사업비 인출 · 8.17억 원"
+  maker="발행인(SPC)" checker="신탁사 A (가상)" status="waiting" actions={…} />
 <ReconcileSummary matched time="2027.07.15 18:00" items={[…]} />`}
       >
         <div className="flex flex-col gap-4">
           <Card padding="sm">
-            <Label>S5 — 발행사(Maker)로 로그인했을 때</Label>
+            <Label>S5 — 발행인(SPC · Maker)으로 로그인했을 때</Label>
             <ApprovalItem
               title="증권신고서 v3 승인 · 광고 심사 통과"
-              maker="발행사"
+              maker="발행인(SPC)"
               checker="증권사"
               status="waiting"
               detail="필수 점검 8/8 통과 · 홍보 문구 3건 분류"
@@ -460,7 +460,7 @@ const { title, detail, checks } = describeChainRejection(error.layer, error.code
             <Label>S5 — 증권사(Checker)로 로그인했을 때 · 승인 뒤</Label>
             <ApprovalItem
               title="증권신고서 v3 승인 · 광고 심사 통과"
-              maker="발행사"
+              maker="발행인(SPC)"
               checker="증권사"
               status="waiting"
               detail="필수 점검 8/8 통과 · 홍보 문구 3건 분류"
@@ -469,7 +469,7 @@ const { title, detail, checks } = describeChainRejection(error.layer, error.code
             />
             <ApprovalItem
               title="증권신고서 v3 승인 · 광고 심사 통과"
-              maker="발행사"
+              maker="발행인(SPC)"
               checker="증권사"
               status="approved"
               detail="공개 종목 페이지에 손익분기 · 원금 손실 시작 판매율을 공시했습니다"
@@ -479,9 +479,9 @@ const { title, detail, checks } = describeChainRejection(error.layer, error.code
           <Card padding="sm">
             <ApprovalItem
               code="APR-0418"
-              title="2차 사업비 인출(무대 제작 잔금 1.2억 원)"
-              maker="기획사 A"
-              checker="증권사 B"
+              title="M2 사업비 인출 · 8.17억 원"
+              maker="발행인(SPC)"
+              checker="신탁사 A (가상)"
               status="waiting"
               actions={
                 <>

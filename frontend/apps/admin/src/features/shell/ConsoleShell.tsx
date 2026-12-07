@@ -16,8 +16,9 @@ import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { errorMessage } from "../../api/client";
 import { useLogout } from "../../api/queries/auth";
 import { useDemoReset } from "../../api/queries/demo";
-import type { DemoPreset } from "../../api/types";
+import type { DemoPreset, Role } from "../../api/types";
 import { canResetDemo } from "../../lib/permissions";
+import { roleLabelOf } from "../../lib/roles";
 import { hasLiveSession, useSession } from "../../stores/session";
 import { useToasts } from "../../stores/toast";
 import { HealthStatus } from "../health/HealthStatus";
@@ -43,6 +44,16 @@ export function RequireSession({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * 계정 줄 — 서버 표시 이름(D-49 §0.15.1). 계정 이름에 역할 이름이 이미 들어 있으면(예: "발행인(SPC) · 삼락글로벌스테이지(가상)")
+ * 그대로, 아니면 "계정 이름 · 역할 이름"
+ */
+function accountLine(user: { displayName: string; role: Role; roleLabel: string }): string {
+  const role = roleLabelOf(user.role, user.roleLabel);
+  const name = user.displayName;
+  return !name || name.includes(role) ? name || role : `${name} · ${role}`;
+}
+
 function AccountBox() {
   const user = useSession((s) => s.user);
   const logout = useLogout();
@@ -50,9 +61,7 @@ function AccountBox() {
   if (!user) return null;
   return (
     <div className="flex flex-col text-xs">
-      <span className="truncate font-semibold text-fg">
-        {user.displayName} · {user.roleLabel}
-      </span>
+      <span className="truncate font-semibold text-fg">{accountLine(user)}</span>
       <div className="flex items-center justify-between gap-2">
         <span className="truncate font-mono text-fg-muted">{user.username}</span>
         <Button

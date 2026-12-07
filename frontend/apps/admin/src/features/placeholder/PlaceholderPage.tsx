@@ -36,7 +36,16 @@ export function PlaceholderPage() {
       <EmptyState
         icon={<Construction />}
         title="아직 만들지 않은 화면입니다"
-        description={item.plan}
+        description={
+          item.who ? (
+            <>
+              {item.plan}
+              <span className="mt-2 block font-semibold text-fg">{item.who}</span>
+            </>
+          ) : (
+            item.plan
+          )
+        }
       />
     </ConsolePage>
   );

@@ -45,6 +45,7 @@ import type {
 } from "../../api/types";
 import { formatDateTime, splitUnit } from "../../lib/format";
 import { canDo, statusRank } from "../../lib/permissions";
+import { ROLE_NAME } from "../../lib/roles";
 import { useSession } from "../../stores/session";
 import { ChainPendingCard, ChainTxCard } from "../chain/ChainTxCard";
 import { useElapsed } from "../chain/chainUi";
@@ -256,7 +257,8 @@ function ApprovalCard({
   const can = (k: keyof typeof roleCan) => Boolean(role && roleCan[k].includes(role));
   const iRequested = book.request?.requestedBy.id === userId;
   const checkerFor =
-    book.request?.requestedBy.role === "operator" ? "trustee" : ("operator" as const);
+    // D-49: 배정 승인(Checker)은 데모 흐름에서 신탁사. 신탁사가 요청했으면(없는 흐름) 플랫폼 운영자
+    book.request?.requestedBy.role === "trustee" ? "operator" : ("trustee" as const);
   const detail = book.request
     ? `${allocText(book, data.items)} / 환급 ${formatWon(book.custody.refund)}(모의)`
     : `청약 ${formatShares(book.total.units)} · 청약금 ${formatWon(book.custody.deposited)} 신탁 보관(모의)`;
@@ -280,8 +282,8 @@ function ApprovalCard({
       );
     else
       note = iRequested
-        ? "요청한 사람(Maker)은 승인할 수 없습니다. 운영자 · 신탁(Checker) 계정으로 승인합니다."
-        : "배정 승인은 운영자 · 신탁(Checker)이 합니다.";
+        ? "요청한 사람(Maker)은 승인할 수 없습니다. 신탁사(Checker) 계정으로 승인합니다."
+        : "배정 승인은 신탁사 A (가상) · Checker 가 합니다.";
   } else if (st === "confirmed") {
     note = "배정이 확정되었습니다.";
   }
@@ -292,7 +294,7 @@ function ApprovalCard({
       : st === "requested" && (!can("approve") || iRequested)
         ? {
             username: checkerFor,
-            label: checkerFor === "operator" ? "운영자로 바꿔 승인" : "신탁으로 바꿔 승인",
+            label: checkerFor === "operator" ? "플랫폼 운영자로 바꿔 승인" : "신탁사로 바꿔 승인",
           }
         : null;
 
@@ -317,7 +319,9 @@ function ApprovalCard({
             </p>
           ) : (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-fg-muted">청약 열기는 운영자 · 증권사가 합니다.</span>
+              <span className="text-xs text-fg-muted">
+                청약 열기는 증권사 · 플랫폼 운영자가 합니다.
+              </span>
               <SwitchAccountButton username="broker" label="증권사로 바꿔 열기" />
             </div>
           )}
@@ -327,8 +331,8 @@ function ApprovalCard({
           <ApprovalItem
             {...(book.request ? { code: `배정 v${book.request.version}` } : {})}
             title="배정 확정 · 초과청약 안분"
-            maker={book.request ? `${book.request.requestedBy.displayName}` : "증권사"}
-            checker={book.approval ? book.approval.approvedBy.displayName : "운영자 · 신탁"}
+            maker={book.request ? book.request.requestedBy.displayName : ROLE_NAME.broker}
+            checker={book.approval ? book.approval.approvedBy.displayName : ROLE_NAME.trustee}
             status={st === "confirmed" ? "approved" : "waiting"}
             detail={detail}
             {...(book.approval
@@ -413,8 +417,10 @@ function DeliverCard({
       )}
       {issued && role !== "operator" && !allDone && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-fg-muted">배정분 전송(체인 쓰기)은 운영자가 합니다.</span>
-          <SwitchAccountButton username="operator" label="운영자로 바꿔 이어 하기" />
+          <span className="text-xs text-fg-muted">
+            배정분 전송(체인 쓰기)은 플랫폼 운영자(BUSTAR)가 합니다.
+          </span>
+          <SwitchAccountButton username="operator" label="플랫폼 운영자로 바꿔 이어 하기" />
         </div>
       )}
       <div className="mt-4 flex flex-col gap-3">

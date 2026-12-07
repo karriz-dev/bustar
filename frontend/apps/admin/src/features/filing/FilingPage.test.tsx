@@ -42,9 +42,9 @@ beforeEach(() => {
     user: {
       id: "u",
       username: "issuer",
-      displayName: "데모 발행사",
+      displayName: "발행인(SPC) · 삼락글로벌스테이지(가상)",
       role: "issuer",
-      roleLabel: "발행사",
+      roleLabel: "발행인(SPC)",
       kycStatus: "n/a",
       walletLabel: "",
     },

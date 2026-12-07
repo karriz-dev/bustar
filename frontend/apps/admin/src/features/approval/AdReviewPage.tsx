@@ -67,7 +67,7 @@ function SubmitCard({ event }: { event: Event }) {
         <div className="flex flex-col gap-3">
           <Alert variant="info" title="광고 심사 중 — 증권사(Checker) 승인 대기">
             <p className="m-0">
-              발행사가 신고서와 홍보 문구를 광고 심사로 보냈습니다. ⑤ 승인 · 제출에서 증권사가
+              발행인(SPC)이 신고서와 홍보 문구를 광고 심사로 보냈습니다. ⑤ 승인 · 제출에서 증권사가
               승인합니다.
             </p>
           </Alert>
@@ -97,10 +97,10 @@ function SubmitCard({ event }: { event: Event }) {
           ) : (
             <div className="flex flex-wrap items-center gap-3 rounded-md bg-surface-2 p-3">
               <p className="m-0 flex-1 text-sm text-fg-body">
-                광고 심사로 보내기는 발행사(Maker)가 합니다.
+                광고 심사로 보내기는 발행인(SPC · Maker)이 합니다.
               </p>
               {role !== "issuer" && role !== "operator" && (
-                <SwitchAccountButton username="issuer" label="발행사로 바꿔 보내기" />
+                <SwitchAccountButton username="issuer" label="발행인(SPC)으로 바꿔 보내기" />
               )}
             </div>
           )}

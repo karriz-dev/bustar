@@ -9,6 +9,7 @@ import { ComponentsFrame } from "./ComponentsFrame";
 import { ComponentsInvestor } from "./ComponentsInvestor";
 import { ComponentsNotification } from "./ComponentsNotification";
 import { ComponentsStructure } from "./ComponentsStructure";
+import { ComponentsTrust } from "./ComponentsTrust";
 import { Principles, Tokens } from "./Foundations";
 import { Screens } from "./Screens";
 
@@ -47,6 +48,17 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
       { id: "c-event-image", label: "행사 이미지 (7.9)" },
       { id: "c-risk-tranche", label: "RiskSummary tranche" },
       { id: "c-financial", label: "FinancialStatement" },
+    ],
+  },
+  {
+    id: "c-trust",
+    label: "신탁 · 인출 (D-49)",
+    sub: [
+      { id: "c-trust-flow", label: "FundFlow" },
+      { id: "c-trust-ledger", label: "TrustLedger" },
+      { id: "c-trust-drawdown", label: "DrawdownSteps" },
+      { id: "c-trust-makerchecker", label: "MakerChecker" },
+      { id: "c-radio-card", label: "RadioCardGroup (역할 카드)" },
     ],
   },
   {
@@ -132,6 +144,7 @@ const toc: { id: string; label: string; sub?: { id: string; label: string }[] }[
     sub: [
       { id: "screen-investor-brf", label: "투자자 앱 BRF-27 (v7)" },
       { id: "screen-console-structure", label: "콘솔 구조 설계 (v7)" },
+      { id: "screen-console-trust", label: "콘솔 신탁 (D-49)" },
       { id: "screen-investor", label: "투자자 앱 종목" },
       { id: "screen-console", label: "콘솔 STAR Score" },
       { id: "screen-settle", label: "콘솔 S8 · S9" },
@@ -152,6 +165,7 @@ const groups: Record<string, () => JSX.Element> = {
   tokens: Tokens,
   "c-logo": BrandLogo,
   "c-structure": ComponentsStructure,
+  "c-trust": ComponentsTrust,
   "c-basic": ComponentsBasic,
   "c-display": ComponentsDisplay,
   "c-engine": ComponentsEngine,
@@ -196,7 +210,7 @@ export function Gallery() {
             디자인 시스템 · 컴포넌트 갤러리
           </span>
           <span className="ml-auto hidden text-xs text-fg-muted sm:inline">
-            @bustar/ui 0.1.0 · design.md 2026-12-07 (7차 · 덱 v7)
+            @bustar/ui 0.1.0 · design.md 2026-12-07 (8차 · 덱 v7 · D-49 신탁)
           </span>
           <button
             type="button"
@@ -281,6 +295,7 @@ export function Gallery() {
                 <Tokens />
                 <BrandLogo />
                 <ComponentsStructure />
+                <ComponentsTrust />
                 <ComponentsBasic />
                 <ComponentsDisplay />
                 <ComponentsEngine />
