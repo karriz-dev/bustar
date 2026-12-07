@@ -16,7 +16,7 @@
 </style>
 <div id="root" data-composition-id="s14" data-width="1920" data-height="1080">
 <div class="fr" id="s14-f0" style="left:764px;top:76px;width:391px;height:846px;border-radius:28px"><div class="cam" id="s14-m0" style="width:391px;height:846px" data-layout-allow-overflow><video id="s14-v0" class="clip" src="assets/rec/t11-phone.mp4" data-start="0" data-duration="3.4" data-media-start="41" data-track-index="1" muted playsinline></video><div class="ov" style="width:390px;height:844px;transform:scale(1.003)" data-layout-allow-overflow><div class="bx" id="s14-b0-0" style="left:24px;top:270px;width:342px;height:176px"></div></div></div></div>
-<div class="fr" id="s14-f1" style="left:764px;top:76px;width:391px;height:846px;border-radius:28px"><div class="cam" id="s14-m1" style="width:391px;height:846px" data-layout-allow-overflow><video id="s14-v1" class="clip" src="assets/rec/t11b-phone.mp4" data-start="3.4" data-duration="3.7" data-media-start="2.8" data-track-index="2" muted playsinline></video><div class="ov" style="width:390px;height:844px;transform:scale(1.003)" data-layout-allow-overflow><div class="bx" id="s14-b1-0" style="left:24px;top:304px;width:342px;height:60px"></div></div></div></div>
+<div class="fr" id="s14-f1" style="left:764px;top:76px;width:391px;height:846px;border-radius:28px"><div class="cam" id="s14-m1" style="width:391px;height:846px" data-layout-allow-overflow><video id="s14-v1" class="clip" src="assets/rec/t11b-phone.mp4" data-start="3.4" data-duration="3.7" data-media-start="2.8" data-track-index="2" muted playsinline></video><div class="ov" style="width:390px;height:844px;transform:scale(1.003)" data-layout-allow-overflow><div class="bx" id="s14-b1-0" style="left:32px;top:298px;width:258px;height:80px"></div></div></div></div>
 </div>
 <script>
 (function(){
@@ -24,6 +24,7 @@ const tl = gsap.timeline({ paused: true });
 tl.set("#s14-f0",{visibility:"visible"},0);tl.set("#s14-f0",{visibility:"hidden"},3.4);
 tl.fromTo("#s14-b0-0",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},0.3);tl.to("#s14-b0-0",{opacity:0,duration:0.16,ease:"power1.in"},3.14);
 tl.set("#s14-f1",{visibility:"visible"},3.4);tl.set("#s14-f1",{visibility:"hidden"},7.1);
+tl.set("#s14-m1",{transformOrigin:"78.747px 826.842px",scale:1.44},3.4);
 tl.fromTo("#s14-b1-0",{opacity:0,scale:1.04},{opacity:1,scale:1,duration:0.22,ease:"power2.out",immediateRender:false},3.7);tl.to("#s14-b1-0",{opacity:0,duration:0.16,ease:"power1.in"},6.84);
 tl.set({}, {}, 7.1);
 window.__timelines = window.__timelines || {};

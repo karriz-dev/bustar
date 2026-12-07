@@ -137,6 +137,18 @@ function buildScene(sc) {
       const τ = (vt) => f3(segT0 + (vt - from));
       // 프레임 보이기 · 숨기기
       js.push(`tl.set("#${fid}",{visibility:"visible"},${f3(segT0)});tl.set("#${fid}",{visibility:"hidden"},${f3(segT0 + dur)});`);
+      // 고정 확대(crop): 구간 내내 CSS 창 (x, y)부터 ×z 로 보인다 — 틀 밖으로 내보낼 것이 있을 때. 움직이는 확대와 같이 쓰지 않는다
+      if (it.crop && gk !== "Sp") {
+        if ((it.zooms || []).length) throw new Error(`${sc.id}: crop 과 zooms 를 같이 쓸 수 없습니다`);
+        const { x: cx0, y: cy0, z: cz } = it.crop;
+        const ox = (cz * cx0 * s) / (cz - 1), oy = (cz * cy0 * s) / (cz - 1);
+        const visX1 = (ox + (g.w - ox) / cz) / s, visY1 = (oy + (g.h - oy) / cz) / s;
+        if (visY1 > g.cssH + 0.5 || visX1 > g.cssW + 0.5) throw new Error(`${sc.id}: crop 창이 녹화 밖으로 나감(${f3(visX1)}, ${f3(visY1)})`);
+        for (const b of it.boxes || []) if (b.r.x < cx0 || b.r.y < cy0 || b.r.x + b.r.w > visX1 || b.r.y + b.r.h > visY1) warn(`${sc.id}: 상자가 crop 창 밖으로 나감`);
+        // 구간이 보이는 순간(segT0)에 놓는다 — 장면 첫 프레임(0)에 놓는 set 은 0 에서 그려지지 않으므로 segT0 > 0 이어야 한다
+        if (segT0 <= 0) throw new Error(`${sc.id}: crop 구간은 장면 맨 앞에 둘 수 없습니다`);
+        js.push(`tl.set("#${mid}",{transformOrigin:"${f3(ox)}px ${f3(oy)}px",scale:${cz}},${f3(segT0)});`);
+      }
       // 확대
       const zooms = gk === "Sp" ? [] : it.zooms || [];
       for (const [zi, zm] of zooms.entries()) {

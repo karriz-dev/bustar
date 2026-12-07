@@ -67,7 +67,10 @@ const R = {
   DROW: { x: 318, y: 391, w: 681, h: 55 }, // t11 기록: B 50주 · 592,400 · 서명
   OFFCHAIN: { x: 1054, y: 500, w: 344, h: 306 }, // t11 27.5: 금융사 · 기획사 · 부산시 환원 신탁 지급(모의)
   PH_DIST: { x: 24, y: 270, w: 342, h: 176 }, // t11-phone 42.5: 받은 분배 592,400 vKRW · 서명
-  PH_PRIN: { x: 24, y: 304, w: 342, h: 60 }, // t11b 5.0: 분배금(확정) 592,400원 · 투자원금 500,000원
+  PH_PRIN: { x: 32, y: 298, w: 258, h: 80 }, // t11b 5.0: 분배금(확정) 592,400원 · 1주 11,848원 · 투자원금 500,000원(v1.0.1: 잘라 낸 창 x 24~295 안으로 좁힘)
+  // v1.0.1: t11b 는 소각 뒤에 찍은 "내 투자"라 카드 제목 줄에 "소각 · 종료" 칩(CSS 87,229,80,20)과 "정산 · 소각이 끝난 종목" 글이 있다.
+  // #15 소각보다 앞에 나오므로 그 줄들이 틀 밖으로 나가게 고정 확대한다: CSS 창 왼쪽 위 (24, 252)부터 ×1.44 → 보이는 자리 x 24~295 · y 252~838.
+  CROP_T11B: { x: 24, y: 252, z: 1.44 },
   SUP0: { x: 1056, y: 222, w: 340, h: 124 }, // t11 59.0: SUPPLY · 공급량 0주
   EXROW: { x: 236, y: 682, w: 984, h: 58 }, // t12 8.0: 맨 위 줄 G5sDo5 · Burn Checked
   EXHOOK: { x: 741, y: 353, w: 663, h: 43 }, // t12b 기록: BUSTAR_HOOK_REJECT 로그
@@ -219,7 +222,7 @@ export const SCENES = [
     items: [
       { shot: "t11-phone", from: 41.0, to: 44.4, role: ROLE.INV, tags: [TAG.DEVNET, TAG.VKRW],
         boxes: [{ r: R.PH_DIST, at: 41.3, until: 44.3 }] },
-      { shot: "t11b-phone", from: 2.8, to: 6.5, role: ROLE.INV, tags: [TAG.REAL],
+      { shot: "t11b-phone", from: 2.8, to: 6.5, role: ROLE.INV, tags: [TAG.REAL, TAG.BUSAN], crop: R.CROP_T11B,
         boxes: [{ r: R.PH_PRIN, at: 3.1, until: 6.4 }] },
     ],
     narr: [{ sid: "s14a", at: 0.2 }, { sid: "s14b", at: 4.15 }] },
