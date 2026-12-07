@@ -155,7 +155,7 @@ bustar-static (nginx 1.30.6, cws-shared 망)
 0. 먼저 `deploy/static` 변경을 커밋한다(`build.sh` 는 `frontend` · `deploy/static` 에 커밋 안 된 변경이 있으면 태그에 `-dirty` 를 붙인다 — README · smoke 만 바뀌어도). 다음 재배포에는 manifest mime 고침(`nginx/nginx.conf`)이 들어간다.
 1. `build.sh` → 새 태그 → `trial.vars` 에 넣고 `docker compose --env-file trial.vars up -d` → `smoke.sh` 통과(mime 고침이 든 이미지부터는 `MANIFEST_MIME` 없이 strict).
 2. `demo.vars` 의 태그를 새 태그로 → `cd /workspace/bustar/deploy/static && docker compose --env-file demo.vars up -d`(컨테이너 다시 만듦, 끊김 1~3초 — `docker restart` 실측 약 1초) → `cutover.sh check` · `smoke.sh <https 두 주소>`.
-3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261206-1700-0858d5d`, 바로 전 `20261206-1052-b0d0b8e`, 그 전 `20261206-1030-7b4661b`).
+3. 되돌리기 = `demo.vars` 를 이전 태그로 바꾸고 같은 명령. 이전 태그 이미지는 지우지 않는다(지금 데모 태그 `20261207-0517-506870f`(12-07 14:20 KST 덱 v7 전환), 바로 전 `20261206-1700-0858d5d`, 그 전 `20261206-1052-b0d0b8e`. API 되돌리기 이미지 `bustar-api:v2-20261207`, DB 백업 `/var/backups/bustar/bustar-public-pre-v7-20261207-1416.dump`(이 PC, 저장소 밖)).
 
 배포 사이에 열려 있던 탭은 옛 index.html 을 들고 있어, 다음 화면 이동 때 옛 청크(`/assets/…`)를 못 찾을 수 있다(새로고침하면 해결). index.html 은 `no-cache` 라 Cloudflare · 브라우저가 붙잡지 않는다(지금 외부 머리 `cache-control: no-cache` · `cf-cache-status: DYNAMIC` 확인).
 
