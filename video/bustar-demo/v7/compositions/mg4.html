@@ -282,6 +282,7 @@ const MG = (() => {
       root.querySelectorAll(".w-per .mg-line").forEach((el) => MG.rise(tl, el, 3.55, 0.3));
       tl.fromTo(q(".w-per-n"), { opacity: 0 }, { opacity: 1, duration: 0.1, ease: "none" }, 3.55);
       per.roll(tl, 0, 1, 3.58, 0.38, 0.02);
+      tl.to(root, { opacity: 0, duration: 0.3, ease: "none" }, 3.7); // v1.3 교차(MG_XFADE)
       tl.set({}, {}, 4.0);
       MG.guard(root, V);
       window.__timelines["mg4"] = tl;

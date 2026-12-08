@@ -52,7 +52,7 @@ const ROLE = {
 
 const TAKE = process.argv[2];
 const CHECK_ONLY = process.argv.includes("--check");
-if (!/^t([1-9]|1[0-2]|12b|11b)$/.test(TAKE || "")) throw new Error("테이크 이름: t1 ~ t12, t11b, t12b");
+if (!/^t([1-9]|1[0-3]|12b|11b)$/.test(TAKE || "")) throw new Error("테이크 이름: t1 ~ t13, t11b, t12b");
 if (IS_LIVE && process.env.BUSTAR_LIVE_GO !== "1") throw new Error("운영 주소는 메인 세션 신호 뒤 BUSTAR_LIVE_GO=1 로만 연다(읽기 --check 포함)");
 const pw = process.env.BUSTAR_DEMO_PW;
 if (!pw) throw new Error("BUSTAR_DEMO_PW 가 없습니다");
@@ -135,6 +135,7 @@ const ALLOW = {
   t11b: [],
   t12: [],
   t12b: [],
+  t13: [], // v1.3 승인본 내려받기(Word · PDF) — 읽기만(GET). Word 는 브라우저 안에서 만든다
 }[TAKE];
 
 // ---- 브라우저 · 컨텍스트 ----
@@ -410,6 +411,7 @@ const PRE = {
   t11b: (s) => s.status === "closed",
   t12: () => true,
   t12b: () => true,
+  t13: (s) => !["registered", "scored", "structured", "filing_draft", "filing_review", "ad_review"].includes(s.status), // 승인 뒤
 };
 
 // =====================================================================
@@ -1060,6 +1062,46 @@ const TAKES = {
   },
 
   // T12b → #16 뒤쪽: Hook 거부 거래(실패) 화면(읽기만). 서명은 이 런의 T7 응답에서
+  // T13 → #3 끝 승인본 내려받기(v1.3, 사용자 12-08). 시험 스택(Vite 3082 → API 18401)에서만 찍는다 — 운영에 이 기능이 오르기 전이라.
+  // 증권사 A 화면 /issue/filing 오른쪽 맨 위 "승인 완료 · 승인본 내려받기 · v3" 카드: Word 를 눌러 저장 → "…docx 을 내려받았습니다." 한 줄 →
+  // PDF · 인쇄본(새 탭)을 누른다. 새 탭(인쇄본)은 따로 짧게 찍는다. 받은 docx 는 확인용으로 녹화 폴더 밖(DL_CHECK_DIR)에만 둔다.
+  async t13() {
+    const tab = await openAs("broker", "/issue/filing");
+    const pg = tab.page;
+    const word = pg.getByRole("button", { name: "Word (.docx) · 수정 가능", exact: true });
+    await word.waitFor({ timeout: 30000 });
+    await pg.waitForFunction(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.includes("Word (.docx)")); return b && !b.disabled && !b.getAttribute("aria-busy"); }, null, { timeout: 30000 }).catch(() => warn("Word 단추가 준비됐는지 못 봄"));
+    await sleep(2500);
+    const s = new Shot("t13-console", tab);
+    await s.start();
+    await s.hold(1500, "승인 완료 · 승인본 내려받기 카드");
+    s.snap("card");
+    const dl = pg.waitForEvent("download", { timeout: 20000 });
+    await s.click(word, "Word (.docx) · 수정 가능", { pre: 250 });
+    const d = await dl;
+    mark(`내려받음 ${d.suggestedFilename()}`);
+    if (process.env.DL_CHECK_DIR) await d.saveAs(path.join(process.env.DL_CHECK_DIR, d.suggestedFilename())).catch((e) => warn(`docx 저장 못 함 ${e}`));
+    const done = pg.getByText(/을 내려받았습니다\./).first();
+    await done.waitFor({ timeout: 10000 }).catch(() => warn("내려받음 한 줄이 안 보임"));
+    await s.box(done, "docx 내려받음 한 줄");
+    await s.hold(1800, "내려받음 한 줄");
+    s.snap("word");
+    const pdf = pg.getByRole("link", { name: /PDF · 인쇄본/ }).first();
+    const pop = tab.ctx.waitForEvent("page", { timeout: 20000 });
+    await s.click(pdf, "PDF · 인쇄본", { pre: 250 });
+    const p2 = await pop;
+    await s.hold(1500, "PDF 새 탭 열림");
+    s.snap("pdf-click");
+    await s.stop();
+    await p2.waitForLoadState("domcontentloaded");
+    await p2.getByRole("article", { name: "증권신고서 인쇄본" }).waitFor({ timeout: 30000 }).catch(() => warn("인쇄본 글이 안 보임"));
+    await sleep(2500);
+    const s2 = new Shot("t13-print", { ctx: tab.ctx, page: p2, username: "broker", phone: false });
+    await s2.start();
+    await s2.hold(3500, "인쇄본(새 탭)");
+    s2.snap("print");
+    await s2.stop();
+  },
   async t12b() {
     const f = path.join(P, IS_LIVE ? "rec/v7" : "rec/v7-rehearsal", "t7/api/01-POST-events_BRF27_chain_transfers.json");
     const sig = JSON.parse(fs.readFileSync(f, "utf8")).body.chain.signature;
@@ -1101,7 +1143,7 @@ try {
   takeLog.before = beforeLog; takeLog.balanceBefore = bal0;
   console.log(`[${TAKE}] ${IS_LIVE ? "운영" : "리허설"} ${ADMIN} · 시작 상태 ${before.status}(${before.label}) 신탁 ${JSON.stringify(before.trust)} allowed=${before.allowed?.join(",")} 운영 지갑 ${bal0} SOL`);
   if (!PRE[TAKE](before)) throw new Error(`시작 상태가 ${TAKE} 조건과 다름: ${JSON.stringify(beforeLog)}`);
-  if (bal0 < 2.1) throw new Error(`운영 지갑 ${bal0} SOL — 2 SOL 가까이라 멈춤`);
+  if (bal0 < 2.1 && TAKE !== "t13") throw new Error(`운영 지갑 ${bal0} SOL — 2 SOL 가까이라 멈춤`); // t13 은 체인 쓰기 없음
   if (CHECK_ONLY) { console.log("--check: 녹화하지 않음"); }
   else await TAKES[TAKE]();
 } catch (e) {

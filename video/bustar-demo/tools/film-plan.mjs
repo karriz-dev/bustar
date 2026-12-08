@@ -14,6 +14,7 @@ export const TAG = {
   VKRW: "가상 원화 · 실제 원화 아님",
   EXPLORER: "Solana Explorer(devnet)",
   MOCK: (x) => `모의 연동(${x})`,
+  TRIAL: "시험 스택에서 녹화(12-08)", // v1.3: 운영에 오르기 전 기능(승인본 내려받기)을 시험 스택(Vite 3082 → API 18401)에서 찍음
 };
 export const GUARD = {
   SENIOR: "하방 방어 · 관객 선순위",
@@ -25,6 +26,7 @@ const ROLE = {
   SPC_REQ: "발행인(SPC) · 요청",
   BROKER_REQ: "증권사 A · 요청",
   BROKER_OK: "증권사 A · 승인",
+  BROKER: "증권사 A",
   TRUSTEE: "신탁사 A",
   TRUSTEE_OK: "신탁사 A · 승인",
   OP: "플랫폼 운영자(BUSTAR)",
@@ -46,6 +48,13 @@ const R = {
   PH_CUSTODY: { x: 20, y: 368, w: 350, h: 80 }, // t4 17.6: 청약금 650,000원 · 보관 신탁사 A (가상)
   PH_APPLIED: { x: 30, y: 356, w: 345, h: 90 }, // t4 25.5: 청약 65주 · 650,000원 · 신탁 보관
   BROW: { x: 284, y: 403, w: 713, h: 54 }, // t5-trustee 기록: B 65 → 50 · 환급
+  // v1.3 안분 배정 설명(rec/v7/t5/snaps 1440×810 에서 잼): 위 카드 넷은 증권사 · 신탁사 화면이 같은 자리
+  TOP_TOTAL: { x: 258, y: 79, w: 282, h: 108 }, // 청약 합계 208,000주
+  TOP_OFFER: { x: 549, y: 79, w: 282, h: 108 }, // 모집 수량 160,000주
+  TOP_RATIO: { x: 1131, y: 79, w: 282, h: 108 }, // 배정 비율 76.9%
+  B65: { x: 576, y: 409, w: 54, h: 38 }, // 데모 투자자 B 청약(주) 65
+  B50: { x: 764, y: 409, w: 46, h: 38 }, // 배정(주) 50
+  BREF: { x: 812, y: 409, w: 76, h: 38 }, // 환급(원) 150,000
   FUNDIN: { x: 474, y: 384, w: 184, h: 66 }, // t5-trustee 12.5: 금융사 후순위 출자금 · 들어옴 832,000,000원
   BAL5: { x: 284, y: 577, w: 363, h: 93 }, // t5-trustee 기록: 지금 잔액 2,432,000,000
   LEDGER5: { x: 280, y: 380, w: 380, h: 294 },
@@ -71,6 +80,8 @@ const R = {
   // v1.0.1: t11b 는 소각 뒤에 찍은 "내 투자"라 카드 제목 줄에 "소각 · 종료" 칩(CSS 87,229,80,20)과 "정산 · 소각이 끝난 종목" 글이 있다.
   // #15 소각보다 앞에 나오므로 그 줄들이 틀 밖으로 나가게 고정 확대한다: CSS 창 왼쪽 위 (24, 252)부터 ×1.44 → 보이는 자리 x 24~295 · y 252~838.
   CROP_T11B: { x: 24, y: 252, z: 1.44 },
+  CROP_DL: { x: 720, y: 40, z: 2.0 }, // t13: 오른쪽 위 "승인 완료 · 승인본 내려받기 · v3" 카드(944~1412 × 82~310)가 크게 보이게
+  DL_LINE: { x: 950, y: 268, w: 276, h: 30 }, // t13 2.5: "증권신고서_BRF-27_v3.docx 을 내려받았습니다."
   SUP0: { x: 1056, y: 222, w: 340, h: 124 }, // t11 59.0: SUPPLY · 공급량 0주
   EXROW: { x: 236, y: 682, w: 984, h: 58 }, // t12 8.0: 맨 위 줄 G5sDo5 · Burn Checked
   EXHOOK: { x: 741, y: 353, w: 663, h: 43 }, // t12b 기록: BUSTAR_HOOK_REJECT 로그
@@ -84,26 +95,26 @@ export const SCENES = [
     items: [
       { mg: "mg0", dur: 1.5 },
       { shot: "t1-console", from: 0.8, to: 6.6, role: ROLE.SPC, tags: [TAG.REAL, TAG.EVENT],
-        boxes: [{ r: R.PROCURE, at: 3.75, until: 5.95 }], zooms: [{ r: R.PROCURE, at: 3.6, until: 6.05, z: 1.2 }] },
+        boxes: [{ r: R.PROCURE, at: 3.75, until: 5.6 }], zooms: [{ r: R.PROCURE, at: 3.6, until: 5.65, z: 1.2 }] },
     ],
     narr: [{ sid: "s0", at: 1.8 }] },
   { id: "s01", name: "#1 STAR Score · 발행 게이트", step: 1, layout: "C",
     items: [
-      { shot: "t1-console", from: 7.1, to: 10.1, role: ROLE.SPC, tags: [TAG.REAL],
+      // v1.3: 보수 시나리오(91.1% · 발행하지 않음) 구간과 문장을 뺐다(사용자 12-08). 기본 시나리오 카드 뒤에 채점이 끝난 같은 자리 1초를 붙인다
+      { shot: "t1-console", from: 6.6, to: 10.1, role: ROLE.SPC, tags: [TAG.REAL],
         boxes: [{ r: R.GATE1, at: 7.75, until: 9.5 }], zooms: [{ r: R.GATE1, at: 7.6, until: 9.55, z: 1.35 }] },
-      { shot: "t1-console", from: 19.4, to: 25.1, role: ROLE.SPC, tags: [TAG.REAL],
-        boxes: [{ r: R.GATE2, at: 21.95, until: 23.3 }], zooms: [{ r: R.GATE2, at: 21.8, until: 23.35, z: 1.35 }] },
+      { shot: "t1-console", from: 18.35, to: 18.95, role: ROLE.SPC, tags: [TAG.REAL] },
     ],
-    narr: [{ sid: "s1a", at: 0.25 }, { sid: "s1b", at: 4.7 }] },
+    narr: [{ sid: "s1a", at: 0.0 }] },
   { id: "s02", name: "#2 신고서 초안 · 누락 점검", step: 1, layout: "C",
     items: [
-      { shot: "t2-console", from: 3.4, to: 5.4, role: ROLE.SPC, tags: [TAG.REAL] },
+      { shot: "t2-console", from: 3.5, to: 5.4, role: ROLE.SPC, tags: [TAG.REAL] },
       { shot: "t2-console", from: 9.9, to: 11.4, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI] },
       { shot: "t2-console", from: 14.2, to: 16.9, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI],
         boxes: [{ r: R.MISS1, at: 14.45, until: 16.35 }], zooms: [{ r: R.MISS1, at: 14.3, until: 16.4, z: 1.5 }] },
-      { shot: "t2-console", from: 18.0, to: 19.8, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI] },
-      { shot: "t2-console", from: 21.9, to: 23.2, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI],
-        boxes: [{ r: R.MISS0, at: 22.0, until: 23.05 }] },
+      { shot: "t2-console", from: 18.1, to: 19.75, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI] },
+      { shot: "t2-console", from: 21.95, to: 23.2, role: ROLE.SPC, tags: [TAG.REAL, TAG.AI],
+        boxes: [{ r: R.MISS0, at: 22.05, until: 23.0 }] },
     ],
     narr: [{ sid: "s2", at: 0.4 }] },
   { id: "s03", name: "#3 광고 심사 · 승인 · 청약 열기", step: 1, layout: "C",
@@ -115,39 +126,46 @@ export const SCENES = [
         boxes: [{ r: R.APPROVED, at: 3.65, until: 4.4 }] },
       // v1.2: 청약 열기는 커서가 단추에 닿은 뒤(8.7)부터 열린 상태 1초까지만 — 아래 PDF 인서트 자리를 낸다
       { shot: "t3-broker", from: 8.7, to: 10.05, role: ROLE.BROKER_OK, tags: [TAG.REAL] },
-      // v1.2 증권신고서 PDF(v7/src/mg-pdf.html, 10박). 내레이션 없음
+      // v1.3 승인본 내려받기(t13, 시험 스택 12-08): Word 단추로 가서 누르고 → "…docx 을 내려받았습니다." 한 줄까지. PDF 는 이어지는 mgpdf 가 보인다
+      { shot: "t13-console", from: 1.45, to: 3.45, role: ROLE.BROKER, tags: [TAG.REAL, TAG.TRIAL], crop: R.CROP_DL,
+        boxes: [{ r: R.DL_LINE, at: 2.55, until: 3.35 }] },
+      // v1.2 증권신고서 PDF(v7/src/mg-pdf.html, 10박). v1.3 은 내려받기 문장이 이 위로 이어진다
       { mg: "mgpdf", dur: 5.0 },
     ],
-    narr: [{ sid: "s3a", at: 0.2 }, { sid: "s3b", at: 4.35 }] },
+    narr: [{ sid: "s3a", at: 0.2 }, { sid: "s3b", at: 4.35 }, { sid: "s3c", at: 8.85 }] },
   { mgOnly: true, id: "c2", mg: "mgc2", dur: 1.0 },
   { id: "s04", name: "#4 투자자 앱 · 위험 먼저", step: 2, layout: "P", guard: GUARD.SENIOR,
     items: [
-      { shot: "t4-phone", from: 1.9, to: 9.9, role: ROLE.INV, tags: [TAG.REAL],
+      { shot: "t4-phone", from: 2.0, to: 9.9, role: ROLE.INV, tags: [TAG.REAL],
         boxes: [{ r: R.PH_BAR, at: 3.9, until: 5.5 }, { r: R.PH_SUB, at: 6.6, until: 9.7 }] },
       { shot: "t4-phone", from: 10.7, to: 14.3, role: ROLE.INV, tags: [TAG.REAL],
         boxes: [{ r: R.PH_LOSS, at: 10.75, until: 13.05 }] },
     ],
-    narr: [{ sid: "s4a", at: 1.8 }, { sid: "s4b", at: 3.95 }] },
+    narr: [{ sid: "s4a", at: 1.7 }, { sid: "s4b", at: 3.85 }] },
   { id: "s05", name: "#5 청약하기 · 청약금 신탁", step: 2, layout: "P", guard: GUARD.TRUST,
     items: [
-      { shot: "t4-phone", from: 14.3, to: 20.0, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
-        boxes: [{ r: R.PH_CUSTODY, at: 17.4, until: 19.9 }] },
-      { shot: "t4-phone", from: 23.9, to: 26.2, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
-        boxes: [{ r: R.PH_APPLIED, at: 24.6, until: 26.1 }] },
+      { shot: "t4-phone", from: 14.7, to: 19.8, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.PH_CUSTODY, at: 17.4, until: 19.7 }] },
+      { shot: "t4-phone", from: 23.9, to: 25.9, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.PH_APPLIED, at: 24.6, until: 25.8 }] },
     ],
-    narr: [{ sid: "s5", at: 1.9 }] },
+    narr: [{ sid: "s5", at: 1.5 }] },
   { id: "s06", name: "#6 배정 · 신탁 계좌", step: 2, layout: "C", guard: GUARD.TRUST,
+    // v1.3(사용자 12-08 "65주가 왜 갑자기 50주가 돼?"): 초과 청약 → 같은 비율 안분 → B 65 → 50 · 환급 15만 원을 녹화 런 API 값으로 말한다
+    // (rec/v7/t5/api 02-POST allocation_approve: 청약 합계 208,000 · 모집 160,000 · 비율 76.9% · B 65 → 50 · 환급 150,000).
+    // 신탁사 구간은 승인 → 배정 확정 → 신탁 계좌로 넘어가는 0~14.1초를 끊지 않고 쓴다
     items: [
-      { shot: "t5-broker", from: 1.8, to: 4.0, role: ROLE.BROKER_REQ, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")] },
-      { shot: "t5-trustee", from: 1.8, to: 5.9, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
-        boxes: [{ r: R.BROW, at: 4.0, until: 5.4 }], zooms: [{ r: R.BROW, at: 3.9, until: 5.4, z: 1.4 }] },
-      { shot: "t5-trustee", from: 10.9, to: 14.1, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
-        boxes: [{ r: R.FUNDIN, at: 11.25, until: 12.4 }, { r: R.BAL5, at: 12.5, until: 13.55 }],
-        zooms: [{ r: R.LEDGER5, at: 11.0, until: 13.6, z: 1.6 }] },
-      { shot: "t5-trustee", from: 18.4, to: 19.9, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
-        boxes: [{ r: R.CHECK5, at: 18.5, until: 19.8 }] },
+      { shot: "t5-broker", from: 0.2, to: 4.9, role: ROLE.BROKER_REQ, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.TOP_OFFER, at: 0.75, until: 1.9 }, { r: R.TOP_TOTAL, at: 1.95, until: 4.1 }] },
+      { shot: "t5-trustee", from: 0.3, to: 14.1, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.TOP_RATIO, at: 0.35, until: 2.05 },
+          { r: R.B65, at: 3.9, until: 5.3 }, { r: R.B50, at: 6.2, until: 7.3 }, { r: R.BREF, at: 7.35, until: 8.45 },
+          { r: R.FUNDIN, at: 11.45, until: 12.4 }, { r: R.BAL5, at: 12.5, until: 13.55 }],
+        zooms: [{ r: R.BROW, at: 3.75, until: 8.5, z: 1.4 }, { r: R.LEDGER5, at: 11.4, until: 13.6, z: 1.6 }] },
+      { shot: "t5-trustee", from: 18.3, to: 20.15, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
+        boxes: [{ r: R.CHECK5, at: 18.45, until: 20.05 }] },
     ],
-    narr: [{ sid: "s6a", at: 0.6 }, { sid: "s6b", at: 5.6 }] },
+    narr: [{ sid: "s6r", at: 0.3 }, { sid: "s6c", at: 8.6 }, { sid: "s6b", at: 15.15 }] },
   { id: "s07", name: "#7 devnet 발행 · 배정분 전송", step: 2, layout: "S",
     items: [
       { shot: "t6-console", phone: "t6-phone", from: 2.7, to: 4.4, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET] },
@@ -156,23 +174,24 @@ export const SCENES = [
         zooms: [{ r: R.ISSUE, at: 12.35, until: 14.8, z: 1.25 }] },
       { shot: "t6-console", phone: "t6-phone", from: 19.0, to: 21.0, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET] },
       { shot: "t6-console", phone: "t6-phone", from: 27.9, to: 30.4, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET],
-        boxes: [{ r: R.DROW_B, at: 28.15, until: 29.85 }], zooms: [{ r: R.DROW_B, at: 28.0, until: 29.9, z: 1.4 }] },
+        boxes: [{ r: R.DROW_B, at: 28.15, until: 29.7 }], zooms: [{ r: R.DROW_B, at: 28.0, until: 29.75, z: 1.4 }] },
     ],
     narr: [{ sid: "s7", at: 0.3 }] },
   { id: "s08", name: "#8 지갑에 50주", step: 2, layout: "P",
     items: [
       { mg: "mg2", dur: 3.0 },
       { shot: "t6-phone", from: 30.1, to: 32.9, role: ROLE.INV, tags: [TAG.DEVNET],
-        boxes: [{ r: R.PH_50, at: 30.6, until: 32.8 }] },
+        boxes: [{ r: R.PH_50, at: 30.6, until: 32.45 }] },
     ],
     narr: [{ sid: "s8", at: 3.2 }] },
   { id: "s09", name: "#9 Transfer Hook 거부", step: 2, layout: "C",
     items: [
       { shot: "t7-console", from: 2.5, to: 4.9, role: ROLE.OP, tags: [TAG.DEVNET] },
       { mg: "mg3", dur: 3.0 },
-      { shot: "t7-console", from: 6.9, to: 11.0, role: ROLE.OP, tags: [TAG.DEVNET],
-        boxes: [{ r: R.L6001, at: 7.1, until: 8.6 }, { r: R.SIG7, at: 8.8, until: 10.4 }],
-        zooms: [{ r: R.CARD7, at: 6.95, until: 10.5, z: 1.45 }] },
+      // v1.3: 실패 카드가 녹화 6.95초에 그려지므로 MG 교차(0.45초 앞당김) 동안 카드가 이미 보이게 7.35초부터 쓴다(길이는 그대로)
+      { shot: "t7-console", from: 7.35, to: 11.0, role: ROLE.OP, tags: [TAG.DEVNET],
+        boxes: [{ r: R.L6001, at: 7.4, until: 8.75 }, { r: R.SIG7, at: 8.85, until: 10.4 }],
+        zooms: [{ r: R.CARD7, at: 7.38, until: 10.45, z: 1.45 }] },
     ],
     narr: [{ sid: "s9a", at: 1.2 }, { sid: "s9b", at: 5.55 }] },
   { id: "s10", name: "#10 사업비 인출 M1~M4", step: 2, layout: "C", guard: GUARD.DRAW,
@@ -184,7 +203,7 @@ export const SCENES = [
         boxes: [{ r: R.APPR8, at: 21.0, until: 22.2 }] },
       { mg: "mgt", dur: 3.5 },
       { shot: "t8-trustee", from: 95.0, to: 96.9, role: ROLE.TRUSTEE_OK, tags: [TAG.MOCK("신탁 · 사업비 인출")],
-        boxes: [{ r: R.BAL8, at: 95.15, until: 96.35 }], zooms: [{ r: R.BAL8, at: 95.05, until: 96.4, z: 1.6 }] },
+        boxes: [{ r: R.BAL8, at: 95.15, until: 95.95 }], zooms: [{ r: R.BAL8, at: 95.05, until: 96.0, z: 1.6 }] },
     ],
     narr: [{ sid: "s10", at: 0.2 }] },
   { mgOnly: true, id: "c3", mg: "mgc3", dur: 1.0 },
@@ -248,24 +267,27 @@ export const SCENES = [
     ],
     narr: [{ sid: "s16", at: 0.3 }] },
   { id: "s17", name: "#17 끝 카드", step: null, layout: null, end: true,
-    items: [{ mg: "mge", dur: 7.5 }],
+    // v1.3: 여러 줄 고지와 6초 정지를 빼고 로고 + 캐치프레이즈(사용자 12-08 문구) + 주소 + 작은 한 줄
+    items: [{ mg: "mge", dur: 5.5 }],
     narr: [{ sid: "s17", at: 0.3 }] },
 ];
 
 // ---- 내레이션 문장(ElevenLabs words[] 시각, 장 파일 안의 초) · 자막 ----
 // cut = 자막을 둘로 나누는 문장 안의 초(뒤 조각의 첫 낱말 시작)
-export const TAKES = { ch1: "ch1-a", ch2: "ch2-a", ch3: "ch3-b", s13b: "s13b-a" };
+// v1.3 문장 하나짜리 테이크: 내려받기(dl) · 안분 배정 두 문장(alloc1 · alloc2) · 끝 캐치프레이즈(catch). 모두 JaeGyu · eleven_v4 · 한 번씩 생성
+export const TAKES = { ch1: "ch1-a", ch2: "ch2-a", ch3: "ch3-b", s13b: "s13b-a", dl: "dl-a", alloc1: "alloc1-a", alloc2: "alloc2-a", catch: "catch-a" };
 export const SENTENCES = {
   s0: { ch: "ch1", t0: 0, t1: 4.88, cap: ["BRF-27, 부산국제록페스티벌 관객 선순위 증권입니다."] },
   s1a: { ch: "ch1", t0: 5.04, t1: 9.36, cap: ["STAR Score 손익분기 65.1%로 발행 적합입니다."] },
-  s1b: { ch: "ch1", t0: 9.52, t1: 13.52, cap: ["보수 시나리오는 91.1%라 발행하지 않습니다."] },
   s2: { ch: "ch1", t0: 13.6, t1: 20.08, cut: [3.68], cap: ["구조를 확정하면 STAR Agent가 신고서 초안을 쓰고,", "규칙 점검이 빠진 기재 사항을 잡아냅니다."] },
   s3a: { ch: "ch1", t0: 20.16, t1: 24.16, cap: ["신고서는 발행인(SPC)이 올리고 증권사가 승인합니다."] },
   s3b: { ch: "ch1", t0: 24.32, t1: 28.0, cap: ["올린 사람은 승인할 수 없고, 승인이 나면 청약을 엽니다."] },
+  s3c: { ch: "dl", t0: 0, t1: 6.4, cut: [4.4], cap: ["최종 승인된 신고서는 고칠 수 있는 Word 파일과 PDF,", "두 가지로 내려받을 수 있습니다."] },
   s4a: { ch: "ch2", t0: 0, t1: 2.0, cap: ["원금은 보장되지 않습니다."] },
   s4b: { ch: "ch2", t0: 2.16, t1: 10.24, cut: [3.68], cap: ["손실은 금융사 후순위 8.3억이 먼저 떠안고,", "판매율 42.8% 아래부터 관객 원금이 줄어듭니다."] },
   s5: { ch: "ch2", t0: 10.4, t1: 15.12, cap: ["65주를 청약하면 청약금 65만 원은 신탁사에 보관됩니다."] },
-  s6a: { ch: "ch2", t0: 15.2, t1: 19.92, cap: ["증권사가 요청하고 신탁사가 승인해 65주가 50주가 됩니다."] },
+  s6r: { ch: "alloc1", t0: 0, t1: 8.0, cut: [3.92], cap: ["모집 16만 주에 청약이 20만 8천 주 들어와,", "모두 같은 비율, 76.9%로 나눠 배정합니다."] },
+  s6c: { ch: "alloc2", t0: 0, t1: 6.16, cut: [3.6], cap: ["65주를 청약한 투자자 B는 50주를 받고,", "남은 15만 원은 신탁사가 돌려줍니다."] },
   s6b: { ch: "ch2", t0: 20.08, t1: 25.28, cap: ["금융사 출자금까지 더해 신탁 계좌에 사업비 24.3억이 모입니다."] },
   s7: { ch: "ch2", t0: 25.36, t1: 33.12, cut: [4.96], cap: ["배정이 끝나면 devnet에 Token-2022로 16만 주를 발행하고,", "허가 목록에 올린 지갑으로 배정분을 보냅니다."] },
   s8: { ch: "ch2", t0: 33.2, t1: 35.6, cap: ["투자자 지갑에 50주가 들어옵니다."] },
@@ -281,7 +303,7 @@ export const SENTENCES = {
   s14b: { ch: "ch3", t0: 30.0, t1: 32.0, cap: ["원금은 50만 원이었습니다."] },
   s15: { ch: "ch3", t0: 32.08, t1: 37.92, cut: [4.08], cap: ["발행인 잔량은 분배 전에, 투자자 보유분은 마지막에 소각해", "공급량이 0이 됩니다."] },
   s16: { ch: "ch3", t0: 38.04, t1: 43.92, cut: [3.24], cap: ["탐색기에도 방금 소각한 서명이 맨 위에 있고,", "거부된 전송은 실패로 남아 있습니다."] },
-  s17: { ch: "ch3", t0: 44.053, t1: 48.8, cap: [] }, // 끝 카드: 자막 띠 없음(고지가 화면에 있음)
+  s17: { ch: "catch", t0: 0, t1: 4.24, cap: [] }, // v1.3 끝 카드 캐치프레이즈: 화면에 같은 문장이 크게 있어 자막 띠 없음
 };
 
 // ---- v1.1 박 맞춤: 구간 끝(to)을 늘이거나 줄이는 초 ----
@@ -292,10 +314,18 @@ export const SENTENCES = {
 // C2 부터 mg6 까지 모두 +4.0초(두 마디)라 박 · 마디 자리가 그대로다. 대신 mg6 뒤에서 2.0초를 줄인다: #15 공급량 0 구간 끝 −0.5(상자 · 확대를
 // 0.3초 일찍 거둠), #16 탐색기 첫 구간 앞 −0.25 · 실패 상태 구간 −1.0(커서가 Error 에 닿은 뒤 0.7초) · 훅 거부 로그 구간 끝 −0.25.
 // v1.2 결과 MG 시작: mg0 0 · mgpdf 35 · C2 40 · mg2 81 · mg3 89.5 · mgT 104.5 · C3 110 · mg4 128.5 · C4 135 · mg5 138 · C5 156 · mg6 159.5 · 끝 카드 172
+// v1.3(사용자 12-08 피드백): #1 보수 시나리오 −4.9 · #3 내려받기 +2.0 · #6 안분 배정 두 문장 +9.35 · 끝 카드 7.5 → 5.5. 대신 말 없는 꼬리를 줄였다:
+// #0 조달 구조 상자 0.35초 일찍(−0.6) · #2 −0.45 · #4 앞 −0.1 · #5 −0.9 · #7 −0.35 · #8 −0.5 · #9 −0.5 · #10 MG-T 앞 −0.5 · 뒤 −0.5.
+// v1.3 결과 MG 시작: mg0 0 · mgpdf 31 · C2 36 · mg2 85 · mg3 93 · mgT 107 · C3 112 · mg4 130.5 · C4 137 · mg5 140 · C5 158 · mg6 161.5 · 끝 카드 174(합계 179.5)
+// ---- v1.3 모션그래픽 → 실제 화면 넘김: MG 끝 X초 동안 MG 를 투명하게 하고, 뒤 녹화 구간을 X초 앞당겨 아래에서 미리 튼다(교차) ----
+// 사용자 12-08: MG 상자가 검정 위에 혼자 0.3~0.5초 남았다가 녹화로 끊겼다(v1.2 1:32 · 1:47 · 2:21). 길이 · 박 자리는 그대로다.
+// 녹화가 아직 스크롤 중인 자리(t8 · t10 · t11 57초)는 짧게.
+export const MG_XFADE = { mg2: 0.3, mg3: 0.45, mgt: 0.35, mg4: 0.3, mg5: 0.5, mg6: 0.4 };
+
 export const ADJ = {
-  "s00:1": 0.15, "s01:1": 0.25, "s02:4": 0.25,
-  "s07:3": 0.2, "s08:1": 0.15, "s09:0": 0.15,
-  "s10:2": 0.1, "s10:4": 0.1, "s12:2": 0.1, "s12:4": 0.1,
+  "s00:1": -0.45,
+  "s07:3": -0.15, "s08:1": -0.35, "s09:0": 0.15, "s09:2": -0.05,
+  "s10:1": -0.5, "s10:2": 0.1, "s10:4": -0.4, "s12:2": 0.1, "s12:4": 0.1,
   "s13:0": -0.1, "s13:2": 0.1, "s13:3": 0.25, "s14:1": 0.25,
   "s15:0": -0.1, "s15:2": -0.35,
 };
@@ -311,10 +341,10 @@ export const MUSIC = {
   raw: "bgm-v1.1-raw.mp3",
   bpm: 120,
   offset: 0, // 본편 t = 음악 t − offset (자르기 전)
-  cut: { at: 155.98, len: 6, xfade: 0.04 }, // 음악 시각(교차 가운데) · 뺄 길이 · 교차 길이
+  cut: { at: 157.98, len: 4, xfade: 0.04 }, // 음악 시각(교차 가운데) · 뺄 길이 · 교차 길이 — v1.3: C5 가 158 이라 음악 158~162 두 마디를 뺀다(끝 카드 174 = 음악 178)
   base: -7, // dB: 원곡(약 −13 LUFS) → 말이 없는 곳 약 −20 LUFS
   duck: -10, // dB: 말소리 아래
   lift: { chapter: 2, insert: 1 }, // dB: 장 전환 · 제목 · 끝 카드 / 그 밖의 모션그래픽 인서트
   attack: 0.3, release: 0.7, hold: 1.0, // 초: 말 앞에서 내려가는 시간, 말 뒤에서 올라오는 시간, 이보다 짧은 쉼은 내린 채로 둔다
-  fadeOut: 2.0, // 초: 끝에서 코사인으로 0 까지
+  fadeOut: 1.6, // 초: 끝에서 코사인으로 0 까지(v1.3: 캐치프레이즈 아래 마지막 화음이 남게 2.0 → 1.6)
 };

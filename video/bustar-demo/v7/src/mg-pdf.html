@@ -1,5 +1,7 @@
-<!-- MG-PDF 증권신고서 PDF (10박 · 5.0초). #3 승인 · 청약 열기 뒤, 장 전환 C2 앞. 내레이션 없음(음악만).
-     b1 콘솔 틀이 A4 한 쪽 크기로 줄며 표지가 됨 · b1 끝~b5 표지 이름 · 확대 두 곳(가상 표시 띠 · 핵심 투자위험) ·
+<!-- MG-PDF 증권신고서 승인본 Word · PDF (10박 · 5.0초). #3 승인 · 청약 열기 · 승인본 내려받기(t13) 뒤, 장 전환 C2 앞.
+     v1.3(사용자 12-08): 내레이션 s3c("…고칠 수 있는 Word 파일과 PDF, 두 가지로 내려받을 수 있습니다.")가 이 위로 이어진다.
+     b1 콘솔 틀이 A4 두 쪽 크기로 줄며 Word(.docx) 첫 쪽 · PDF 표지가 나란히 · 단추 이름 그대로("Word (.docx) · 수정 가능" · "PDF · 인쇄본") ·
+     Word 쪽 그림 = 시험 스택(3082)에서 내려받은 승인본 .docx 를 LibreOffice 로 연 첫 쪽(맑은 고딕 대신 Noto CJK 로 그려짐 — 꼬리표에 적음) ·
      b6 표지가 줄어 11쪽 펼침(6 + 5)의 첫 칸으로, 나머지 쪽이 차례로 들어옴 · b6 끝 6쪽 · 8쪽 · 10쪽에 테두리와 이름(b10 까지), 나머지는 흐리게 ·
      b10 그림이 빠지고 콘솔 틀로(장 전환 C2 가 같은 틀에서 이어 받음).
      쪽 그림: 시험 스택에서 녹화 런 t2 · t3 의 쓰기를 같은 순서로 다시 하고(STAR Agent 응답은 모두 캐시) 콘솔 인쇄 화면
@@ -12,13 +14,10 @@
     #root .p-page { position: absolute; background: #ffffff; border-radius: 4px; overflow: hidden; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); opacity: 0; }
     #root .p-page img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     #root .p-ring { position: absolute; border: 4px solid var(--accent); border-radius: 6px; opacity: 0; }
-    #root .p-hl { position: absolute; border: 3px solid var(--accent); border-radius: 4px; opacity: 0; }
-    #root .p-label { position: absolute; font-size: 44px; font-weight: 800; color: var(--fg); white-space: nowrap; }
-    #root .p-sub { position: absolute; font-size: 32px; font-weight: 600; color: var(--fg-body); white-space: nowrap; opacity: 0; }
-    #root .p-crop { position: absolute; overflow: hidden; background: #ffffff; border-radius: 6px; outline: 3px solid var(--accent); opacity: 0; }
-    #root .p-crop img { position: absolute; }
     #root .p-name { position: absolute; width: 400px; text-align: center; font-size: 30px; font-weight: 700; color: var(--fg); white-space: nowrap; opacity: 0; }
     #root .p-head { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 44px; font-weight: 800; color: var(--fg); white-space: nowrap; }
+    #root .p-head0 { position: absolute; left: 0; right: 0; top: 66px; text-align: center; font-size: 44px; font-weight: 800; color: var(--fg); white-space: nowrap; }
+    #root .p-fname { position: absolute; width: 600px; text-align: center; font-size: 32px; font-weight: 700; color: var(--fg); white-space: nowrap; }
     #root .p-tags { position: absolute; left: 32px; bottom: 182px; display: flex; gap: 12px; opacity: 0; }
     #root .p-tags span { font-size: 28px; color: var(--fg-muted); padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); white-space: nowrap; }
     #root .p-frame { position: absolute; background: var(--surface); }
@@ -27,8 +26,9 @@
     <div class="p-frame p-from" data-layout-allow-overlap></div>
     <div class="p-grid"></div>
     <div class="p-cover-ui"></div>
+    <div class="p-head0"><span class="mg-mask"><span class="mg-line p-head0-l">승인본 내려받기 · v3</span></span></div>
     <div class="p-head"><span class="mg-mask"><span class="mg-line p-head-l">증권신고서 v3 승인본 · A4 11쪽</span></span></div>
-    <div class="p-tags"><span>증권신고서 PDF · 콘솔 인쇄 화면 출력</span><span>AI 초안 · 캐시 응답</span><span>시험 스택에서 같은 단계로 다시 출력(12-08)</span></div>
+    <div class="p-tags"><span>Word: 내려받은 .docx 를 LibreOffice로 연 화면(글꼴 대체)</span><span>PDF: 콘솔 인쇄 화면 출력</span><span>시험 스택(12-08) · AI 초안 캐시 응답</span></div>
     <div class="p-frame p-to" data-layout-allow-overlap></div>
   </div>
   <script>
@@ -39,12 +39,12 @@
       const q = (s) => root.querySelector(s);
       const IMG_W = 1653, IMG_H = 2339;
       const FROM = MG.LAYOUT.C[0];
-      // ---- 표지(크게) ----
-      const CV = { x: 236, y: 150, h: 600 }; // 콘솔 틀(C) 안쪽
-      CV.w = Math.round((CV.h * IMG_W) / IMG_H);
-      const CS = CV.w / IMG_W;
-      // 자르는 자리: 가상 표시 띠 · 핵심 투자위험 문단
-      const CROPS = [{ x: 124, y: 266, w: 1404, h: 154 }, { x: 124, y: 1372, w: 1404, h: 184 }];
+      // ---- 두 쪽(Word · PDF) 나란히: 쪽 600px 높이, 사이 120px ----
+      const PH = 600, PW0 = Math.round((PH * IMG_W) / IMG_H), PGAP = 120;
+      const PX0 = Math.round((1920 - (2 * PW0 + PGAP)) / 2);
+      const WD = { x: PX0, y: 150, w: PW0, h: PH }; // Word 첫 쪽(왼쪽 — 내레이션 순서 "Word 파일과 PDF")
+      const CV = { x: PX0 + PW0 + PGAP, y: 150, w: PW0, h: PH }; // PDF 표지(오른쪽 — 펼침 때 첫 칸으로 줄어든다)
+      const PAIR = { x: PX0, y: 150, w: 2 * PW0 + PGAP, h: PH };
       // ---- 펼침: 6 + 5, 쪽 270px 높이 ----
       const G = { h: 270, gap: 24, row1: 180, row2: 524 };
       G.w = Math.round((G.h * IMG_W) / IMG_H);
@@ -79,64 +79,44 @@
         }
         thumbs.push({ el, ring, name, s, n });
       }
-      // 표지는 따로 크게(펼침 때 첫 칸으로 줄어든다)
+      // 표지 · Word 첫 쪽은 따로 크게
       const cover = document.createElement("div");
       cover.className = "p-page";
       cover.setAttribute("data-layout-allow-overlap", "");
       MG.place(cover, CV);
       cover.innerHTML = `<img src="assets/pdf/filing-v3-p01.png" alt="">`;
-      const hls = CROPS.map((c) => {
-        const h = document.createElement("div");
-        h.className = "p-hl";
-        MG.place(h, { x: c.x * CS - 3, y: c.y * CS - 3, w: c.w * CS + 6, h: c.h * CS + 6 });
-        cover.appendChild(h);
-        return h;
-      });
       ui.appendChild(cover);
-      // 오른쪽: 이름 · 보조 글 · 확대 둘(표지 높이 가운데에 맞춘다)
-      const PX = 710, PW = 1090;
-      const cs = PW / 1404;
-      const cropH = CROPS.map((c) => Math.round(c.h * cs));
-      const blockH = 56 + 14 + 40 + 34 + cropH[0] + 24 + cropH[1];
-      let y = CV.y + Math.round((CV.h - blockH) / 2);
-      const lab = document.createElement("div");
-      lab.className = "p-label";
-      Object.assign(lab.style, { left: `${PX}px`, top: `${y}px` });
-      lab.innerHTML = `<span class="mg-mask"><span class="mg-line">표지 · 핵심 투자위험</span></span>`;
-      ui.appendChild(lab);
-      y += 56 + 14;
-      const sub = document.createElement("div");
-      sub.className = "p-sub";
-      Object.assign(sub.style, { left: `${PX}px`, top: `${y}px` });
-      sub.textContent = "손실 시작 42.8% · 손익분기 65.1%";
-      ui.appendChild(sub);
-      y += 40 + 34;
-      const crops = CROPS.map((c, i) => {
-        const box = document.createElement("div");
-        box.className = "p-crop";
-        box.setAttribute("data-layout-allow-overlap", "");
-        MG.place(box, { x: PX, y, w: Math.round(c.w * cs), h: cropH[i] });
-        box.innerHTML = `<img src="assets/pdf/filing-v3-p01.png" alt="" style="left:${-c.x * cs}px;top:${-c.y * cs}px;width:${IMG_W * cs}px;height:${IMG_H * cs}px">`;
-        ui.appendChild(box);
-        y += cropH[i] + 24;
-        return box;
+      const word = document.createElement("div");
+      word.className = "p-page";
+      word.setAttribute("data-layout-allow-overlap", "");
+      MG.place(word, WD);
+      word.innerHTML = `<img src="assets/pdf/docx-v3-p01.png" alt="">`;
+      ui.appendChild(word);
+      // 쪽 아래 이름 — 콘솔 단추 글자 그대로
+      const fnames = [[WD, "Word (.docx) · 수정 가능"], [CV, "PDF · 인쇄본"]].map(([r, t]) => {
+        const el = document.createElement("div");
+        el.className = "p-fname";
+        Object.assign(el.style, { left: `${r.x + r.w / 2 - 300}px`, top: `${r.y + r.h + 22}px` });
+        el.innerHTML = `<span class="mg-mask"><span class="mg-line">${t}</span></span>`;
+        ui.appendChild(el);
+        return el.querySelector(".mg-line");
       });
       MG.place(q(".p-from"), FROM);
       MG.place(q(".p-to"), FROM);
       const tl = gsap.timeline({ paused: true });
       tl.set(q(".p-to"), { opacity: 0 }, 0); // 끝 틀은 b10 에서만
-      // b1 콘솔 틀 → A4 한 쪽(표지)
-      tl.fromTo(q(".p-from"), { clipPath: MG.inset(FROM, FROM, 12), opacity: 1 }, { clipPath: MG.inset(CV, FROM, 4), duration: 0.4, ease: MG.S }, 0);
-      tl.fromTo(cover, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "none", immediateRender: false }, 0.3);
-      tl.to(q(".p-from"), { opacity: 0, duration: 0.1, ease: "none" }, 0.4);
+      // b1 콘솔 틀 → A4 두 쪽(Word · PDF)
+      tl.fromTo(q(".p-from"), { clipPath: MG.inset(FROM, FROM, 12), opacity: 1 }, { clipPath: MG.inset(PAIR, FROM, 4), duration: 0.4, ease: MG.S }, 0);
+      tl.fromTo(word, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "none", immediateRender: false }, 0.3);
+      tl.fromTo(cover, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "none", immediateRender: false }, 0.36);
+      tl.to(q(".p-from"), { opacity: 0, duration: 0.1, ease: "none" }, 0.44);
       tl.fromTo(q(".p-tags"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.35);
-      // 표지 이름 · 확대(0.45 ~ 2.35)
-      MG.rise(tl, lab.querySelector(".mg-line"), 0.45, 0.36);
-      tl.fromTo(sub, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", immediateRender: false }, 0.53);
-      crops.forEach((c, i) => tl.fromTo(c, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S, immediateRender: false }, 0.55 + 0.12 * i));
-      tl.fromTo(hls, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "none", immediateRender: false }, 0.55);
-      MG.sink(tl, lab.querySelector(".mg-line"), 2.33, 0.16);
-      tl.to([sub, ...crops, ...hls], { opacity: 0, duration: 0.14, ease: "none" }, 2.33);
+      // 이름(0.45 ~ 2.35) — "승인본 내려받기 · v3" · 쪽 아래 단추 이름
+      MG.rise(tl, q(".p-head0-l"), 0.45, 0.36);
+      fnames.forEach((el, i) => MG.rise(tl, el, 0.55 + 0.1 * i, 0.36));
+      MG.sink(tl, q(".p-head0-l"), 2.3, 0.16);
+      fnames.forEach((el) => MG.sink(tl, el, 2.33, 0.16));
+      tl.to(word, { opacity: 0, y: 12, duration: 0.18, ease: "power1.in" }, 2.36);
       // b6 펼침: 표지가 첫 칸으로 줄고(2.5 ~ 2.9) 나머지 쪽이 차례로
       const s0 = thumbs[0].s, k = G.h / CV.h;
       tl.fromTo(cover, { x: 0, y: 0, scale: 1, transformOrigin: "0px 0px" }, { x: s0.x - CV.x, y: s0.y - CV.y, scale: k, duration: 0.4, ease: MG.S, immediateRender: false }, 2.5);

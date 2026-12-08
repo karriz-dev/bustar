@@ -3,6 +3,7 @@
 // 사용: node tools/mg-sync.mjs [값 파일]   (기본: v7/assets/mg/values.json, 없으면 멈춤. 자리표시로 만들 때만 v7/mg-values.placeholder.json 을 준다)
 import fs from "node:fs";
 import path from "node:path";
+import { MG_XFADE } from "./film-plan.mjs";
 
 const P = new URL("../v7/", import.meta.url).pathname;
 const valuesPath = process.argv[2] || path.join(P, "assets/mg/values.json");
@@ -59,7 +60,15 @@ const plan = [
   ["mg-end.html", "mge", {}],
 ];
 for (const [src, id, map] of plan) {
-  const s = fill(fs.readFileSync(path.join(P, "src", src), "utf8"), { ID: id, ...map });
+  let s = fill(fs.readFileSync(path.join(P, "src", src), "utf8"), { ID: id, ...map });
+  // v1.3 교차: MG 끝 X초 동안 장면 전체(#root)를 투명하게 — 아래에서 미리 트는 녹화가 비쳐 올라온다(film-build 의 앞당김과 짝)
+  const X = MG_XFADE[id];
+  if (X) {
+    const m = s.match(/tl\.set\(\{\}, \{\}, ([0-9.]+)\);\n(\s*)MG\.guard\(root, V\);/);
+    if (!m) throw new Error(`${id}: 끝 표시(tl.set({}, {}, D); MG.guard)를 찾지 못함`);
+    const D = Number(m[1]);
+    s = s.replace(m[0], `tl.to(root, { opacity: 0, duration: ${X}, ease: "none" }, ${+(D - X).toFixed(3)}); // v1.3 교차(MG_XFADE)\n${m[2]}${m[0]}`);
+  }
   fs.writeFileSync(path.join(out, `${id}.html`), s);
 }
 console.log(`장면 ${plan.length}개 → ${path.relative(process.cwd(), out)} (값: ${valuesPath}, ${V.valuesSource})`);

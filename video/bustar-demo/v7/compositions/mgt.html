@@ -256,6 +256,7 @@ const MG = (() => {
       tl.fromTo(q(".t-to"), { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: MG.S }, 3.05);
       // 누적 = 사업비 줄은 표 상자가 자리 잡을 때까지 남겼다가 빠진다
       tl.fromTo(q(".t-end"), { opacity: 1 }, { opacity: 0, duration: 0.2, ease: MG.SOFT, immediateRender: false }, 3.28);
+      tl.to(root, { opacity: 0, duration: 0.35, ease: "none" }, 3.15); // v1.3 교차(MG_XFADE)
       tl.set({}, {}, 3.5);
       MG.guard(root, V);
       window.__timelines["mgt"] = tl;

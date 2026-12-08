@@ -228,6 +228,7 @@ const MG = (() => {
       tl.to(q(".g-l"), { opacity: 0, duration: 0.2, ease: "none" }, 2.5);
       tl.fromTo(q(".g-b1"), { attr: at(B1, 12) }, { attr: at(T1, 8), duration: 0.45, ease: MG.S, immediateRender: false }, 2.52);
       tl.fromTo(q(".g-b2"), { attr: at(B2, 12) }, { attr: at(T2, 8), duration: 0.45, ease: MG.S, immediateRender: false }, 2.52);
+      tl.to(root, { opacity: 0, duration: 0.45, ease: "none" }, 2.55); // v1.3 교차(MG_XFADE)
       tl.set({}, {}, 3.0);
       MG.guard(root, V);
       window.__timelines["mg3"] = tl;

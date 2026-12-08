@@ -235,6 +235,7 @@ const MG = (() => {
       // b5 B 지갑 점이 휴대폰 틀로
       tl.fromTo(q(".k-all"), { opacity: 1 }, { opacity: 0, duration: 0.3, ease: MG.SOFT, immediateRender: false }, 2.55);
       tl.fromTo(phone, { clipPath: MG.inset(dotB, P, 16), opacity: 0 }, { clipPath: MG.inset(P, P, 24), opacity: 1, duration: 0.42, ease: MG.S }, 2.52);
+      tl.to(root, { opacity: 0, duration: 0.3, ease: "none" }, 2.7); // v1.3 교차(MG_XFADE)
       tl.set({}, {}, 3.0);
       MG.guard(root, V);
       window.__timelines["mg2"] = tl;

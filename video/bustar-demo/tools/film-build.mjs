@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { SCENES, SENTENCES, TAKES, ADJ, MUSIC } from "./film-plan.mjs";
+import { SCENES, SENTENCES, TAKES, ADJ, MUSIC, MG_XFADE } from "./film-plan.mjs";
 
 const HERE = new URL("..", import.meta.url).pathname;
 const V7 = path.join(HERE, "v7");
@@ -196,6 +196,9 @@ function buildScene(sc) {
     const itTo = it.to + adj; // 박 맞춤으로 늘이거나 줄인 구간 끝
     const dur = f3(itTo - it.from);
     const segT0 = t;
+    // v1.3 교차: 바로 앞이 MG 면 그 MG 가 사라지는 X초 동안 이 구간을 아래에서 미리 튼다(프레임 · 영상 · 커서만 앞당김, 장면 시각은 그대로)
+    const prevIt = ki > 0 ? sc.items[ki - 1] : null;
+    const pre = prevIt && prevIt.mg ? MG_XFADE[prevIt.mg] || 0 : 0;
     const panes = sc.layout === "S" ? [["Sc", it.shot], ["Sp", it.phone]] : [[sc.layout, it.shot]];
     for (const [gk, shotName] of panes) {
       const sh = shot(shotName);
@@ -203,13 +206,13 @@ function buildScene(sc) {
       const s = g.w / g.cssW;
       const off = gk === "Sp" ? shot(it.shot).start - sh.start : 0; // 콘솔 시각 → 휴대폰 녹화 시각
       const from = f3(it.from + off), to = f3(itTo + off);
-      if (from < 0 || to > sh.dur + 0.01) warn(`${sc.id} ${shotName}: 구간 ${from}~${to} 이 녹화 길이 ${sh.dur} 밖`);
+      if (from - pre < 0 || to > sh.dur + 0.01) warn(`${sc.id} ${shotName}: 구간 ${f3(from - pre)}~${to} 이 녹화 길이 ${sh.dur} 밖`);
       const k = vi++;
       const fid = `${sc.id}-f${k}`, mid = `${sc.id}-m${k}`, vid = `${sc.id}-v${k}`, cid = `${sc.id}-c${k}`;
       const ov = [];
       const τ = (vt) => f3(segT0 + (vt - from));
       // 프레임 보이기 · 숨기기
-      js.push(`tl.set("#${fid}",{visibility:"visible"},${f3(segT0)});tl.set("#${fid}",{visibility:"hidden"},${f3(segT0 + dur)});`);
+      js.push(`tl.set("#${fid}",{visibility:"visible"},${f3(segT0 - pre)});tl.set("#${fid}",{visibility:"hidden"},${f3(segT0 + dur)});`);
       // 고정 확대(crop): 구간 내내 CSS 창 (x, y)부터 ×z 로 보인다 — 틀 밖으로 내보낼 것이 있을 때. 움직이는 확대와 같이 쓰지 않는다
       if (it.crop && gk !== "Sp") {
         if ((it.zooms || []).length) throw new Error(`${sc.id}: crop 과 zooms 를 같이 쓸 수 없습니다`);
@@ -256,7 +259,7 @@ function buildScene(sc) {
       const p0 = posAt(sh, from);
       if (!isPhone) {
         ov.push(`<div class="cur" id="${cid}"><div class="cur-b" id="${cid}b"><svg viewBox="0 0 24 24"><path d="M5 3 L5 19 L9 15 L12 22 L15 20.5 L11.5 14 L18 14 Z"/></svg></div></div>`);
-        js.push(`tl.set("#${cid}",{x:${f3(p0.x)},y:${f3(p0.y)}},${f3(segT0)});`);
+        js.push(`tl.set("#${cid}",{x:${f3(p0.x)},y:${f3(p0.y)}},${f3(segT0 - pre)});`);
         for (const m of segMoves) {
           const a0 = Math.max(m.t0, from), a1 = Math.min(m.t1, to);
           const pa = posAt(sh, a0), pb = posAt(sh, a1);
@@ -285,12 +288,12 @@ function buildScene(sc) {
       }
       frames.push(`<div class="fr" id="${fid}" style="${css({ left: g.x, top: g.y, width: g.w, height: g.h, "border-radius": `${g.r}px` })}">` +
         `<div class="cam" id="${mid}" style="${css({ width: g.w, height: g.h })}" data-layout-allow-overflow>` +
-        `<video id="${vid}" class="clip" src="${sh.file}" data-start="${f3(segT0)}" data-duration="${dur}" data-media-start="${from}" data-track-index="${k + 1}" muted playsinline></video>` +
+        `<video id="${vid}" class="clip" src="${sh.file}" data-start="${f3(segT0 - pre)}" data-duration="${f3(dur + pre)}" data-media-start="${f3(from - pre)}" data-track-index="${k + 1}" muted playsinline></video>` +
         `<div class="ov" style="${css({ width: g.cssW, height: g.cssH, transform: `scale(${f3(s)})` })}" data-layout-allow-overflow>${ov.join("")}</div>` +
         `</div></div>`);
     }
     windows.push({ t0: S0 + segT0, t1: S0 + segT0 + dur, step: sc.step, kind: "seg", layout: sc.layout, role: it.role, role2: it.role2 || null, tags: it.tags || [], guard: sc.guard || null });
-    rowItems.push({ kind: "seg", shot: it.shot, phone: it.phone || null, from: it.from, to: f3(itTo), adj, t0: f3(S0 + segT0), dur });
+    rowItems.push({ kind: "seg", shot: it.shot, phone: it.phone || null, from: it.from, to: f3(itTo), adj, t0: f3(S0 + segT0), dur, ...(pre ? { preroll: pre } : {}) });
     t += dur;
   }
   // 내레이션 자리: 계획의 at 이 든 항목을 찾아 그 항목의 새 시작 + 같은 거리로 옮긴다
