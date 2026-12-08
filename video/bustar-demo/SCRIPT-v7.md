@@ -471,3 +471,15 @@ v1.3 을 본 사용자 의견 다섯 가지를 고쳤다(시각은 v1.3 기준).
 | s15 #15 소각 · 공급량 0 | 2:32.0~2:39.8 | 7.75 | t11-console+phone 51~53.5 · MG mg6 2.5초 · 57.3~60.05(교차 0.4) | s15 2:32.2 |
 | s16 #16 Solana Explorer | 2:39.8~2:47.0 | 7.25 | t12-explorer 6.45~9.4 · t12b-explorer-tx 1.05~2.35 · 11.4~14.4 | s16 2:40.1 |
 | s17 #17 끝 카드 | 2:47.0~2:54.5 | **7.50** | MG mge 7.5초 · 효과음 2:51.45(터짐 2:52.0) | s17 2:47.4 |
+
+## v1.4.1 (12-08 오후) — 끝 1.5초 페이드아웃
+
+사용자: "마지막에 1.5초정도 추가로 페이드 아웃을 넣어주면 더 좋지않을까 ?" → 다시 렌더하지 않고 v1.4 를 ffmpeg 로 후처리했다. 끝 카드 마지막 프레임을 1.5초 늘이고(174.5 → 176.0), 그 1.5초 동안 화면 · 소리를 함께 페이드아웃한다. 소리는 174.4 에 이미 끝나 있다. 음량 −15.9 LUFS · −2.7 dBTP.
+
+```
+ffmpeg -i out/bustar-demo-v1.4.mp4 -vf "tpad=stop_mode=clone:stop_duration=1.5,fade=t=out:st=174.5:d=1.5" \
+  -af "apad=pad_dur=1.5,afade=t=out:st=174.5:d=1.5" -c:v libx264 -preset slow -crf 14 -profile:v high -pix_fmt yuv420p \
+  -r 30 -g 30 -c:a aac -b:a 192k -ar 48000 -movflags +faststart -t 176.0 out/bustar-demo-v1.4.1.mp4
+```
+
+다음에 구성부터 다시 렌더할 때는 이 페이드를 끝 카드(mge) 안에 넣는다.
