@@ -1,0 +1,37 @@
+{
+  "approval": {
+    "filingVersion": 3,
+    "approvedAt": "2026-12-08T00:30:09.309381Z",
+    "maker": {
+      "role": "issuer",
+      "roleLabel": "발행인(SPC)"
+    },
+    "checker": {
+      "role": "broker",
+      "roleLabel": "증권사 A (가상)"
+    },
+    "source": "workflow"
+  },
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다.",
+      "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다."
+    ]
+  },
+  "event": {
+    "id": "e0000000-0000-4000-8000-000000000027",
+    "code": "BRF-27",
+    "status": {
+      "code": "approved",
+      "label": "승인"
+    },
+    "inputVersion": 2,
+    "allowedActions": ["open_subscribe", "issue"]
+  }
+}

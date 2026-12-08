@@ -1,22 +1,32 @@
 import { Button, ButtonLink, EmptyState, FlagBadge, Spinner } from "@bustar/ui";
-import { FileText, Printer, X } from "lucide-react";
+import { FileDown, FileText, Printer, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useFiling, useFilingDiff, useFilingVersion } from "../../api/queries/agent";
-import { usePublicEvent } from "../../api/queries/approval";
+import { useApprovalRecord, usePublicEvent } from "../../api/queries/approval";
 import { useEvent } from "../../api/queries/events";
 import type { FilingResponse } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 import { useConsole } from "../../stores/console";
 import { LoadError } from "../score/view";
 import { RequireSession } from "../shell/ConsoleShell";
-import { approvalOf, FilingPrintDocument, kindLabelOf } from "./FilingPrintDocument";
+import {
+  DownloadResult,
+  isApprovedStatus,
+  PDF_LABEL,
+  useWordDownload,
+  WORD_LABEL,
+} from "./ApprovedFilingDownloads";
+import { FilingPrintDocument } from "./FilingPrintDocument";
+import { downloadFilingDocx } from "./filingDownload";
+import { approvalOf, approvedVersionOf, filingFileBase, kindLabelOf } from "./filingText";
 import { printCss } from "./printStyles";
 
 /*
  * 증권신고서 PDF · 인쇄 — /issue/filing/print?event=<종목 id>&version=<판>(판을 빼면 최신 판).
  * 콘솔 셸 없이 A4 문서만 그리고, 브라우저 인쇄 창의 "PDF로 저장"으로 벡터 PDF 를 만든다(서버 PDF 없음 · 새 의존성 없음).
- * 읽기만 한다: GET /events/{id} · /filing(?version=) · /filing/diff · /public/events/{code}(승인 뒤 투자 정보).
+ * 읽기만 한다: GET /events/{id} · /filing(?version=) · /filing/diff · /public/events/{code}(승인 뒤 투자 정보) · /approval(승인 기록).
+ * 승인된 판이면 머리 줄에 "승인본 내려받기"(Word .docx · PDF 인쇄본)를 둔다 — Word 는 이 화면이 받은 값 그대로 만든다.
  * 앱은 어두운 테마지만 이 화면은 라이트 토큰(흰 바탕 · 검은 글자)으로 그리고, 떠나면 되돌린다.
  */
 
@@ -94,9 +104,14 @@ export function FilingPrintPage() {
   const approved = event && res ? approvalOf(event, version, latest).approved : false;
   const pub = usePublicEvent(approved ? event?.code : undefined);
   const metrics = pub.data?.metrics.disclosed ? pub.data.metrics : null;
+  // 승인 기록(§5.2.1) — 결재 칸의 역할 · 시각, 승인본(내려받기) 판
+  const approvedStatus = event ? isApprovedStatus(event) : false;
+  const recordQ = useApprovalRecord(event?.id, approvedStatus);
+  const approvalRecord = recordQ.data?.approval ?? null;
+  const word = useWordDownload();
 
   const kind = res ? kindLabelOf(res) : "";
-  useDocumentTitle(event && res ? `증권신고서_${event.code}_v${version}` : null);
+  useDocumentTitle(event && res ? filingFileBase(event.code, version) : null);
 
   const close = () => {
     if (eventId) selectEvent(eventId);
@@ -158,8 +173,17 @@ export function FilingPrintPage() {
 
   const diffSettled = !needDiff || diffQ.isSuccess || diffQ.isError;
   const pubSettled = !approved || pub.isSuccess || pub.isError;
-  const ready = diffSettled && pubSettled;
+  const recordSettled = !approvedStatus || recordQ.isSuccess || recordQ.isError;
+  const ready = diffSettled && pubSettled && recordSettled;
   const diff = needDiff && diffQ.data ? diffQ.data : null;
+  // 이 판이 승인된 판이면 승인본 내려받기(Word · PDF)
+  const approvedCopy =
+    recordSettled && approvedVersionOf(event, latest, recordQ.data, recordQ.isError) === version;
+
+  const onWord = () =>
+    void word.run(() =>
+      downloadFilingDocx({ event, res, latest, diff, metrics, printedAt, approvalRecord }),
+    );
 
   const onPrint = async () => {
     setPrinting(true);
@@ -184,16 +208,44 @@ export function FilingPrintPage() {
           </div>
           <FlagBadge kind="virtual" />
           {from === "mock" && <FlagBadge kind="mock" label="목업 응답" />}
-          <Button
-            variant="primary"
-            size="sm"
-            iconStart={<Printer />}
-            disabled={!ready}
-            loading={printing}
-            onClick={() => void onPrint()}
-          >
-            PDF로 저장 / 인쇄
-          </Button>
+          {approvedCopy ? (
+            <fieldset className="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
+              <legend className="float-left mr-1 text-xs font-semibold text-fg">
+                승인본 내려받기
+              </legend>
+              <Button
+                variant="secondary"
+                size="sm"
+                iconStart={<FileDown />}
+                disabled={!ready}
+                loading={word.busy}
+                onClick={onWord}
+              >
+                {WORD_LABEL}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                iconStart={<Printer />}
+                disabled={!ready}
+                loading={printing}
+                onClick={() => void onPrint()}
+              >
+                {PDF_LABEL}
+              </Button>
+            </fieldset>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              iconStart={<Printer />}
+              disabled={!ready}
+              loading={printing}
+              onClick={() => void onPrint()}
+            >
+              PDF로 저장 / 인쇄
+            </Button>
+          )}
           <Button variant="secondary" size="sm" iconStart={<X />} onClick={close}>
             닫기
           </Button>
@@ -208,6 +260,7 @@ export function FilingPrintPage() {
               부록 · 투자 정보를 불러오는 중입니다.
             </p>
           )}
+          {approvedCopy && <DownloadResult saved={word.saved} error={word.error} />}
           {needDiff && diffQ.isError && (
             <p role="status" className="m-0 text-xs text-warning">
               정정 대비표를 불러오지 못해 부록 없이 출력합니다.
@@ -229,6 +282,7 @@ export function FilingPrintPage() {
           diff={diff}
           metrics={metrics}
           printedAt={printedAt}
+          approvalRecord={approvalRecord}
         />
       </main>
     </div>

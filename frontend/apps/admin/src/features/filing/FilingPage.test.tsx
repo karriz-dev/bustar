@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFiling } from "../../api/mock/agent";
 import type { Event, FilingResponse } from "../../api/types";
 import { useSession } from "../../stores/session";
+import brfApproval from "../../test/fixtures/brf27-approval.json";
+import brfEvent from "../../test/fixtures/brf27-event-approved.json";
+import brfDiff from "../../test/fixtures/brf27-filing-diff-2-3.json";
+import brfV3 from "../../test/fixtures/brf27-filing-v3.json";
+import brfPublic from "../../test/fixtures/brf27-public-approved.json";
 import eventFixture from "../../test/fixtures/wave27-event.json";
 import v1Fixture from "../../test/fixtures/wave27-filing-v1.json";
 import v2Fixture from "../../test/fixtures/wave27-filing-v2.json";
@@ -26,11 +31,11 @@ function json(body: unknown, status = 200) {
 }
 const notFound = () => json({ error: { code: "NOT_FOUND", message: "없음", requestId: "r" } }, 404);
 
-function renderBody() {
+function renderBody(e: Event = event) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <FilingBody event={event} />
+      <FilingBody event={e} />
     </QueryClientProvider>,
   );
 }
@@ -55,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("③ 증권신고서 — 실제 응답", () => {
@@ -110,4 +116,76 @@ describe("③ 증권신고서 — 주소가 없으면 목업(배지와 함께)",
     fireEvent.click(screen.getByRole("button", { name: "기재 사항 반영해 새 판 만들기" }));
     expect(await screen.findByText("필수 기재 누락이 없습니다")).toBeTruthy();
   });
+});
+
+describe("③ 증권신고서 — 승인본 내려받기(Word · PDF)", () => {
+  const approved = brfEvent as unknown as Event;
+  const v3 = brfV3 as unknown as FilingResponse;
+
+  function stubBrf() {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? "GET"} ${url.replace(/^.*\/api\/v1/, "")}`);
+        if (url.endsWith("/approval")) return json(brfApproval);
+        if (url.endsWith("/filing") || url.endsWith("/filing?version=3")) return json(v3);
+        if (url.endsWith("/filing/diff?from=2&to=3")) return json(brfDiff);
+        if (url.endsWith("/public/events/BRF-27")) return json(brfPublic);
+        return notFound();
+      }),
+    );
+    return calls;
+  }
+
+  it("승인 전에는 잠긴 '승인 뒤 내려받기' 단추만 있다(승인 기록을 부르지 않는다)", async () => {
+    const calls = stubBrf();
+    renderBody({
+      ...approved,
+      status: { code: "ad_review", label: "광고 심사" },
+      allowedActions: [],
+    });
+    const locked = await screen.findByRole("button", { name: "승인 뒤 내려받기(Word · PDF)" });
+    expect((locked as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Word (.docx) · 수정 가능" })).toBeNull();
+    expect(calls.some((c) => c.endsWith("/approval"))).toBe(false);
+  });
+
+  it("승인 뒤: 승인 기록의 판(v3)으로 Word 를 만들어 저장하고, PDF 는 그 판의 인쇄본을 연다", async () => {
+    const calls = stubBrf();
+    const names: string[] = [];
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: () => "blob:filing",
+    });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: () => undefined });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+
+    renderBody(approved);
+    expect(await screen.findByRole("heading", { name: "승인본 내려받기 · v3" })).toBeTruthy();
+    const pdf = screen.getByRole("link", { name: /PDF · 인쇄본/ });
+    expect(pdf.getAttribute("href")).toBe(`/issue/filing/print?event=${approved.id}&version=3`);
+    expect(pdf.getAttribute("target")).toBe("_blank");
+    const word = screen.getByRole("button", { name: "Word (.docx) · 수정 가능" });
+    await waitFor(() => expect((word as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(word);
+    expect(
+      await screen.findByText(
+        "증권신고서_BRF-27_v3.docx 을 내려받았습니다.",
+        {},
+        { timeout: 8000 },
+      ),
+    ).toBeTruthy();
+    expect(names).toEqual(["증권신고서_BRF-27_v3.docx"]);
+    // 읽기만 — 승인된 판 · 정정 대비 · 공시 투자 정보
+    expect(calls.every((c) => c.startsWith("GET "))).toBe(true);
+    expect(calls).toContain(`GET /events/${approved.id}/filing/diff?from=2&to=3`);
+    expect(calls).toContain("GET /public/events/BRF-27");
+    Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
+  }, 15000);
 });

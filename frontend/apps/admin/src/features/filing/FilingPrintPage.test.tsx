@@ -161,6 +161,19 @@ const publicEvent = {
   },
 } as unknown as PublicEvent;
 
+/** 승인 기록(§5.2.1) — 역할만, v3 승인 */
+const approvalRecord = {
+  event: closed,
+  approval: {
+    filingVersion: 3,
+    approvedAt: "2026-12-06T16:20:00Z",
+    maker: { role: "issuer", roleLabel: "발행인(SPC)" },
+    checker: { role: "broker", roleLabel: "증권사 A (가상)" },
+    source: "workflow",
+  },
+  disclosure: v3.disclosure,
+};
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -178,6 +191,7 @@ function stubApi() {
     vi.fn(async (url: string, init?: RequestInit) => {
       methods.push(init?.method ?? "GET");
       if (url.endsWith(`/events/${ID}`)) return json(closed);
+      if (url.endsWith(`/events/${ID}/approval`)) return json(approvalRecord);
       if (url.endsWith(`/events/${ID}/filing`)) return json(v3);
       if (url.endsWith("/filing?version=3")) return json(v3);
       if (url.endsWith("/filing?version=1")) return json(v1);
@@ -281,7 +295,7 @@ describe("증권신고서 인쇄본", () => {
     expect(screen.getAllByText(/지난 판\(최신 v3\)/).length).toBeGreaterThan(0);
   });
 
-  it("'PDF로 저장 / 인쇄'는 글꼴을 다 받은 뒤 window.print 를 부른다", async () => {
+  it("승인본 'PDF · 인쇄본'은 글꼴을 다 받은 뒤 window.print 를 부른다", async () => {
     stubApi();
     let fontsLoaded: () => void = () => undefined;
     const ready = new Promise<void>((resolve) => {
@@ -292,7 +306,7 @@ describe("증권신고서 인쇄본", () => {
     vi.stubGlobal("print", print);
 
     renderAt(`/issue/filing/print?event=${ID}&version=3`);
-    const button = await screen.findByRole("button", { name: "PDF로 저장 / 인쇄" });
+    const button = await screen.findByRole("button", { name: "PDF · 인쇄본" });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
     await Promise.resolve();
@@ -300,6 +314,55 @@ describe("증권신고서 인쇄본", () => {
     fontsLoaded();
     await waitFor(() => expect(print).toHaveBeenCalledTimes(1));
     Reflect.deleteProperty(document, "fonts");
+  });
+
+  it("승인본(v3)은 'Word (.docx) · 수정 가능'으로 받은 값 그대로 .docx 를 저장한다(쓰기 요청 없음)", async () => {
+    const methods = stubApi();
+    const created: Blob[] = [];
+    // jsdom 에 없는 Blob 주소 — 만든 파일을 받아 둔다
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: (b: Blob) => {
+        created.push(b);
+        return "blob:filing";
+      },
+    });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: () => undefined });
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+
+    renderAt(`/issue/filing/print?event=${ID}&version=3`);
+    const group = await screen.findByRole("group", { name: "승인본 내려받기" });
+    const word = within(group).getByRole("button", { name: "Word (.docx) · 수정 가능" });
+    await waitFor(() => expect((word as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(word);
+    expect(
+      await screen.findByText(
+        "증권신고서_WAVE-27_v3.docx 을 내려받았습니다.",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeTruthy();
+    expect(names).toEqual(["증권신고서_WAVE-27_v3.docx"]);
+    expect(created[0]?.type).toBe(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(created[0]?.size ?? 0).toBeGreaterThan(5000);
+    expect(methods.every((m) => m === "GET")).toBe(true);
+    Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
+  }, 15000);
+
+  it("지난 판(v1)에는 승인본 내려받기가 없고 초안 인쇄 단추만 있다", async () => {
+    stubApi();
+    renderAt(`/issue/filing/print?event=${ID}&version=1`);
+    expect(await screen.findByRole("button", { name: "PDF로 저장 / 인쇄" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "승인본 내려받기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Word/ })).toBeNull();
   });
 
   it("주소에 종목이 없으면 안내만 그린다", async () => {

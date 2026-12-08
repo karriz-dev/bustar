@@ -1,0 +1,1485 @@
+{
+  "event": {
+    "id": "e0000000-0000-4000-8000-000000000027",
+    "code": "BRF-27",
+    "status": {
+      "code": "approved",
+      "label": "승인"
+    },
+    "inputVersion": 2,
+    "allowedActions": ["open_subscribe", "issue"]
+  },
+  "filing": {
+    "version": 3,
+    "kind": "draft",
+    "kindLabel": "STAR Agent 초안",
+    "scoreRunId": "b3226605-0dfb-4be9-9ebe-fbe177f1e413",
+    "createdAt": "2026-12-08T00:30:09.199344Z",
+    "createdBy": "b0000000-0000-4000-8000-000000000002",
+    "facts": {
+      "conflictDisclosed": true
+    },
+    "sections": [
+      {
+        "key": "summaryRisk",
+        "no": 1,
+        "title": "요약정보 · 핵심투자위험",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "이 증권은 원금이 보장되지 않는 사업형 투자계약증권(관객 선순위)입니다. 업그레이드권 판매율 42.8% 미만이면 관객 원금 손실이 시작됩니다(손익분기 65.1%, 금융사 후순위 8.32억 원 소진 뒤).",
+          "본 증권은 부산국제록페스티벌 2027(삼락생태공원, 2027-10-01 ~ 2027-10-03) 중 Upside 사업인 글로벌 스테이지와 확장 존을 대상으로 하는 사업형 투자계약증권입니다. 예산·협찬·기본 입장권은 Baseline으로 증권과 무관합니다. 모든 내용은 데모용 가상 데이터입니다."
+        ],
+        "sources": [
+          {
+            "field": "baseSellThroughBp",
+            "label": "업그레이드권 기본 판매율"
+          },
+          {
+            "field": "festival.seniorAmount",
+            "label": "관객 선순위 모집액"
+          },
+          {
+            "field": "riskDisclosureWritten",
+            "label": "원금 비보장 · 관객 손실 시작 판매율 위험 고지"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "offering",
+        "no": 2,
+        "title": "모집 또는 매출에 관한 사항(관객 선순위)",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "관객 선순위는 1주 가격 10,000원, 160,000주를 발행하며 모집 총액은 1,600,000,000원(16억 원)입니다. 발행부터 청산까지 기간은 6개월이며 청산 예정일은 2027-12-01입니다.",
+          "모집이 미달하면 청약금 전액을 반환합니다. 관객 목표수익 상한은 15%이며, 1회차 정산 기준 관객 선순위 수익률은 18.5%로 산정되어 있습니다. 이는 예시 값이며 지급을 약속하는 것이 아닙니다."
+        ],
+        "sources": [
+          {
+            "field": "unitPrice",
+            "label": "1주 가격"
+          },
+          {
+            "field": "units",
+            "label": "관객 선순위 발행 주수"
+          },
+          {
+            "field": "festival.seniorAmount",
+            "label": "관객 선순위 모집액"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "businessDistribution",
+        "no": 3,
+        "title": "공동사업의 내용 · 워터폴 배분 순서",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "Upside 사업비는 2,432,000,000원(24.32억 원)입니다. 업그레이드권 가격은 80,000원, 최대 매수는 50,000장이며 기본 판매율은 85%입니다. 금융사 후순위 출자는 832,000,000원(8.32억 원)으로 손실을 먼저 흡수하며 보증이 아닙니다.",
+          "워터폴 순서는 관객 원금, 금융사 원금, 운영사 성과보수, 관객 목표수익, 금융사 목표수익, 초과이익입니다. 초과이익은 부산 기금과 나머지로 나뉘고 나머지는 관객과 금융사가 반분합니다. 운영사 성과보수는 10%이며 상한은 100,000,000원(1억 원)입니다. 금융사 후순위 수익률은 31.7%이고 손익분기 판매율은 65.1%입니다."
+        ],
+        "sources": [
+          {
+            "field": "principalFirst",
+            "label": "관객 원금 우선 회수(워터폴 1순위)"
+          },
+          {
+            "field": "festival.seniorTargetBp",
+            "label": "관객 목표수익 상한"
+          },
+          {
+            "field": "festival.juniorTargetBp",
+            "label": "금융사 목표수익 상한"
+          },
+          {
+            "field": "projectCost",
+            "label": "Upside 사업비(글로벌 스테이지 · 확장 존)"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "investmentRisk",
+        "no": 4,
+        "title": "투자위험 — 업그레이드권 판매 부진 · 헤드라이너 불참 · 공연 취소",
+        "status": {
+          "code": "check",
+          "label": "확인필요"
+        },
+        "paragraphs": [
+          "업그레이드권 판매율이 낮으면 수익이 줄고 42.8% 미만에서는 관객 원금 손실이 시작됩니다. 2026년에는 개막 전날 해외 헤드라이너가 건강 사유로 불참을 알려 2일차 헤드라이너가 이틀 연속 무대에 섰습니다. 감염병 등으로 축제가 취소·축소된 해(2020 취소)도 있습니다. 이 종목은 공연 취소보험(섭외비의 3%)과 동급 대체 출연 조항을 둡니다.",
+          "이 항목은 확인필요 상태입니다. 헤드라이너 출연 계약이 아직 확정되지 않았으므로 D-45 수시공시 전 계약 확정 여부와 대체 출연 조항의 적용 범위를 확인해야 합니다. 장소가 야외이므로 기상 위험도 함께 고려해야 합니다."
+        ],
+        "sources": [
+          {
+            "field": "venue",
+            "label": "장소"
+          },
+          {
+            "field": "festival.insuranceBp",
+            "label": "공연 취소보험(섭외비 대비)"
+          },
+          {
+            "field": "headlinerConfirmed",
+            "label": "헤드라이너 출연 계약(D-45 수시공시)"
+          },
+          {
+            "field": "baseSellThroughBp",
+            "label": "업그레이드권 기본 판매율"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "businessReality",
+        "no": 5,
+        "title": "사업 실재성(장소 협약 · 출연 계약)",
+        "status": {
+          "code": "evidence",
+          "label": "근거첨부"
+        },
+        "paragraphs": [
+          "장소 사용 및 다년 개최 협약은 체결했으며, 이는 부산시의 비금전 보강입니다. 서브헤드라이너와 무대 제작 계약도 체결했습니다. 운영사(위탁 기획사)의 동급 축제 운영 실적은 3회입니다.",
+          "헤드라이너 출연 계약은 아직 확정되지 않았으며 D-45 수시공시로 알릴 예정입니다. 본 축제는 정례 개최이고 부산 관광·지역 연계를 적용합니다. 증권사(계좌관리기관)와 신탁은 협의 중입니다."
+        ],
+        "sources": [
+          {
+            "field": "artistContractSigned",
+            "label": "서브헤드라이너 · 무대 제작 계약"
+          },
+          {
+            "field": "venueContractSigned",
+            "label": "장소 사용 · 다년 개최 협약"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "custody",
+        "no": 6,
+        "title": "청약금 · 매출금 제3자 보관(신탁) · 마일스톤 인출",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "청약금과 매출금은 제3자(신탁)가 보관합니다. 신탁은 청약금, 출자금, 매출금을 보관하고 사업비 인출(M1~M4)과 정산을 승인합니다. 사업비는 마일스톤별로 신탁에서 인출합니다.",
+          "예매처와 확장 존 POS 매출은 연동하여 공시합니다. 증권사와 신탁은 현재 협의 중이며, 외부 기관 연동은 모두 모의 연동입니다."
+        ],
+        "sources": [
+          {
+            "field": "thirdPartyCustody",
+            "label": "청약금 · 매출금 제3자(신탁) 보관"
+          },
+          {
+            "field": "milestoneDrawdown",
+            "label": "신탁 보관 · 마일스톤별 사업비 인출"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "conflictSubordination",
+        "no": 7,
+        "title": "이해상충 3원칙 · 금융사 후순위 출자",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "이해상충 3원칙과 금융사 후순위 출자 내용은 신고서에 기재했습니다. 발행인은 이 사업만 하는 가상 SPC이며, 위탁 운영사는 SPC 주체가 아니라 운영 용역과 성과보수만 받습니다.",
+          "투자자 혜택(Perk)은 증권과 분리하여 운영합니다. 공유 보상은 예매와 방문에만 적용합니다. 원금 비보장과 관객 손실 시작 판매율 위험도 고지문에 적었습니다."
+        ],
+        "sources": [
+          {
+            "field": "subordinatedAmount",
+            "label": "금융사 후순위 출자"
+          },
+          {
+            "field": "conflictDisclosed",
+            "label": "이해상충 3원칙 · 금융사 후순위 기재"
+          }
+        ],
+        "origin": "llm"
+      },
+      {
+        "key": "disclosureSettlement",
+        "no": 8,
+        "title": "수시공시 사유 · 정산 · 청산 절차",
+        "status": {
+          "code": "done",
+          "label": "작성완료"
+        },
+        "paragraphs": [
+          "헤드라이너 출연 계약은 D-45 수시공시 대상이며, 확정되면 공시로 알립니다. 증권사는 광고와 신고서 승인 및 배정 요청을 담당합니다.",
+          "정산, 분배, 소각 절차를 마련했으며 청산 예정일은 2027-12-01입니다. 분배는 워터폴 순서를 따르며 신탁 승인을 거칩니다. 부산시 환원(로열티와 초과이익 기금)은 213,541,477원으로 가정했습니다."
+        ],
+        "sources": [
+          {
+            "field": "salesDataLinked",
+            "label": "예매처 · 확장 존 POS 매출 연동 공시"
+          },
+          {
+            "field": "settlementProcedure",
+            "label": "정산 · 분배 · 소각 절차"
+          },
+          {
+            "field": "termMonths",
+            "label": "발행부터 청산까지"
+          }
+        ],
+        "origin": "llm"
+      }
+    ],
+    "checks": [
+      {
+        "key": "conflictDisclosure",
+        "label": "이해상충 3원칙 · 금융사 후순위 출자 기재",
+        "ok": true,
+        "severity": "required",
+        "message": "금융사 후순위 출자 832,000,000원(8.32억 원)과 이해상충 3원칙이 기재되었습니다.",
+        "section": "conflictSubordination",
+        "fix": null
+      },
+      {
+        "key": "lossStartStated",
+        "label": "관객 원금 손실 시작 판매율을 요약 첫 장에 기재",
+        "ok": true,
+        "severity": "required",
+        "message": "관객 원금 손실 시작 업그레이드권 판매율(42.8%)을 요약 첫 장에 적습니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "salesAssumptionBasis",
+        "label": "업그레이드권 판매율 가정이 STAR Score 근거와 같음",
+        "ok": true,
+        "severity": "required",
+        "message": "업그레이드권 판매율 가정 85%은 STAR Score 근거 85%(근거: 전년 유료 관객 실적)와 같습니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "thirdPartyCustody",
+        "label": "청약금 · 출자금 · 매출금 제3자(신탁) 보관",
+        "ok": true,
+        "severity": "required",
+        "message": "청약금 · 출자금 · 업그레이드권 매출금을 신탁에 분리 보관합니다(모의).",
+        "section": "custody",
+        "fix": null
+      },
+      {
+        "key": "contractReality",
+        "label": "사업 실재성(장소 협약 · 서브 · 무대 계약)",
+        "ok": true,
+        "severity": "required",
+        "message": "장소 협약 · 서브 · 무대 제작 계약을 근거로 첨부합니다(가상).",
+        "section": "businessReality",
+        "fix": null
+      },
+      {
+        "key": "perksSeparated",
+        "label": "관객 혜택(선예매 · 굿즈)을 증권 권리와 분리",
+        "ok": true,
+        "severity": "required",
+        "message": "선예매 · 한정 굿즈는 증권 밖 별도 혜택입니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "referralTicketOnly",
+        "label": "공유 보상은 예매 · 방문에만(청약 전환 보상 없음)",
+        "ok": true,
+        "severity": "required",
+        "message": "공유 보상은 예매 · 방문에만 연결됩니다.",
+        "section": "summaryRisk",
+        "fix": null
+      },
+      {
+        "key": "settlementProcedure",
+        "label": "정산(D+45) · 워터폴 분배 · 소각 절차",
+        "ok": true,
+        "severity": "required",
+        "message": "D+45 정산 · 워터폴 분배 · 토큰 소각 절차가 있습니다.",
+        "section": "disclosureSettlement",
+        "fix": null
+      }
+    ],
+    "summary": {
+      "sections": 8,
+      "done": 6,
+      "check": 1,
+      "evidence": 1,
+      "missing": 0,
+      "failedChecks": 0
+    },
+    "statements": [
+      {
+        "key": "salesAssumption",
+        "section": "summaryRisk",
+        "label": "업그레이드권 판매율 가정",
+        "text": "업그레이드권 판매율 가정 85%(근거: 전년 유료 관객 실적)",
+        "value": {
+          "bp": 8500,
+          "pct": 85
+        },
+        "source": {
+          "field": "baseSellThroughBp",
+          "label": "업그레이드권 기본 판매율",
+          "from": "scoreRun"
+        }
+      },
+      {
+        "key": "lossStart",
+        "section": "summaryRisk",
+        "label": "관객 원금 손실 시작 판매율",
+        "text": "업그레이드권 판매율 42.8% 미만이면 관객 원금 손실이 시작됩니다(손익분기 65.1%, 금융사 후순위 8.32억 원 소진 뒤).",
+        "value": {
+          "bp": 4280,
+          "pct": 42.8
+        },
+        "source": {
+          "field": "lossStart",
+          "label": "관객 원금 손실 시작",
+          "from": "scoreRun"
+        }
+      },
+      {
+        "key": "conflictSubordination",
+        "section": "conflictSubordination",
+        "label": "이해상충 3원칙 · 금융사 후순위 출자",
+        "text": "금융사 후순위 출자 832,000,000원(8.32억 원)(손실 먼저 흡수 · 보증 아님)과 이해상충 3원칙(① 부산시 · 위탁 기획사는 SPC 주체가 아닙니다 ② 운영사는 자기 계약을 심사하지 않습니다 ③ 출자사 이해관계 업체는 MD · F&B 계약에서 배제합니다)을 기재합니다.",
+        "value": null,
+        "source": {
+          "field": "conflictDisclosed",
+          "label": "이해상충 3원칙 · 금융사 후순위 기재",
+          "from": "facts"
+        }
+      }
+    ],
+    "annex": {
+      "virtual": true,
+      "notice": "가상 발행인 · 가상 재무 정보 — 실존 회사가 아닙니다 · 금액은 STAR Score 모델 계산값(설명용 가정)",
+      "asOf": "2027-06-03",
+      "tables": [
+        {
+          "key": "issuerOverview",
+          "no": "부록 1",
+          "title": "발행인(SPC) 개요",
+          "kind": "keyValue",
+          "items": [
+            {
+              "label": "상호",
+              "value": "삼락글로벌스테이지 유한회사 (가상)"
+            },
+            {
+              "label": "법인등록번호",
+              "value": "000000-0000000(가상)"
+            },
+            {
+              "label": "사업자등록번호",
+              "value": "000-00-00000(가상)"
+            },
+            {
+              "label": "설립일",
+              "value": "2027-05-03(가상)"
+            },
+            {
+              "label": "소재지",
+              "value": "부산광역시 (가상 주소)"
+            },
+            {
+              "label": "대표이사",
+              "value": "대표이사 (가상 인물)"
+            },
+            {
+              "label": "자본금",
+              "value": "1,000만 원(가상) — 금융사 후순위 출자에 포함"
+            },
+            {
+              "label": "사업 목적",
+              "value": "부산국제록페스티벌 2027 글로벌 스테이지 · 확장 존 공동사업(Upside 층) 단일 목적(가상)"
+            },
+            {
+              "label": "존속 기간",
+              "value": "설립일 ~ 2027-12 청산(1회차 정산 뒤 해산 · 토큰 소각)"
+            },
+            {
+              "label": "결산일",
+              "value": "2027-12-01(청산 결산, 가상)"
+            },
+            {
+              "label": "출자자",
+              "value": "금융사 A (가상) — 후순위 출자 · 관객 선순위는 투자계약증권"
+            },
+            {
+              "label": "주체 제외",
+              "value": "부산광역시 · 위탁 기획사는 SPC 주체가 아닙니다(이해상충 3원칙)"
+            }
+          ],
+          "notes": ["모든 항목은 가상입니다. 식별번호는 실제 번호 꼴을 쓰지 않습니다."]
+        },
+        {
+          "key": "capitalStructure",
+          "no": "부록 2",
+          "title": "출자 · 조달 구조",
+          "kind": "table",
+          "unit": "원",
+          "columns": [
+            {
+              "key": "tranche",
+              "label": "구분",
+              "type": "text"
+            },
+            {
+              "key": "holder",
+              "label": "출자자",
+              "type": "text"
+            },
+            {
+              "key": "instrument",
+              "label": "형태",
+              "type": "text"
+            },
+            {
+              "key": "amount",
+              "label": "금액",
+              "type": "won"
+            },
+            {
+              "key": "share",
+              "label": "비중",
+              "type": "rate"
+            },
+            {
+              "key": "target",
+              "label": "목표수익 상한",
+              "type": "rate"
+            },
+            {
+              "key": "rank",
+              "label": "손실 흡수",
+              "type": "text"
+            },
+            {
+              "key": "record",
+              "label": "기록",
+              "type": "text"
+            }
+          ],
+          "rows": [
+            {
+              "key": "senior",
+              "cells": {
+                "amount": 1600000000,
+                "holder": "관객(일반 투자자)",
+                "instrument": "투자계약증권 · 1만 원 × 160,000주",
+                "rank": "2순위(후순위 소진 뒤)",
+                "record": "토큰(devnet) · 계좌부(모의)",
+                "share": {
+                  "bp": 6579,
+                  "pct": 65.8
+                },
+                "target": {
+                  "bp": 1500,
+                  "pct": 15
+                },
+                "tranche": "관객 선순위"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "junior",
+              "cells": {
+                "amount": 832000000,
+                "holder": "금융사 A (가상)",
+                "instrument": "SPC 출자(자본금 포함)",
+                "rank": "1순위(먼저 흡수 · 보증 아님)",
+                "record": "계좌부 · 신탁(모의)",
+                "share": {
+                  "bp": 3421,
+                  "pct": 34.2
+                },
+                "target": {
+                  "bp": 2500,
+                  "pct": 25
+                },
+                "tranche": "금융사 후순위"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "total",
+              "cells": {
+                "amount": 2432000000,
+                "holder": null,
+                "instrument": null,
+                "rank": null,
+                "record": null,
+                "share": {
+                  "bp": 10000,
+                  "pct": 100
+                },
+                "target": null,
+                "tranche": "합계 = Upside 사업비"
+              },
+              "emphasis": true
+            }
+          ],
+          "notes": [
+            "부산광역시 · 위탁 기획사는 출자하지 않습니다. 부산시는 비금전 보강(장소 · 안전 · 교통)만 하고 금전 보증 · 손실보전을 하지 않습니다."
+          ]
+        },
+        {
+          "key": "balanceSheet",
+          "no": "부록 3",
+          "title": "재무상태표",
+          "kind": "table",
+          "unit": "원",
+          "columns": [
+            {
+              "key": "item",
+              "label": "과목",
+              "type": "text"
+            },
+            {
+              "key": "atIncorporation",
+              "label": "설립 시점(2027-05-03)",
+              "type": "won"
+            },
+            {
+              "key": "afterSubscription",
+              "label": "청약 완료 뒤(예상, 2027-06-03)",
+              "type": "won"
+            }
+          ],
+          "rows": [
+            {
+              "key": "cash",
+              "cells": {
+                "afterSubscription": 2432000000,
+                "atIncorporation": 10000000,
+                "item": "현금 및 신탁예치금"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "prepaid",
+              "cells": {
+                "afterSubscription": 0,
+                "atIncorporation": 0,
+                "item": "선급 사업비"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "assets",
+              "cells": {
+                "afterSubscription": 2432000000,
+                "atIncorporation": 10000000,
+                "item": "자산 총계"
+              },
+              "emphasis": true
+            },
+            {
+              "key": "seniorCapital",
+              "cells": {
+                "afterSubscription": 1600000000,
+                "atIncorporation": 0,
+                "item": "관객 선순위 출자금(투자계약증권)"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "juniorCapital",
+              "cells": {
+                "afterSubscription": 832000000,
+                "atIncorporation": 10000000,
+                "item": "금융사 후순위 출자금(자본금 포함)"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "total",
+              "cells": {
+                "afterSubscription": 2432000000,
+                "atIncorporation": 10000000,
+                "item": "부채와 출자 총계"
+              },
+              "emphasis": true
+            }
+          ],
+          "notes": [
+            "청약금 · 출자금은 신탁사에 분리 보관하고 마일스톤별로 사업비를 인출합니다(부록 6).",
+            "가상 재무 정보 · 감사 받지 않음."
+          ]
+        },
+        {
+          "key": "incomeProjection",
+          "no": "부록 4",
+          "title": "추정 손익계산서(1회차 · 판매율별)",
+          "kind": "table",
+          "unit": "원",
+          "columns": [
+            {
+              "key": "item",
+              "label": "과목",
+              "type": "text"
+            },
+            {
+              "key": "s100",
+              "label": "판매율 100%",
+              "type": "won"
+            },
+            {
+              "key": "base",
+              "label": "85%(기본)",
+              "type": "won"
+            },
+            {
+              "key": "breakEven",
+              "label": "65.1%(손익분기)",
+              "type": "won"
+            },
+            {
+              "key": "lossStart",
+              "label": "42.8%(관객 손실 시작)",
+              "type": "won"
+            },
+            {
+              "key": "s30",
+              "label": "판매율 30%",
+              "type": "won"
+            }
+          ],
+          "rows": [
+            {
+              "key": "upgradeSold",
+              "cells": {
+                "base": 42500,
+                "breakEven": 32525,
+                "item": "글로벌 스테이지 업그레이드권 판매 매수(장)",
+                "lossStart": 21400,
+                "s100": 50000,
+                "s30": 15000
+              },
+              "emphasis": false,
+              "type": "count"
+            },
+            {
+              "key": "grossSales",
+              "cells": {
+                "base": 3400000000,
+                "breakEven": 2602000000,
+                "item": "총판매(부가세 포함)",
+                "lossStart": 1712000000,
+                "s100": 4000000000,
+                "s30": 1200000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "vat",
+              "cells": {
+                "base": -309090910,
+                "breakEven": -236545455,
+                "item": "(−) 부가세",
+                "lossStart": -155636364,
+                "s100": -363636364,
+                "s30": -109090910
+              },
+              "emphasis": false
+            },
+            {
+              "key": "platformFee",
+              "cells": {
+                "base": -123636363,
+                "breakEven": -94618181,
+                "item": "(−) 예매처 수수료",
+                "lossStart": -62254545,
+                "s100": -145454545,
+                "s30": -43636363
+              },
+              "emphasis": false
+            },
+            {
+              "key": "royalty",
+              "cells": {
+                "base": -102000000,
+                "breakEven": -78060000,
+                "item": "(−) 부산시 브랜드 로열티",
+                "lossStart": -51360000,
+                "s100": -120000000,
+                "s30": -36000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "fnbIncome",
+              "cells": {
+                "base": 159375000,
+                "breakEven": 121968750,
+                "item": "(+) 확장 존 F&B 입점수수료",
+                "lossStart": 80250000,
+                "s100": 187500000,
+                "s30": 56250000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "mdIncome",
+              "cells": {
+                "base": 153000000,
+                "breakEven": 117090000,
+                "item": "(+) 확장 존 MD 마진",
+                "lossStart": 77040000,
+                "s100": 180000000,
+                "s30": 54000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "recoveryPool",
+              "cells": {
+                "base": 3177647727,
+                "breakEven": 2431835114,
+                "item": "회수재원(영업수익)",
+                "lossStart": 1600039091,
+                "s100": 3738409091,
+                "s30": 1121522727
+              },
+              "emphasis": true
+            },
+            {
+              "key": "capex",
+              "cells": {
+                "base": -2432000000,
+                "breakEven": -2432000000,
+                "item": "(−) Upside 사업비",
+                "lossStart": -2432000000,
+                "s100": -2432000000,
+                "s30": -2432000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "businessProfit",
+              "cells": {
+                "base": 745647727,
+                "breakEven": -164886,
+                "item": "사업 손익",
+                "lossStart": -831960909,
+                "s100": 1306409091,
+                "s30": -1310477273
+              },
+              "emphasis": true
+            },
+            {
+              "key": "seniorPayout",
+              "cells": {
+                "base": 1895770739,
+                "breakEven": 1600000000,
+                "item": "관객 선순위 지급",
+                "lossStart": 1600000000,
+                "s100": 2029602273,
+                "s30": 1121522727
+              },
+              "emphasis": false
+            },
+            {
+              "key": "seniorReturn",
+              "cells": {
+                "base": {
+                  "bp": 1849,
+                  "pct": 18.5
+                },
+                "breakEven": {
+                  "bp": 0,
+                  "pct": 0
+                },
+                "item": "관객 수익률",
+                "lossStart": {
+                  "bp": 0,
+                  "pct": 0
+                },
+                "s100": {
+                  "bp": 2685,
+                  "pct": 26.9
+                },
+                "s30": {
+                  "bp": -2990,
+                  "pct": -29.9
+                }
+              },
+              "emphasis": false,
+              "type": "rate"
+            },
+            {
+              "key": "juniorPayout",
+              "cells": {
+                "base": 1095770739,
+                "breakEven": 831835114,
+                "item": "금융사 후순위 지급",
+                "lossStart": 39091,
+                "s100": 1229602273,
+                "s30": 0
+              },
+              "emphasis": false
+            },
+            {
+              "key": "juniorReturn",
+              "cells": {
+                "base": {
+                  "bp": 3170,
+                  "pct": 31.7
+                },
+                "breakEven": {
+                  "bp": -2,
+                  "pct": 0
+                },
+                "item": "금융사 수익률",
+                "lossStart": {
+                  "bp": -10000,
+                  "pct": -100
+                },
+                "s100": {
+                  "bp": 4779,
+                  "pct": 47.8
+                },
+                "s30": {
+                  "bp": -10000,
+                  "pct": -100
+                }
+              },
+              "emphasis": false,
+              "type": "rate"
+            },
+            {
+              "key": "operatorBonus",
+              "cells": {
+                "base": 74564772,
+                "breakEven": 0,
+                "item": "운영사 성과보수",
+                "lossStart": 0,
+                "s100": 100000000,
+                "s30": 0
+              },
+              "emphasis": false
+            },
+            {
+              "key": "cityFund",
+              "cells": {
+                "base": 111541477,
+                "breakEven": 0,
+                "item": "부산 축제기금(초과이익)",
+                "lossStart": 0,
+                "s100": 379204545,
+                "s30": 0
+              },
+              "emphasis": false
+            },
+            {
+              "key": "cityTotal",
+              "cells": {
+                "base": 213541477,
+                "breakEven": 78060000,
+                "item": "부산시 환원 합계(로열티 + 기금)",
+                "lossStart": 51360000,
+                "s100": 499204545,
+                "s30": 36000000
+              },
+              "emphasis": true
+            },
+            {
+              "key": "unrecovered",
+              "cells": {
+                "base": 0,
+                "breakEven": 164886,
+                "item": "미회수 손실",
+                "lossStart": 831960909,
+                "s100": 0,
+                "s30": 1310477273
+              },
+              "emphasis": false
+            }
+          ],
+          "notes": [
+            "관객 원금 → 금융사 원금 → 운영사 성과보수 → 관객 목표수익 → 금융사 목표수익 → 초과이익(부산 기금 / 나머지는 관객 · 금융사 반분).",
+            "수익률은 1회차 정산 기준(연환산 아님) · 원금 비보장 · 설명용 가정."
+          ]
+        },
+        {
+          "key": "budgetPlan",
+          "no": "부록 5",
+          "title": "사업비 집행 계획(Upside)",
+          "kind": "table",
+          "unit": "원",
+          "columns": [
+            {
+              "key": "item",
+              "label": "항목",
+              "type": "text"
+            },
+            {
+              "key": "amount",
+              "label": "금액",
+              "type": "won"
+            },
+            {
+              "key": "share",
+              "label": "비중",
+              "type": "rate"
+            },
+            {
+              "key": "milestone",
+              "label": "인출 시점",
+              "type": "text"
+            }
+          ],
+          "rows": [
+            {
+              "key": "headliner",
+              "cells": {
+                "amount": 1000000000,
+                "item": "헤드라이너 2팀 (팀당 5억)",
+                "milestone": "M2 계약금 50% · M4 잔금 50%",
+                "share": {
+                  "bp": 4112,
+                  "pct": 41.1
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "subHeadliner",
+              "cells": {
+                "amount": 400000000,
+                "item": "서브헤드라이너 2팀 (팀당 2억)",
+                "milestone": "M2 계약금 50% · M4 잔금 50%",
+                "share": {
+                  "bp": 1645,
+                  "pct": 16.4
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "travelRider",
+              "cells": {
+                "amount": 210000000,
+                "item": "항공 · 숙박 · 기술 라이더 (섭외비 15%)",
+                "milestone": "M4",
+                "share": {
+                  "bp": 863,
+                  "pct": 8.6
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "stage",
+              "cells": {
+                "amount": 400000000,
+                "item": "글로벌 스테이지 제작",
+                "milestone": "M3 50% · M4 50%",
+                "share": {
+                  "bp": 1645,
+                  "pct": 16.4
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "zoneOps",
+              "cells": {
+                "amount": 150000000,
+                "item": "존 운영 (보안 · 인력 · 동선)",
+                "milestone": "M4",
+                "share": {
+                  "bp": 617,
+                  "pct": 6.2
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "marketing",
+              "cells": {
+                "amount": 150000000,
+                "item": "해외 마케팅",
+                "milestone": "M2 50% · M3 50%",
+                "share": {
+                  "bp": 617,
+                  "pct": 6.2
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "insurance",
+              "cells": {
+                "amount": 42000000,
+                "item": "공연 취소보험 (섭외비 3%)",
+                "milestone": "M2",
+                "share": {
+                  "bp": 173,
+                  "pct": 1.7
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "issuance",
+              "cells": {
+                "amount": 80000000,
+                "item": "발행 · 신탁 · 공시",
+                "milestone": "M1",
+                "share": {
+                  "bp": 329,
+                  "pct": 3.3
+                }
+              },
+              "emphasis": false
+            },
+            {
+              "key": "total",
+              "cells": {
+                "amount": 2432000000,
+                "item": "사업비 합계",
+                "milestone": null,
+                "share": {
+                  "bp": 10000,
+                  "pct": 100
+                }
+              },
+              "emphasis": true
+            }
+          ],
+          "notes": [
+            "장소 · 안전 · 교통은 부산시 비금전 보강이라 사업비에 없습니다. 헤드라이너 개런티는 비공개 추정치입니다."
+          ]
+        },
+        {
+          "key": "drawdownPlan",
+          "no": "부록 6",
+          "title": "마일스톤별 사업비 인출",
+          "kind": "table",
+          "unit": "원",
+          "columns": [
+            {
+              "key": "milestone",
+              "label": "마일스톤",
+              "type": "text"
+            },
+            {
+              "key": "dday",
+              "label": "시점",
+              "type": "text"
+            },
+            {
+              "key": "date",
+              "label": "날짜",
+              "type": "date"
+            },
+            {
+              "key": "amount",
+              "label": "인출액",
+              "type": "won"
+            },
+            {
+              "key": "cumulative",
+              "label": "누적",
+              "type": "won"
+            },
+            {
+              "key": "items",
+              "label": "용도",
+              "type": "text"
+            },
+            {
+              "key": "control",
+              "label": "확인",
+              "type": "text"
+            }
+          ],
+          "rows": [
+            {
+              "key": "m1",
+              "cells": {
+                "amount": 80000000,
+                "control": "신탁 · 금융사 확인",
+                "cumulative": 80000000,
+                "date": "2027-06-03",
+                "dday": "D-120",
+                "items": "발행 · 신탁 · 공시",
+                "milestone": "M1 청약 완료 · 발행"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "m2",
+              "cells": {
+                "amount": 817000000,
+                "control": "계약서 확인 · 수시공시",
+                "cumulative": 897000000,
+                "date": "2027-08-17",
+                "dday": "D-45",
+                "items": "섭외 계약금 50% · 공연 취소보험 · 해외 마케팅 50%",
+                "milestone": "M2 헤드라이너 출연 계약 · 공연 취소보험"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "m3",
+              "cells": {
+                "amount": 275000000,
+                "control": "판매율 공시 시작",
+                "cumulative": 1172000000,
+                "date": "2027-09-01",
+                "dday": "D-30",
+                "items": "스테이지 제작 50% · 해외 마케팅 50%",
+                "milestone": "M3 업그레이드권 판매 시작"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "m4",
+              "cells": {
+                "amount": 1260000000,
+                "control": "출연 확인 · 현장 점검",
+                "cumulative": 2432000000,
+                "date": "2027-09-24",
+                "dday": "D-7 ~ D-DAY",
+                "items": "섭외 잔금 · 항공 · 숙박 · 라이더 · 제작 잔금 · 존 운영",
+                "milestone": "M4 행사"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "total",
+              "cells": {
+                "amount": 2432000000,
+                "control": null,
+                "cumulative": null,
+                "date": null,
+                "dday": null,
+                "items": null,
+                "milestone": "합계"
+              },
+              "emphasis": true
+            }
+          ],
+          "notes": [
+            "인출은 발행인(SPC) 요청 → 신탁 · 금융사 확인(Maker/Checker) 뒤에만 합니다. 모의."
+          ]
+        },
+        {
+          "key": "fundFlow",
+          "no": "부록 7",
+          "title": "자금 흐름(독립 신탁)",
+          "kind": "table",
+          "columns": [
+            {
+              "key": "no",
+              "label": "순서",
+              "type": "text"
+            },
+            {
+              "key": "stage",
+              "label": "단계",
+              "type": "text"
+            },
+            {
+              "key": "flow",
+              "label": "돈의 흐름",
+              "type": "text"
+            },
+            {
+              "key": "control",
+              "label": "통제",
+              "type": "text"
+            }
+          ],
+          "rows": [
+            {
+              "key": "step1",
+              "cells": {
+                "control": "모집 미달 · 초과청약 환급은 신탁에서",
+                "flow": "관객 청약금 → 신탁사 A (가상) 청약금 계좌(분리 보관)",
+                "no": "1",
+                "stage": "청약"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "step2",
+              "cells": {
+                "control": "배정 Maker/Checker · KYC 지갑만 보유(Transfer Hook)",
+                "flow": "배정 확정 → 관객 선순위 토큰 발행(devnet) · 금융사 A (가상) 출자금 입금",
+                "no": "2",
+                "stage": "배정 · 발행"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "step3",
+              "cells": {
+                "control": "발행인 요청 → 신탁 · 금융사 확인",
+                "flow": "신탁 → 마일스톤별 사업비(부록 6)",
+                "no": "3",
+                "stage": "사업비 인출"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "step4",
+              "cells": {
+                "control": "예매처 A · POS 모의 연동, 일 1회 판매율 공시",
+                "flow": "글로벌 스테이지 업그레이드권 매출 · 확장 존 수수료 → 신탁 매출금 계좌",
+                "no": "4",
+                "stage": "판매 · 집계"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "step5",
+              "cells": {
+                "control": "관객 원금 → 금융사 원금 → 운영사 성과보수 → 관객 목표수익 → 금융사 목표수익 → 초과이익(부산 기금 / 나머지는 관객 · 금융사 반분)",
+                "flow": "회수재원 → 워터폴 순서대로 지급",
+                "no": "5",
+                "stage": "정산(D+45)"
+              },
+              "emphasis": false
+            },
+            {
+              "key": "step6",
+              "cells": {
+                "control": "발행인 잔량 부분 소각 → 분배 → 전량 소각 · 청산",
+                "flow": "관객: 토큰 보유분 × 1주당 지급(vKRW 모의) · 금융사 · 운영사 · 부산 축제기금: 계좌부 · 신탁 지급(모의)",
+                "no": "6",
+                "stage": "분배 · 소각"
+              },
+              "emphasis": false
+            }
+          ],
+          "notes": ["권리의 정본은 전자등록 계좌부(모의)이고 Solana 는 실행 · 투명성 레이어입니다."]
+        },
+        {
+          "key": "operatorOverview",
+          "no": "부록 8",
+          "title": "운영사(위탁 기획사) 개요",
+          "kind": "keyValue",
+          "items": [
+            {
+              "label": "상호",
+              "value": "기획사 A (가상)"
+            },
+            {
+              "label": "사업자등록번호",
+              "value": "000-00-00000(가상)"
+            },
+            {
+              "label": "역할",
+              "value": "글로벌 스테이지 · 확장 존 기획 · 섭외 · 운영(위탁)"
+            },
+            {
+              "label": "계약 형태",
+              "value": "정액 용역 + 성과보수(워터폴 잔여 10% · 상한 1억 원)"
+            },
+            {
+              "label": "운영 실적",
+              "value": "동급 야외 음악 축제 운영 3회(가상)"
+            },
+            {
+              "label": "이해상충",
+              "value": "SPC 주체 아님 · 자기 계약을 심사하지 않음 · 출자사 이해관계 업체는 MD · F&B 계약에서 배제"
+            }
+          ],
+          "notes": ["가상 회사입니다."]
+        },
+        {
+          "key": "operatorFinancials",
+          "no": "부록 9",
+          "title": "운영사 최근 3년 요약 재무(가상)",
+          "kind": "table",
+          "unit": "원",
+          "columns": [
+            {
+              "key": "item",
+              "label": "과목",
+              "type": "text"
+            },
+            {
+              "key": "y2024",
+              "label": "2024",
+              "type": "won"
+            },
+            {
+              "key": "y2025",
+              "label": "2025",
+              "type": "won"
+            },
+            {
+              "key": "y2026",
+              "label": "2026",
+              "type": "won"
+            }
+          ],
+          "rows": [
+            {
+              "key": "revenue",
+              "cells": {
+                "item": "매출액",
+                "y2024": 5200000000,
+                "y2025": 5800000000,
+                "y2026": 6600000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "operatingIncome",
+              "cells": {
+                "item": "영업이익",
+                "y2024": 210000000,
+                "y2025": 260000000,
+                "y2026": 320000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "netIncome",
+              "cells": {
+                "item": "당기순이익",
+                "y2024": 160000000,
+                "y2025": 200000000,
+                "y2026": 250000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "assets",
+              "cells": {
+                "item": "자산 총계",
+                "y2024": 3100000000,
+                "y2025": 3400000000,
+                "y2026": 3800000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "liabilities",
+              "cells": {
+                "item": "부채 총계",
+                "y2024": 1800000000,
+                "y2025": 1900000000,
+                "y2026": 2050000000
+              },
+              "emphasis": false
+            },
+            {
+              "key": "equity",
+              "cells": {
+                "item": "자본 총계",
+                "y2024": 1300000000,
+                "y2025": 1500000000,
+                "y2026": 1750000000
+              },
+              "emphasis": false
+            }
+          ],
+          "notes": [
+            "고정 가상 값 · 감사 받지 않음. 운영사는 SPC 주체가 아니며 이 재무는 SPC 의 상환 재원이 아닙니다."
+          ]
+        },
+        {
+          "key": "trustOverview",
+          "no": "부록 10",
+          "title": "신탁 개요",
+          "kind": "keyValue",
+          "items": [
+            {
+              "label": "수탁자",
+              "value": "신탁사 A (가상)"
+            },
+            {
+              "label": "신탁 종류",
+              "value": "자금 관리 신탁(가상) — 청약금 · 사업비 · 매출금 분리 보관"
+            },
+            {
+              "label": "보관 대상",
+              "value": "관객 선순위 청약금 · 금융사 후순위 출자금 · 업그레이드권 매출금 · 확장 존 수수료"
+            },
+            {
+              "label": "인출 방식",
+              "value": "마일스톤별 — 발행인 요청 → 신탁 · 금융사 A 확인(Maker/Checker)"
+            },
+            {
+              "label": "매출 집계",
+              "value": "예매처 A (모의 연동) · 확장 존 POS → 신탁 매출금 계좌, 일 1회 판매율 공시"
+            },
+            {
+              "label": "보수",
+              "value": "발행 · 신탁 · 공시 비용(사업비 내)에 포함"
+            }
+          ],
+          "notes": ["가상 신탁사 · 모의 연동."]
+        },
+        {
+          "key": "audit",
+          "no": "부록 11",
+          "title": "외부감사",
+          "kind": "keyValue",
+          "items": [
+            {
+              "label": "외부감사",
+              "value": "해당 없음 — 설립 첫 회계연도 · 가상 SPC"
+            },
+            {
+              "label": "정산보고서",
+              "value": "D+45 정산보고서를 신탁사 A (가상) 확인 뒤 공시"
+            },
+            {
+              "label": "운영사 재무",
+              "value": "가상 값 · 감사 받지 않음"
+            }
+          ],
+          "notes": []
+        }
+      ]
+    }
+  },
+  "agent": {
+    "source": "cache",
+    "task": "filing",
+    "model": "claude-sonnet-5-5",
+    "promptVersion": "filing-v3",
+    "generatedAt": "2026-12-07T06:31:31.836619Z",
+    "latencyMs": 1,
+    "usage": {
+      "inputTokens": 4105,
+      "outputTokens": 2059
+    }
+  },
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다.",
+      "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다."
+    ]
+  }
+}

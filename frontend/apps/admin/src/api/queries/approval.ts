@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "../client";
-import type { ApproveResponse, PublicEvent, SubmitAdsResponse } from "../types";
+import type {
+  ApprovalRecordResponse,
+  ApproveResponse,
+  PublicEvent,
+  SubmitAdsResponse,
+} from "../types";
 import { eventKeys } from "./events";
 
 /*
@@ -8,7 +13,13 @@ import { eventKeys } from "./events";
  *   POST /events/{id}/ads/submit   신고서 작성 → 광고 심사(발행사 · 운영자 = Maker). 본문 없음
  *   POST /events/{id}/approve      광고 심사 → 승인(증권사 · 운영자 = Checker). 같은 사람이면 409 MAKER_CHECKER
  *   GET  /public/events/{code}     투자자 앱에 실리는 값(§5.1) — 승인 뒤 metrics 공시 확인용(로그인 없음)
+ *   GET  /events/{id}/approval     승인 기록(§5.2.1) — 승인된 신고서 판 · 결재 역할 · 시각(신고서 내려받기 · 표지)
  */
+
+export const approvalKeys = {
+  // 종목 상세 아래 — 쓰기 뒤 eventKeys.all 무효화로 같이 다시 읽는다
+  record: (id: string) => [...eventKeys.detail(id), "approval"] as const,
+};
 
 export const publicKeys = {
   event: (code: string) => ["public", "event", code.toUpperCase()] as const,
@@ -56,5 +67,15 @@ export function usePublicEvent(code: string | undefined) {
         auth: false,
       }),
     enabled: Boolean(code),
+  });
+}
+
+/** 승인 기록(§5.2.1) — 승인 뒤 종목에서만 부른다(승인 전이면 서버도 approval null) */
+export function useApprovalRecord(eventId: string | undefined, enabled: boolean) {
+  const id = eventId ?? "-";
+  return useQuery({
+    queryKey: approvalKeys.record(id),
+    queryFn: ({ signal }) => api.get<ApprovalRecordResponse>(`/events/${id}/approval`, { signal }),
+    enabled: Boolean(eventId) && enabled,
   });
 }

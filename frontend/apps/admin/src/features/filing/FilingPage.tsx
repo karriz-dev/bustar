@@ -51,6 +51,11 @@ import { AnnexStatement } from "../festival/AnnexStatement";
 import { LoadError, StatusBadge } from "../score/view";
 import { ConsolePage } from "../shell/ConsoleShell";
 import { EventPicker, useCurrentEvent } from "../shell/currentEvent";
+import {
+  ApprovedFilingDownloads,
+  isApprovedStatus,
+  LockedDownloadButton,
+} from "./ApprovedFilingDownloads";
 import { FilingDiffCard } from "./FilingDiffCard";
 import { FilingPrintButton } from "./FilingPrintButton";
 
@@ -493,7 +498,8 @@ export function FilingBody({ event }: { event: Event }) {
       ) : (
         <div className="grid grid-cols-12 gap-5">
           <div className="col-span-7 flex flex-col gap-5">
-            <div className="flex min-h-9 items-center justify-end gap-2">
+            <div className="flex min-h-9 flex-wrap items-center justify-end gap-2">
+              {filing.data?.from === "api" && !isApprovedStatus(event) && <LockedDownloadButton />}
               {filing.data?.from === "api" && (
                 <FilingPrintButton eventId={event.id} version={(shown ?? res).filing.version} />
               )}
@@ -515,6 +521,9 @@ export function FilingBody({ event }: { event: Event }) {
             )}
           </div>
           <div className="col-span-5 flex flex-col gap-5">
+            {filing.data?.from === "api" && isApprovedStatus(event) && (
+              <ApprovedFilingDownloads event={event} latest={res.filing.version} />
+            )}
             {!readOnly &&
               res.filing.checks.length > 0 &&
               res.filing.checks.every((c) => c.ok) &&

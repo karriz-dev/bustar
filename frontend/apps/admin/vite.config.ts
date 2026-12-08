@@ -91,6 +91,8 @@ function sharedMedia(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), sharedMedia()],
+  // 승인본 Word 내려받기(docx)는 단추를 누를 때 불러온다. 개발 서버가 첫 클릭에 의존성을 새로 묶으며 페이지를 다시 읽지 않게 미리 묶는다(빌드와 무관)
+  optimizeDeps: { include: ["docx"] },
   server: {
     port: 3062,
     strictPort: true,

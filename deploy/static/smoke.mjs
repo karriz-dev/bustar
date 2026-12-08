@@ -435,6 +435,13 @@ try {
           !err && r1?.status() === 200 && r2?.status() === 200 && states.length === 2 &&
           states.every((x) => x.at === path && !x.login && x.shell === 0 && !x.spinner && (x.state === "문서" || x.state === "판 없음")),
           `${r1?.status()}/${r2?.status()} ${JSON.stringify(states)} ${err}`);
+        // 승인본 내려받기(12-08) — 승인 뒤 종목(공시 metrics.disclosed)이면 인쇄 머리 줄에 Word · PDF 단추. 누르지 않는다(파일 저장 — 쓰기 없음)
+        if (ev?.metrics?.disclosed && states.at(-1)?.state === "문서") {
+          const g = page.getByRole("group", { name: "승인본 내려받기" });
+          const word = await g.getByRole("button", { name: "Word (.docx) · 수정 가능" }).count();
+          const pdf = await g.getByRole("button", { name: "PDF · 인쇄본" }).count();
+          check("admin 신고서 인쇄 — 승인본 내려받기(Word · PDF) 단추", word === 1 && pdf === 1, `word=${word} pdf=${pdf}`);
+        }
         await page.screenshot({ path: `${OUT}/admin_issue_filing_print.png` });
         w.expect.length = 0;
       }

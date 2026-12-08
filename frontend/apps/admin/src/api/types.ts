@@ -997,6 +997,24 @@ export interface Approval {
   approvedAt: string;
 }
 
+/**
+ * GET /events/{id}/approval(§5.2.1, 2026-12-06) — 승인 기록. 사람 이름 · 계정 id 없이 역할만. 승인 전이면 approval null.
+ * source seed(데모 리셋 프리셋)면 maker · checker 가 null, 신고서 판이 없으면 filingVersion null.
+ */
+export interface ApprovalRecord {
+  filingVersion: number | null;
+  approvedAt: string;
+  maker: RoleRef | null;
+  checker: RoleRef | null;
+  source: "workflow" | "seed" | (string & {});
+}
+
+export interface ApprovalRecordResponse {
+  event: Event;
+  approval: ApprovalRecord | null;
+  disclosure: Disclosure;
+}
+
 export interface ApproveResponse {
   event: EventRef;
   approval: Approval;

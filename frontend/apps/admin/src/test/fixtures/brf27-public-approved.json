@@ -1,0 +1,521 @@
+{
+  "id": "e0000000-0000-4000-8000-000000000027",
+  "code": "BRF-27",
+  "name": "부산국제록페스티벌 2027",
+  "scene": "FESTIVAL",
+  "venueName": "삼락생태공원",
+  "startsOn": "2027-10-01",
+  "endsOn": "2027-10-03",
+  "liquidationOn": "2027-12-01",
+  "summary": "부산국제록페스티벌 2027 글로벌 스테이지(예시). 업그레이드권과 확장 존 매출로 관객 선순위 원금과 이익을 나눕니다. 원금 비보장 · 가상 데이터 · 주최 측과 협의된 상품 아님.",
+  "status": {
+    "code": "approved",
+    "label": "승인"
+  },
+  "offering": {
+    "unitPrice": 10000,
+    "units": 160000,
+    "amount": 1600000000
+  },
+  "metrics": {
+    "disclosed": true,
+    "notice": "승인된 증권신고서의 값입니다 · 가상 데이터 · 원금 비보장",
+    "asOf": "2026-12-08T00:30:09.165082Z",
+    "baseSellThrough": {
+      "bp": 8500,
+      "pct": 85
+    },
+    "baseReturn": {
+      "bp": 1849,
+      "pct": 18.5
+    },
+    "breakEven": {
+      "exists": true,
+      "sellThrough": {
+        "bp": 6505,
+        "pct": 65.1
+      },
+      "note": ""
+    },
+    "lossStart": {
+      "exists": true,
+      "sellThrough": {
+        "bp": 4280,
+        "pct": 42.8
+      },
+      "note": ""
+    },
+    "subordinatedAmount": 832000000,
+    "investorProfitShare": {
+      "bp": 0,
+      "pct": 0
+    },
+    "sensitivity": [
+      {
+        "sellThrough": {
+          "bp": 10000,
+          "pct": 100
+        },
+        "totalRevenue": 3738409091,
+        "operatingProfit": 1306409091,
+        "investorReturn": {
+          "bp": 2685,
+          "pct": 26.9
+        },
+        "zone": "profit",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 9000,
+          "pct": 90
+        },
+        "totalRevenue": 3364568182,
+        "operatingProfit": 932568182,
+        "investorReturn": {
+          "bp": 2111,
+          "pct": 21.1
+        },
+        "zone": "profit",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 8500,
+          "pct": 85
+        },
+        "totalRevenue": 3177647727,
+        "operatingProfit": 745647727,
+        "investorReturn": {
+          "bp": 1849,
+          "pct": 18.5
+        },
+        "zone": "profit",
+        "isBase": true
+      },
+      {
+        "sellThrough": {
+          "bp": 7000,
+          "pct": 70
+        },
+        "totalRevenue": 2616886364,
+        "operatingProfit": 184886364,
+        "investorReturn": {
+          "bp": 1040,
+          "pct": 10.4
+        },
+        "zone": "profit",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 6505,
+          "pct": 65.1
+        },
+        "totalRevenue": 2431835114,
+        "operatingProfit": -164886,
+        "investorReturn": {
+          "bp": 0,
+          "pct": 0
+        },
+        "zone": "absorbed",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 6000,
+          "pct": 60
+        },
+        "totalRevenue": 2243045454,
+        "operatingProfit": -188954546,
+        "investorReturn": {
+          "bp": 0,
+          "pct": 0
+        },
+        "zone": "absorbed",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 5000,
+          "pct": 50
+        },
+        "totalRevenue": 1869204546,
+        "operatingProfit": -562795454,
+        "investorReturn": {
+          "bp": 0,
+          "pct": 0
+        },
+        "zone": "absorbed",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 4280,
+          "pct": 42.8
+        },
+        "totalRevenue": 1600039091,
+        "operatingProfit": -831960909,
+        "investorReturn": {
+          "bp": 0,
+          "pct": 0
+        },
+        "zone": "absorbed",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 4000,
+          "pct": 40
+        },
+        "totalRevenue": 1495363636,
+        "operatingProfit": -936636364,
+        "investorReturn": {
+          "bp": -654,
+          "pct": -6.5
+        },
+        "zone": "loss",
+        "isBase": false
+      },
+      {
+        "sellThrough": {
+          "bp": 3000,
+          "pct": 30
+        },
+        "totalRevenue": 1121522727,
+        "operatingProfit": -1310477273,
+        "investorReturn": {
+          "bp": -2990,
+          "pct": -29.9
+        },
+        "zone": "loss",
+        "isBase": false
+      }
+    ]
+  },
+  "sales": null,
+  "settlement": null,
+  "booking": {
+    "mock": true,
+    "provider": "예매처 A (모의 연동)",
+    "label": "예매하기",
+    "product": {
+      "code": "upgrade_pass",
+      "label": "글로벌 스테이지 업그레이드권"
+    },
+    "ticketPrice": 80000,
+    "maxQuantity": 4,
+    "open": true,
+    "notice": "가상 예매 · 모의 연동 — 실제 결제 · 발권 없음"
+  },
+  "festival": {
+    "model": "baseline_upside_v7",
+    "shortName": "부락페",
+    "area": "삼락",
+    "subtitle": "글로벌 스테이지 · 관객 선순위",
+    "example": {
+      "isExample": true,
+      "notice": "예시 · 주최 측과 협의된 상품 아님",
+      "realEventName": "부산국제록페스티벌"
+    },
+    "media": {
+      "card": "/media/events/brf-27/card.webp",
+      "hero": "/media/events/brf-27/hero.webp",
+      "cardFallback": "/media/events/brf-27/card.jpg",
+      "heroFallback": "/media/events/brf-27/hero.jpg",
+      "alt": "강변 야외 무대와 관객을 그린 예시 이미지",
+      "credit": "예시 이미지 · AI 생성",
+      "aiGenerated": true,
+      "past": {
+        "label": "지난 축제",
+        "src": "/media/events/brf-27/photo-2016-crowd-card.webp",
+        "fallback": "/media/events/brf-27/photo-2016-crowd-card.jpg",
+        "alt": "삼락생태공원 록페스티벌 무대 앞 관객",
+        "caption": "2016 부산국제록페스티벌 · 삼락생태공원",
+        "credit": "사진: 부산광역시 · Wikimedia Commons · CC BY-SA 4.0 (잘라 씀)",
+        "aiGenerated": false
+      }
+    },
+    "openingSoon": false,
+    "baseline": {
+      "label": "Baseline · 예산",
+      "summary": "모두의 축제로 지키는 층",
+      "what": ["메인 스테이지 · 기존 무대", "무료 무대 · 시민 행사", "장소 · 안전 · 교통"],
+      "fundedBy": ["시비 · 국비 예산", "주류 · 식음료 · 통신 협찬", "기본 입장권 매출"],
+      "note": "투자가 부진해도 축제는 열립니다. 메인 스테이지 · 기존 무대와 무료 무대는 예산으로 지키며 증권과 무관합니다."
+    },
+    "upside": {
+      "label": "Upside · 투자",
+      "summary": "세계적 무대를 키우는 층",
+      "what": [
+        "글로벌 스테이지(가상) — 토 · 일 2일, 헤드라이너 2팀 · 서브 2팀(출연진 미정 · 가상)",
+        "확장 존(가상) — 강변 로컬 키친 · 글로벌 스테이지 한정 MD · 쉼터",
+        "해외 마케팅 · 공연 취소보험"
+      ],
+      "fundedBy": ["관객 선순위 16억 원 (1만 원 × 16만 주)", "금융사 후순위 8.32억 원"],
+      "revenue": [
+        "글로벌 스테이지 업그레이드권 매출 100%",
+        "확장 존 F&B 입점수수료 25% · MD 마진 30%"
+      ],
+      "note": "초과이익 50% 가 다음 해 Baseline(부산 축제기금)으로 내려옵니다."
+    },
+    "capex": 2432000000,
+    "tranches": [
+      {
+        "key": "senior",
+        "label": "관객 선순위",
+        "holder": "관객(일반 투자자)",
+        "amount": 1600000000,
+        "share": {
+          "bp": 6579,
+          "pct": 65.8
+        },
+        "unitPrice": 10000,
+        "units": 160000,
+        "targetReturn": {
+          "bp": 1500,
+          "pct": 15
+        },
+        "rank": 1,
+        "absorbsLossFirst": false,
+        "onChain": true,
+        "record": "토큰(Solana devnet) · 권리 정본은 전자등록 계좌부(모의)",
+        "note": "글로벌 스테이지 업그레이드권 매출에서 가장 먼저 원금을 돌려받습니다. 원금은 보장되지 않습니다."
+      },
+      {
+        "key": "junior",
+        "label": "금융사 후순위",
+        "holder": "금융사 A (가상)",
+        "amount": 832000000,
+        "share": {
+          "bp": 3421,
+          "pct": 34.2
+        },
+        "unitPrice": null,
+        "units": null,
+        "targetReturn": {
+          "bp": 2500,
+          "pct": 25
+        },
+        "rank": 2,
+        "absorbsLossFirst": true,
+        "onChain": false,
+        "record": "계좌부 · 신탁 기록(모의)",
+        "note": "손실을 먼저 흡수합니다. 보증이 아닙니다."
+      }
+    ],
+    "upgradePass": {
+      "name": "글로벌 스테이지 업그레이드권",
+      "price": 80000,
+      "vatIncluded": true,
+      "days": 2,
+      "dailyCapacity": 25000,
+      "maxTickets": 50000,
+      "includes": "기본 입장권 + 글로벌 스테이지(토 · 일) · 확장 존 입장",
+      "baseTicketNote": "기본 입장권(약 12만 원 · 1일권)은 지금처럼 판매하는 Baseline 매출로 SPC 와 무관합니다. 기본 입장권만으로도 메인 스테이지와 기존 무대는 그대로 즐길 수 있습니다."
+    },
+    "revenueSources": [
+      {
+        "key": "upgrade",
+        "label": "글로벌 스테이지 업그레이드권 매출 100%"
+      },
+      {
+        "key": "fnb",
+        "label": "확장 존 F&B 입점수수료 25%"
+      },
+      {
+        "key": "md",
+        "label": "확장 존 MD 마진 30%"
+      }
+    ],
+    "deductions": ["부가세", "예매처 수수료 4%", "부산시 브랜드 로열티 3%(총판매)"],
+    "waterfall": [
+      {
+        "no": 1,
+        "key": "seniorPrincipal",
+        "label": "관객 원금",
+        "detail": "16억 원"
+      },
+      {
+        "no": 2,
+        "key": "juniorPrincipal",
+        "label": "금융사 원금",
+        "detail": "8.32억 원"
+      },
+      {
+        "no": 3,
+        "key": "operatorBonus",
+        "label": "운영사 성과보수",
+        "detail": "잔여 10% · 상한 1억 원"
+      },
+      {
+        "no": 4,
+        "key": "seniorTarget",
+        "label": "관객 목표수익",
+        "detail": "원금의 15%까지"
+      },
+      {
+        "no": 5,
+        "key": "juniorTarget",
+        "label": "금융사 목표수익",
+        "detail": "원금의 25%까지"
+      },
+      {
+        "no": 6,
+        "key": "cityFund",
+        "label": "초과이익 50% 부산 축제기금",
+        "detail": "다음 해 Baseline"
+      },
+      {
+        "no": 7,
+        "key": "excessSplit",
+        "label": "초과이익 나머지 관객 · 금융사 반분",
+        "detail": ""
+      }
+    ],
+    "schedule": [
+      {
+        "key": "subscription",
+        "dday": "D-120",
+        "date": "2027-06-03",
+        "label": "증권신고서 효력 · 관객 선순위 청약",
+        "kind": "offering"
+      },
+      {
+        "key": "headliner",
+        "dday": "D-45",
+        "date": "2027-08-17",
+        "label": "헤드라이너 2팀 출연 계약 · 공연 취소보험 가입",
+        "kind": "disclosure"
+      },
+      {
+        "key": "salesStart",
+        "dday": "D-30",
+        "date": "2027-09-01",
+        "label": "업그레이드권 판매 시작 · 일 1회 판매율 공시",
+        "kind": "disclosure"
+      },
+      {
+        "key": "festival",
+        "dday": "D-DAY",
+        "date": "2027-10-01",
+        "label": "축제 · 업그레이드권 · 확장 존 매출 신탁 집계",
+        "kind": "event"
+      },
+      {
+        "key": "settlement",
+        "dday": "D+45",
+        "date": "2027-11-17",
+        "label": "정산 · 워터폴 분배 · 토큰 소각",
+        "kind": "settlement"
+      }
+    ],
+    "perks": {
+      "outsideSecurity": true,
+      "items": ["업그레이드권 선예매", "한정 굿즈"],
+      "note": "증권 밖 별도 혜택입니다 — 수익과 무관합니다."
+    },
+    "publicSupport": {
+      "label": "부산시 비금전 보강",
+      "items": ["장소 · 안전 · 교통 인프라", "다년 개최 협약", "시 채널 홍보 · 감독"],
+      "note": "금전 보증 · 손실보전은 하지 않습니다(가정 시나리오 · 부산시와 협의된 것 아님)."
+    },
+    "nextRound": {
+      "code": "BRF-28",
+      "label": "BRF-28 우선 청약권",
+      "eligibility": "보유자",
+      "displayOnly": true,
+      "note": "표시만 — 실제 청약 기능이 아닙니다."
+    },
+    "recruit": null,
+    "investmentInfo": {
+      "disclosed": true,
+      "notice": ""
+    },
+    "phase": {
+      "code": "subscription_soon",
+      "label": "청약 예정"
+    },
+    "intro": "2000년 광안리에서 시작해 2011년부터 낙동강변 삼락생태공원에서 열리는, 국내에서 가장 오래 이어진 국제 록페스티벌입니다. 강변 잔디와 갈대숲 사이 무대에서 사흘 동안 국내외 밴드의 공연이 이어집니다. 2027년 예시 구성은 기존 무대에 글로벌 스테이지와 확장 존을 더했습니다.",
+    "cardLine": "낙동강변 삼락생태공원 · 사흘간의 록페스티벌",
+    "zone": {
+      "label": "확장 존(가상)",
+      "parts": [
+        {
+          "key": "fnb",
+          "label": "강변 로컬 키친",
+          "items": [
+            "부산 로컬 먹거리(어묵 · 돼지국밥 · 밀면 · 씨앗호떡)",
+            "로스터리 커피 · 베이커리",
+            "무알코올 음료"
+          ],
+          "rule": "입점수수료 = 매출의 25%"
+        },
+        {
+          "key": "md",
+          "label": "글로벌 스테이지 한정 MD",
+          "items": ["한정 티셔츠", "페스티벌 타월", "우비(판초)", "반다나", "재사용 컵"],
+          "rule": "MD 마진 30%"
+        },
+        {
+          "key": "rest",
+          "label": "쉼터",
+          "items": ["그늘막", "휴대폰 충전", "물품 보관"],
+          "rule": ""
+        }
+      ],
+      "note": "입점 10곳 안팎 · 업체 이름은 모두 가상. 주류 판매권은 Baseline 협찬으로 남아 SPC 에 들어오지 않습니다. 출자사 이해관계 업체는 MD · F&B 계약에서 뺍니다."
+    },
+    "riskCases": [
+      {
+        "key": "headlinerCancel",
+        "title": "헤드라이너 출연 취소",
+        "text": "2026년 개막 전날 1일차 해외 헤드라이너가 건강 사유로 불참을 알려 2일차 헤드라이너가 이틀 연속 무대에 섰습니다. 이 종목은 공연 취소보험(섭외비의 3%)과 동급 대체 출연 조항을 둡니다.",
+        "kind": "fact",
+        "source": "주최 측 공식 공지(2026-10-01)"
+      },
+      {
+        "key": "pandemic",
+        "title": "감염병 · 행정 취소",
+        "text": "감염병 등으로 축제가 취소 · 축소된 해가 있습니다(2020 취소).",
+        "kind": "fact",
+        "source": "언론 보도(2020) · 부산시 보도자료(2021)"
+      },
+      {
+        "key": "weather",
+        "title": "야외 강변 기상",
+        "text": "야외 강변 행사라 기상에 따라 운영이 바뀔 수 있습니다.",
+        "kind": "general",
+        "source": ""
+      },
+      {
+        "key": "capacity",
+        "title": "수용 한계",
+        "text": "업그레이드권은 하루 2만 5천 장 한정이라 수요가 있어도 판매 상한이 있습니다.",
+        "kind": "general",
+        "source": ""
+      },
+      {
+        "key": "publicBudget",
+        "title": "공공 재원 변동",
+        "text": "Baseline 예산은 해마다 심사를 거칩니다(SPC 와 별개).",
+        "kind": "general",
+        "source": ""
+      }
+    ]
+  },
+  "disclosure": {
+    "virtualData": true,
+    "mockIntegration": true,
+    "principalProtected": false,
+    "referralReward": "ticket_or_visit_only",
+    "lines": [
+      "화면 예시 · 가상 데이터 · 모의 연동",
+      "원금이 보장되지 않습니다.",
+      "공유 보상은 예매 · 방문에만 연결되며 청약 전환에는 보상이 없습니다.",
+      "행사 이름은 예시이며 주최 측과 협의된 상품이 아닙니다."
+    ]
+  },
+  "createdAt": "2026-12-08T00:30:09.071239Z",
+  "updatedAt": "2026-12-08T00:30:09.309381Z"
+}
