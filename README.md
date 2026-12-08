@@ -30,7 +30,7 @@ Busan Blockchain Hackathon 2026 · Track 01 Busan RWA · 데모 시나리오 **B
 
 <a href="docs/examples/brf27-securities-filing-v3-sample.pdf"><img src="docs/examples/brf27-securities-filing-v3-p1.png" alt="BRF-27 증권신고서 예시 PDF 첫 쪽" width="360" align="right"></a>
 
-**증권신고서 예시** — 오른쪽 그림을 누르면 PDF 전체(11쪽)가 열립니다. 리셋 프리셋 `approved` 상태에서 콘솔 **ISSUE → 증권신고서 → PDF로 저장**(인쇄 화면 `/issue/filing/print`)으로 뽑은 그대로입니다. 숫자 · 표는 백엔드 계산값이고, 발행인(SPC) · 신탁사 · 금융사 · 운영사와 재무 수치는 모두 가상입니다. 실제 증권신고서가 아닙니다.
+**증권신고서 예시** — 오른쪽 그림을 누르면 PDF 전체(11쪽)가 열립니다. 시연 영상과 같은 순서(채점 → 구조 확정 → STAR Agent 초안 v2 → 이해상충 기재 보완 v3 → 광고 심사 → 증권사 A 승인)를 밟은 뒤 콘솔 **ISSUE → 증권신고서 → PDF로 저장**(인쇄 화면 `/issue/filing/print`)으로 뽑은 그대로입니다. 본문은 STAR Agent(Claude) 문장이고 영상 속 v3 와 글자까지 같습니다. 숫자 · 표는 백엔드 계산값이고, 발행인(SPC) · 신탁사 · 금융사 · 운영사와 재무 수치는 모두 가상입니다. 실제 증권신고서가 아닙니다.
 
 <br clear="right">
 
