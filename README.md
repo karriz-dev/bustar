@@ -35,6 +35,19 @@ Busan Blockchain Hackathon 2026 · Track 01 Busan RWA · 데모 시나리오 **B
 | [2:10](https://youtu.be/1rc4XOaOZlg?t=130) | ④ 분배금 입금 — devnet 가상 원화 분배 · 신탁 지급 |
 | [2:31](https://youtu.be/1rc4XOaOZlg?t=151) | ⑤ 소각 — 공급량 0, Solana Explorer로 확인 |
 
+## 피치덱 영상 (1분 30초)
+
+<a href="https://youtu.be/KUgcSG0lh90"><img src="https://img.youtube.com/vi/KUgcSG0lh90/maxresdefault.jpg" alt="BUSTAR 피치덱 영상 — 유튜브에서 보기" width="640"></a>
+
+**https://youtu.be/KUgcSG0lh90** — 피치덱을 90초로 줄인 소개 영상입니다. 왜 축제를 증권으로 만드는지, 돈이 어떤 순서로 나뉘는지 먼저 보고 싶다면 이쪽부터 보세요. 영상 속 서비스 화면은 devnet에서 가상 데이터로 돌린 실제 구현이고, 축제 장면 일부는 AI로 만든 연출이라 실제 행사 장면이 아닙니다.
+
+| 시각 | 장면 |
+|---|---|
+| [0:00](https://youtu.be/KUgcSG0lh90) | 문제 — 관객이 낸 돈과 축제의 성과를 잇는 통로가 없다 |
+| [0:20](https://youtu.be/KUgcSG0lh90?t=20) | 구조 — 행사 1건 = 종목 1개 |
+| [0:49](https://youtu.be/KUgcSG0lh90?t=49) | 원칙 — 발행 게이트 · 후순위 먼저 · Transfer Hook |
+| [1:12](https://youtu.be/KUgcSG0lh90?t=72) | 연간 사이클 — 청약부터 다음 해까지 |
+
 ## 바로 보기
 
 | | 주소 | 여기서 보는 것 |
@@ -77,6 +90,8 @@ Busan Blockchain Hackathon 2026 · Track 01 Busan RWA · 데모 시나리오 **B
 ---
 
 ## 문제와 해법
+
+같은 내용을 [피치덱 영상](#피치덱-영상-1분-30초)으로 90초 안에 볼 수 있습니다.
 
 ### 문제: 축제가 잘될수록 부산시의 부담이 커진다
 
