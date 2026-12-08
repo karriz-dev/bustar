@@ -45,6 +45,7 @@ const out = path.join(P, "compositions");
 fs.mkdirSync(out, { recursive: true });
 const plan = [
   ["mg-title.html", "mg0", {}],
+  ["mg-pdf.html", "mgpdf", {}], // v1.2 증권신고서 PDF(쪽 그림은 v7/assets/pdf/)
   ["mg-chapter.html", "mgc2", { FROM: 1, TO: 2, FROM_LAYOUT: "C", TO_LAYOUT: "P" }],
   ["mg-token.html", "mg2", {}],
   ["mg-gates.html", "mg3", {}],

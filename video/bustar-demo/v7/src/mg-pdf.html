@@ -1,0 +1,165 @@
+<!-- MG-PDF 증권신고서 PDF (10박 · 5.0초). #3 승인 · 청약 열기 뒤, 장 전환 C2 앞. 내레이션 없음(음악만).
+     b1 콘솔 틀이 A4 한 쪽 크기로 줄며 표지가 됨 · b1 끝~b5 표지 이름 · 확대 두 곳(가상 표시 띠 · 핵심 투자위험) ·
+     b6 표지가 줄어 11쪽 펼침(6 + 5)의 첫 칸으로, 나머지 쪽이 차례로 들어옴 · b6 끝 6쪽 · 8쪽 · 10쪽에 테두리와 이름(b10 까지), 나머지는 흐리게 ·
+     b10 그림이 빠지고 콘솔 틀로(장 전환 C2 가 같은 틀에서 이어 받음).
+     쪽 그림: 시험 스택에서 녹화 런 t2 · t3 의 쓰기를 같은 순서로 다시 하고(STAR Agent 응답은 모두 캐시) 콘솔 인쇄 화면
+     (/issue/filing/print, v3)으로 뽑은 PDF(A4 11쪽)를 200dpi 로 그린 것(v7/assets/pdf/, 저장소 밖). 본문은 녹화 런 v3 와 같고
+     작성 · 출력 일시만 다르다(12-08 09:30). 이름 · 보조 글은 PDF 에 적힌 글 그대로. 자르는 자리는 표지 그림의 픽셀(1653 × 2339).
+     콘솔의 "PDF로 저장" 단추는 녹화에 v3 로 찍힌 장면이 없어 그리지 않는다. 원본: v7/src/mg-pdf.html -->
+<template>
+  <style>
+/* MG-CSS:BEGIN */ /* MG-CSS:END */
+    #root .p-page { position: absolute; background: #ffffff; border-radius: 4px; overflow: hidden; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); opacity: 0; }
+    #root .p-page img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    #root .p-ring { position: absolute; border: 4px solid var(--accent); border-radius: 6px; opacity: 0; }
+    #root .p-hl { position: absolute; border: 3px solid var(--accent); border-radius: 4px; opacity: 0; }
+    #root .p-label { position: absolute; font-size: 44px; font-weight: 800; color: var(--fg); white-space: nowrap; }
+    #root .p-sub { position: absolute; font-size: 32px; font-weight: 600; color: var(--fg-body); white-space: nowrap; opacity: 0; }
+    #root .p-crop { position: absolute; overflow: hidden; background: #ffffff; border-radius: 6px; outline: 3px solid var(--accent); opacity: 0; }
+    #root .p-crop img { position: absolute; }
+    #root .p-name { position: absolute; width: 400px; text-align: center; font-size: 30px; font-weight: 700; color: var(--fg); white-space: nowrap; opacity: 0; }
+    #root .p-head { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 44px; font-weight: 800; color: var(--fg); white-space: nowrap; }
+    #root .p-tags { position: absolute; left: 32px; bottom: 182px; display: flex; gap: 12px; opacity: 0; }
+    #root .p-tags span { font-size: 28px; color: var(--fg-muted); padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); white-space: nowrap; }
+    #root .p-frame { position: absolute; background: var(--surface); }
+  </style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
+    <div class="p-frame p-from" data-layout-allow-overlap></div>
+    <div class="p-grid"></div>
+    <div class="p-cover-ui"></div>
+    <div class="p-head"><span class="mg-mask"><span class="mg-line p-head-l">증권신고서 v3 승인본 · A4 11쪽</span></span></div>
+    <div class="p-tags"><span>증권신고서 PDF · 콘솔 인쇄 화면 출력</span><span>AI 초안 · 캐시 응답</span><span>시험 스택에서 같은 단계로 다시 출력(12-08)</span></div>
+    <div class="p-frame p-to" data-layout-allow-overlap></div>
+  </div>
+  <script>
+/* MG-LIB:BEGIN */ /* MG-LIB:END */
+    (() => {
+      const V = /* MG-VALUES */ {} /* MG-VALUES:END */;
+      const root = document.querySelector('[data-composition-id="{{ID}}"]');
+      const q = (s) => root.querySelector(s);
+      const IMG_W = 1653, IMG_H = 2339;
+      const FROM = MG.LAYOUT.C[0];
+      // ---- 표지(크게) ----
+      const CV = { x: 236, y: 150, h: 600 }; // 콘솔 틀(C) 안쪽
+      CV.w = Math.round((CV.h * IMG_W) / IMG_H);
+      const CS = CV.w / IMG_W;
+      // 자르는 자리: 가상 표시 띠 · 핵심 투자위험 문단
+      const CROPS = [{ x: 124, y: 266, w: 1404, h: 154 }, { x: 124, y: 1372, w: 1404, h: 184 }];
+      // ---- 펼침: 6 + 5, 쪽 270px 높이 ----
+      const G = { h: 270, gap: 24, row1: 180, row2: 524 };
+      G.w = Math.round((G.h * IMG_W) / IMG_H);
+      const x0 = Math.round((1920 - (6 * G.w + 5 * G.gap)) / 2);
+      const slot = (i) => (i < 6 ? { x: x0 + i * (G.w + G.gap), y: G.row1 } : { x: x0 + Math.round((G.w + G.gap) / 2) + (i - 6) * (G.w + G.gap), y: G.row2 });
+      // 이름을 다는 쪽(쪽 번호 → PDF 의 제목 글)
+      const MARK = { 6: "부록 3 재무상태표", 8: "부록 6 마일스톤별 사업비 인출", 10: "필수 기재 점검 8건 통과" };
+      const grid = q(".p-grid"), ui = q(".p-cover-ui");
+      const thumbs = [];
+      for (let i = 0; i < 11; i++) {
+        const n = i + 1;
+        const el = document.createElement("div");
+        el.className = "p-page";
+        el.setAttribute("data-layout-allow-overlap", "");
+        const s = slot(i);
+        MG.place(el, { x: s.x, y: s.y, w: G.w, h: G.h });
+        el.innerHTML = `<img src="assets/pdf/thumb-p${String(n).padStart(2, "0")}.png" alt="">`;
+        grid.appendChild(el);
+        let ring = null, name = null;
+        if (MARK[n]) {
+          ring = document.createElement("div");
+          ring.className = "p-ring";
+          ring.setAttribute("data-layout-allow-overlap", "");
+          MG.place(ring, { x: s.x - 6, y: s.y - 6, w: G.w + 12, h: G.h + 12 });
+          grid.appendChild(ring);
+          name = document.createElement("div");
+          name.className = "p-name";
+          name.style.left = `${s.x + G.w / 2 - 200}px`;
+          name.style.top = `${s.y + G.h + 10}px`;
+          name.textContent = MARK[n];
+          grid.appendChild(name);
+        }
+        thumbs.push({ el, ring, name, s, n });
+      }
+      // 표지는 따로 크게(펼침 때 첫 칸으로 줄어든다)
+      const cover = document.createElement("div");
+      cover.className = "p-page";
+      cover.setAttribute("data-layout-allow-overlap", "");
+      MG.place(cover, CV);
+      cover.innerHTML = `<img src="assets/pdf/filing-v3-p01.png" alt="">`;
+      const hls = CROPS.map((c) => {
+        const h = document.createElement("div");
+        h.className = "p-hl";
+        MG.place(h, { x: c.x * CS - 3, y: c.y * CS - 3, w: c.w * CS + 6, h: c.h * CS + 6 });
+        cover.appendChild(h);
+        return h;
+      });
+      ui.appendChild(cover);
+      // 오른쪽: 이름 · 보조 글 · 확대 둘(표지 높이 가운데에 맞춘다)
+      const PX = 710, PW = 1090;
+      const cs = PW / 1404;
+      const cropH = CROPS.map((c) => Math.round(c.h * cs));
+      const blockH = 56 + 14 + 40 + 34 + cropH[0] + 24 + cropH[1];
+      let y = CV.y + Math.round((CV.h - blockH) / 2);
+      const lab = document.createElement("div");
+      lab.className = "p-label";
+      Object.assign(lab.style, { left: `${PX}px`, top: `${y}px` });
+      lab.innerHTML = `<span class="mg-mask"><span class="mg-line">표지 · 핵심 투자위험</span></span>`;
+      ui.appendChild(lab);
+      y += 56 + 14;
+      const sub = document.createElement("div");
+      sub.className = "p-sub";
+      Object.assign(sub.style, { left: `${PX}px`, top: `${y}px` });
+      sub.textContent = "손실 시작 42.8% · 손익분기 65.1%";
+      ui.appendChild(sub);
+      y += 40 + 34;
+      const crops = CROPS.map((c, i) => {
+        const box = document.createElement("div");
+        box.className = "p-crop";
+        box.setAttribute("data-layout-allow-overlap", "");
+        MG.place(box, { x: PX, y, w: Math.round(c.w * cs), h: cropH[i] });
+        box.innerHTML = `<img src="assets/pdf/filing-v3-p01.png" alt="" style="left:${-c.x * cs}px;top:${-c.y * cs}px;width:${IMG_W * cs}px;height:${IMG_H * cs}px">`;
+        ui.appendChild(box);
+        y += cropH[i] + 24;
+        return box;
+      });
+      MG.place(q(".p-from"), FROM);
+      MG.place(q(".p-to"), FROM);
+      const tl = gsap.timeline({ paused: true });
+      tl.set(q(".p-to"), { opacity: 0 }, 0); // 끝 틀은 b10 에서만
+      // b1 콘솔 틀 → A4 한 쪽(표지)
+      tl.fromTo(q(".p-from"), { clipPath: MG.inset(FROM, FROM, 12), opacity: 1 }, { clipPath: MG.inset(CV, FROM, 4), duration: 0.4, ease: MG.S }, 0);
+      tl.fromTo(cover, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: "none", immediateRender: false }, 0.3);
+      tl.to(q(".p-from"), { opacity: 0, duration: 0.1, ease: "none" }, 0.4);
+      tl.fromTo(q(".p-tags"), { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 0.35);
+      // 표지 이름 · 확대(0.45 ~ 2.35)
+      MG.rise(tl, lab.querySelector(".mg-line"), 0.45, 0.36);
+      tl.fromTo(sub, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none", immediateRender: false }, 0.53);
+      crops.forEach((c, i) => tl.fromTo(c, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.3, ease: MG.S, immediateRender: false }, 0.55 + 0.12 * i));
+      tl.fromTo(hls, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "none", immediateRender: false }, 0.55);
+      MG.sink(tl, lab.querySelector(".mg-line"), 2.33, 0.16);
+      tl.to([sub, ...crops, ...hls], { opacity: 0, duration: 0.14, ease: "none" }, 2.33);
+      // b6 펼침: 표지가 첫 칸으로 줄고(2.5 ~ 2.9) 나머지 쪽이 차례로
+      const s0 = thumbs[0].s, k = G.h / CV.h;
+      tl.fromTo(cover, { x: 0, y: 0, scale: 1, transformOrigin: "0px 0px" }, { x: s0.x - CV.x, y: s0.y - CV.y, scale: k, duration: 0.4, ease: MG.S, immediateRender: false }, 2.5);
+      tl.set(thumbs[0].el, { opacity: 1 }, 2.9);
+      tl.set(cover, { opacity: 0 }, 2.9);
+      thumbs.slice(1).forEach((t, i) => tl.fromTo(t.el, { opacity: 0, y: 18, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: MG.S, immediateRender: false }, 2.55 + 0.03 * i));
+      MG.rise(tl, q(".p-head-l"), 2.6, 0.36);
+      // b6 끝 6 · 8 · 10쪽 테두리 · 이름, 나머지는 흐리게(2.86 ~ 4.5 — 이름이 1.5초 넘게 머물게)
+      const marked = thumbs.filter((t) => t.ring);
+      tl.to(thumbs.filter((t) => !t.ring).map((t) => t.el), { opacity: 0.35, duration: 0.16, ease: "none" }, 3.14); // 들어오는 움직임(마지막 3.12 끝)이 끝난 뒤에 흐리게
+      marked.forEach((t, i) => {
+        tl.fromTo(t.ring, { opacity: 0, scale: 1.05 }, { opacity: 1, scale: 1, duration: 0.22, ease: "power2.out", immediateRender: false }, 2.86 + 0.03 * i);
+        tl.fromTo(t.name, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.25, ease: MG.S, immediateRender: false }, 2.88 + 0.03 * i);
+      });
+      // b10 그림이 빠지고 콘솔 틀로(장 전환 C2 가 같은 틀에서 시작)
+      const gb = { x: x0, y: G.row1, w: 6 * G.w + 5 * G.gap, h: G.row2 + G.h - G.row1 };
+      tl.to([q(".p-tags"), ...marked.map((t) => t.ring), ...marked.map((t) => t.name)], { opacity: 0, duration: 0.12, ease: "none" }, 4.5);
+      MG.sink(tl, q(".p-head-l"), 4.48, 0.16);
+      tl.fromTo(q(".p-to"), { clipPath: MG.inset(gb, FROM, 6), opacity: 0 }, { clipPath: MG.inset(FROM, FROM, 12), opacity: 1, duration: 0.4, ease: MG.S, immediateRender: false }, 4.55);
+      tl.to(thumbs.map((t) => t.el), { opacity: 0, duration: 0.12, ease: "none" }, 4.58);
+      tl.set({}, {}, 5.0);
+      MG.guard(root, V);
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

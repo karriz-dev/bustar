@@ -113,7 +113,10 @@ export const SCENES = [
         boxes: [{ r: R.MAKER, at: 9.25, until: 10.55 }] },
       { shot: "t3-broker", from: 1.5, to: 4.5, role: ROLE.BROKER_OK, tags: [TAG.REAL],
         boxes: [{ r: R.APPROVED, at: 3.65, until: 4.4 }] },
-      { shot: "t3-broker", from: 8.5, to: 10.6, role: ROLE.BROKER_OK, tags: [TAG.REAL] },
+      // v1.2: 청약 열기는 커서가 단추에 닿은 뒤(8.7)부터 열린 상태 1초까지만 — 아래 PDF 인서트 자리를 낸다
+      { shot: "t3-broker", from: 8.7, to: 10.05, role: ROLE.BROKER_OK, tags: [TAG.REAL] },
+      // v1.2 증권신고서 PDF(v7/src/mg-pdf.html, 10박). 내레이션 없음
+      { mg: "mgpdf", dur: 5.0 },
     ],
     narr: [{ sid: "s3a", at: 0.2 }, { sid: "s3b", at: 4.35 }] },
   { mgOnly: true, id: "c2", mg: "mgc2", dur: 1.0 },
@@ -232,14 +235,14 @@ export const SCENES = [
       { shot: "t11-console", phone: "t11-phone", from: 51.0, to: 53.6, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET] },
       { mg: "mg6", dur: 2.5 },
       { shot: "t11-console", phone: "t11-phone", from: 57.3, to: 60.4, role: ROLE.OP, role2: ROLE.INV, tags: [TAG.DEVNET],
-        boxes: [{ r: R.SUP0, at: 57.5, until: 59.85 }], zooms: [{ r: R.SUP0, at: 57.35, until: 59.9, z: 1.6 }] },
+        boxes: [{ r: R.SUP0, at: 57.5, until: 59.55 }], zooms: [{ r: R.SUP0, at: 57.35, until: 59.6, z: 1.6 }] },
     ],
     narr: [{ sid: "s15", at: 0.2 }] },
   { id: "s16", name: "#16 Solana Explorer", step: 5, layout: "C",
     items: [
-      { shot: "t12-explorer", from: 6.2, to: 9.4, role: null, tags: [TAG.DEVNET, TAG.EXPLORER],
-        boxes: [{ r: R.EXROW, at: 6.5, until: 8.85 }], zooms: [{ r: R.EXROW, at: 6.3, until: 8.9, z: 1.3 }] },
-      { shot: "t12b-explorer-tx", from: 0.9, to: 3.2, role: null, tags: [TAG.DEVNET, TAG.EXPLORER] },
+      { shot: "t12-explorer", from: 6.45, to: 9.4, role: null, tags: [TAG.DEVNET, TAG.EXPLORER],
+        boxes: [{ r: R.EXROW, at: 6.6, until: 8.85 }], zooms: [{ r: R.EXROW, at: 6.45, until: 8.9, z: 1.3 }] },
+      { shot: "t12b-explorer-tx", from: 1.05, to: 2.35, role: null, tags: [TAG.DEVNET, TAG.EXPLORER] },
       { shot: "t12b-explorer-tx", from: 11.4, to: 14.4, role: null, tags: [TAG.DEVNET, TAG.EXPLORER],
         boxes: [{ r: R.EXHOOK, at: 11.55, until: 13.85 }], zooms: [{ r: R.EXHOOK, at: 11.45, until: 13.9, z: 1.5 }] },
     ],
@@ -284,26 +287,31 @@ export const SENTENCES = {
 // ---- v1.1 박 맞춤: 구간 끝(to)을 늘이거나 줄이는 초 ----
 // 배경음이 120 BPM(1박 0.5초 · 1마디 2.0초)이라 모션그래픽 인서트 시작을 박 격자에 놓는다(장 전환은 가능하면 마디 첫 박).
 // 장면마다 머무는 시간은 합쳐 ±0.25초 안에서만 바꾼다. 줄이는 쪽은 강조 상자 · 확대가 끝난 뒤의 여유 안에서만.
-// 키 "장면:항목 번호". 결과 MG 시작: mg0 0 · C2 36 · mg2 77 · mg3 85.5 · mgT 100.5 · C3 106 · mg4 124.5 · C4 131 · mg5 134 · C5 152 · mg6 155.5 · 끝 카드 170
+// 키 "장면:항목 번호". v1.1 결과 MG 시작: mg0 0 · C2 36 · mg2 77 · mg3 85.5 · mgT 100.5 · C3 106 · mg4 124.5 · C4 131 · mg5 134 · C5 152 · mg6 155.5 · 끝 카드 170
+// v1.2(증권신고서 PDF 인서트 5.0초를 #3 끝에): #3 청약 열기 구간을 1.0초 줄여 PDF 가 35.0(박)에서 시작하고 C2 는 40.0(마디 첫 박) —
+// C2 부터 mg6 까지 모두 +4.0초(두 마디)라 박 · 마디 자리가 그대로다. 대신 mg6 뒤에서 2.0초를 줄인다: #15 공급량 0 구간 끝 −0.5(상자 · 확대를
+// 0.3초 일찍 거둠), #16 탐색기 첫 구간 앞 −0.25 · 실패 상태 구간 −1.0(커서가 Error 에 닿은 뒤 0.7초) · 훅 거부 로그 구간 끝 −0.25.
+// v1.2 결과 MG 시작: mg0 0 · mgpdf 35 · C2 40 · mg2 81 · mg3 89.5 · mgT 104.5 · C3 110 · mg4 128.5 · C4 135 · mg5 138 · C5 156 · mg6 159.5 · 끝 카드 172
 export const ADJ = {
-  "s00:1": 0.15, "s01:1": 0.25, "s02:4": 0.25, "s03:3": 0.25,
+  "s00:1": 0.15, "s01:1": 0.25, "s02:4": 0.25,
   "s07:3": 0.2, "s08:1": 0.15, "s09:0": 0.15,
   "s10:2": 0.1, "s10:4": 0.1, "s12:2": 0.1, "s12:4": 0.1,
   "s13:0": -0.1, "s13:2": 0.1, "s13:3": 0.25, "s14:1": 0.25,
-  "s15:0": -0.1, "s15:2": 0.15, "s16:2": 0.25,
+  "s15:0": -0.1, "s15:2": -0.35,
 };
 
 // ---- v1.1 배경음: ElevenLabs Music v2.5 한 번 생성(1테이크, 2,685 크레딧) → v7/assets/audio/bgm-v1.1-raw.mp3 (197초) ----
 // tools/music-beat.mjs 로 잰 값: 119.98 BPM(주기 0.50008초), 120 BPM 격자(0.5k초)보다 +2~+18ms 늦게(평균 +10ms) 박이 온다. 마디 첫 박은 짝수 초.
 // 음악 구조: 0~2초 상승음 → 2.00초 첫 마디 첫 박 → 8마디(16초) 구절이 2 + 16k 초에서 바뀜. 50~66초는 킥이 빠지는 쉬어 가기(64~66 한 마디 쉼),
 // 178.0초에 드럼이 멈추고 마지막 화음 · 패드가 195초까지 잦아든다.
-// 본편 0초 = 음악 0초(제목 아래 상승음, 본편 2.0초에 첫 박). 영상이 177.5초라 음악 154~162초 4마디를 빼서(구절 146 을 4마디로 줄이고 162 구절 첫 박으로 넘어감)
-// 드럼이 멈추는 음악 178초가 끝 카드 시작(본편 170초)에 오게 한다. 이음매는 마디 첫 박 직전 40ms 교차(본편 153.96~154.00).
+// 본편 0초 = 음악 0초(제목 아래 상승음, 본편 2.0초에 첫 박). v1.1 은 영상이 177.5초라 음악 154~162초 4마디를 뺐다(끝 카드 170 = 음악 178).
+// v1.2 는 179.5초라 음악 156~162초 3마디를 빼서(구절 146 을 5마디로 줄이고 162 구절 첫 박으로 넘어감) 드럼이 멈추는 음악 178초가
+// 끝 카드 시작(본편 172초)에 오게 한다. 이음매는 마디 첫 박 직전 40ms 교차(본편 155.96~156.00) — 장 전환 C5 가 시작하는 자리라 새 구절과 새 장이 함께 시작한다.
 export const MUSIC = {
   raw: "bgm-v1.1-raw.mp3",
   bpm: 120,
   offset: 0, // 본편 t = 음악 t − offset (자르기 전)
-  cut: { at: 153.98, len: 8, xfade: 0.04 }, // 음악 시각(교차 가운데) · 뺄 길이 · 교차 길이
+  cut: { at: 155.98, len: 6, xfade: 0.04 }, // 음악 시각(교차 가운데) · 뺄 길이 · 교차 길이
   base: -7, // dB: 원곡(약 −13 LUFS) → 말이 없는 곳 약 −20 LUFS
   duck: -10, // dB: 말소리 아래
   lift: { chapter: 2, insert: 1 }, // dB: 장 전환 · 제목 · 끝 카드 / 그 밖의 모션그래픽 인서트
