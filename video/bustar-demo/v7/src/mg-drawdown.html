@@ -1,5 +1,5 @@
 <!-- MG-T 사업비 인출 (7박 · 3.5초). 신탁 계좌 잔액 → M1 · M2 · M3 · M4 가 한 박에 하나씩 승인되며 잔액은 내려가고 누적 인출은 올라감 →
-     누적 = 사업비(b6) → 그림이 실제 인출 표 자리로(b7). 값은 V.trust · V.drawdown(녹화 런의 신탁 원장 · 인출 응답). 원본: v7/src/mg-drawdown.html -->
+     누적 = 사업비(b6) → 그림이 빠지고 콘솔 틀로(b7, v1.4 — 장 전환 C3 가 같은 틀에서 이어 받음). 값은 V.trust · V.drawdown(녹화 런의 신탁 원장 · 인출 응답). 원본: v7/src/mg-drawdown.html -->
 <template>
   <style>
 /* MG-CSS:BEGIN */ /* MG-CSS:END */
@@ -18,7 +18,7 @@
     #root .t-lab { position: absolute; top: 540px; left: 0; right: 0; text-align: center; font-size: 28px; line-height: 1.3; color: var(--fg-muted); word-break: keep-all; text-wrap: balance; }
     #root .t-cap { position: absolute; left: 0; right: 0; top: 680px; text-align: center; font-size: 28px; color: var(--fg-body); }
     #root .t-end { position: absolute; left: 0; right: 0; top: 740px; text-align: center; font-size: 40px; font-weight: 800; color: var(--fg); }
-    #root .t-to { position: absolute; border: 2px solid var(--line-strong); border-radius: 12px; }
+    #root .t-frame { position: absolute; background: var(--surface); }
   </style>
   <div id="root" data-composition-id="{{ID}}" data-width="1920" data-height="1080">
     <div class="t-all">
@@ -37,7 +37,7 @@
       <div class="t-cap"><span class="mg-mask"><span class="mg-line t-cap-l">발행인(SPC) 요청 → 신탁사 A 승인 · 금융사 A 확인(모의)</span></span></div>
       <div class="mg-tag">구조도 · 값은 이 런의 API 조회값</div>
     </div>
-    <div class="t-to"></div>
+    <div class="t-frame" data-layout-allow-overlap></div>
     <div class="t-end"><span class="mg-mask"><span class="mg-line t-end-l"></span></span></div>
   </div>
   <script>
@@ -69,9 +69,12 @@
         q(".t-cols").appendChild(el);
         return { ok: el.querySelector(".t-ok"), chip: el.querySelector(".t-chip"), amt: el.querySelector(".t-amt"), lab: el.querySelector(".t-lab"), all: el };
       });
-      const TO = V.rects.mgTTo; // 실제 사업비 인출 표(녹화 프레임에서 잰 화면 자리)
-      MG.place(q(".t-to"), TO);
+      // v1.4: 끝은 실제 인출 표 자리 상자가 아니라 콘솔 틀로 — 장 전환 C3 가 같은 틀에서 이어 받는다(mgpdf → C2 와 같은 방식)
+      const FR = MG.LAYOUT.C[0];
+      MG.place(q(".t-frame"), FR);
+      const GB = { x: 120, y: 110, w: 1680, h: 700 }; // 그림이 차지하던 자리
       const tl = gsap.timeline({ paused: true });
+      tl.set(q(".t-frame"), { opacity: 0 }, 0); // 끝 틀은 b7 에서만
       rb.set(tl, 0, 0); rc.set(tl, 0, 0);
       cols.forEach((c) => tl.set(c.ok, { scale: 0 }, 0));
       // b1 신탁 계좌 · 잔액 · 선 · 마일스톤 넷(계획) · 요청 → 승인 줄
@@ -97,11 +100,10 @@
       });
       // b6 누적 = 사업비 · 잔액(누적 숫자가 멈춘 뒤)
       MG.rise(tl, q(".t-end-l"), 2.5, 0.35);
-      // b7 실제 인출 표 자리로
+      // b7 그림이 빠지고 콘솔 틀로(C3 가 이어 받음)
       tl.fromTo(q(".t-all"), { opacity: 1 }, { opacity: 0, duration: 0.3, ease: MG.SOFT, immediateRender: false }, 3.0);
-      tl.fromTo(q(".t-to"), { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 0.35, ease: MG.S }, 3.05);
-      // 누적 = 사업비 줄은 표 상자가 자리 잡을 때까지 남겼다가 빠진다
-      tl.fromTo(q(".t-end"), { opacity: 1 }, { opacity: 0, duration: 0.2, ease: MG.SOFT, immediateRender: false }, 3.28);
+      tl.fromTo(q(".t-end"), { opacity: 1 }, { opacity: 0, duration: 0.2, ease: MG.SOFT, immediateRender: false }, 3.05);
+      tl.fromTo(q(".t-frame"), { clipPath: MG.inset(GB, FR, 6), opacity: 0 }, { clipPath: MG.inset(FR, FR, 12), opacity: 1, duration: 0.4, ease: MG.S, immediateRender: false }, 3.05);
       tl.set({}, {}, 3.5);
       MG.guard(root, V);
       window.__timelines["{{ID}}"] = tl;

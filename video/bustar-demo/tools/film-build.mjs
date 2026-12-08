@@ -167,6 +167,7 @@ const mgHosts = [];
 const windows = []; // 크롬(단계 칩 · 역할 칩 · 꼬리표) 창
 const narr = [];
 const clicks = [];
+const sfxClips = []; // v1.4 효과음(장면 sfx: 장면 시작 기준 at · 터지는 자리 burst = 파일 안의 초)
 const sceneFiles = [];
 const timeline = [];
 
@@ -222,8 +223,8 @@ function buildScene(sc) {
         if (visY1 > g.cssH + 0.5 || visX1 > g.cssW + 0.5) throw new Error(`${sc.id}: crop 창이 녹화 밖으로 나감(${f3(visX1)}, ${f3(visY1)})`);
         for (const b of it.boxes || []) if (b.r.x < cx0 || b.r.y < cy0 || b.r.x + b.r.w > visX1 || b.r.y + b.r.h > visY1) warn(`${sc.id}: 상자가 crop 창 밖으로 나감`);
         // 구간이 보이는 순간(segT0)에 놓는다 — 장면 첫 프레임(0)에 놓는 set 은 0 에서 그려지지 않으므로 segT0 > 0 이어야 한다
-        if (segT0 <= 0) throw new Error(`${sc.id}: crop 구간은 장면 맨 앞에 둘 수 없습니다`);
-        js.push(`tl.set("#${mid}",{transformOrigin:"${f3(ox)}px ${f3(oy)}px",scale:${cz}},${f3(segT0)});`);
+        if (segT0 - pre <= 0) throw new Error(`${sc.id}: crop 구간은 장면 맨 앞에 둘 수 없습니다`);
+        js.push(`tl.set("#${mid}",{transformOrigin:"${f3(ox)}px ${f3(oy)}px",scale:${cz}},${f3(segT0 - pre)});`); // v1.4: 교차(pre) 동안에도 확대된 채
       }
       // 확대
       const zooms = gk === "Sp" ? [] : it.zooms || [];
@@ -301,6 +302,7 @@ function buildScene(sc) {
     let i = origStart.length - 1; while (i > 0 && origStart[i] > n.at + 1e-9) i--;
     narr.push({ sid: n.sid, at: f3(S0 + newStart[i] + (n.at - origStart[i])), planAt: n.at, scene: sc.id });
   }
+  for (const x of sc.sfx || []) sfxClips.push({ file: x.file, start: f3(S0 + x.at), burst: f3(S0 + x.at + (x.burst || 0)) });
   timeline.push({ id: sc.id, name: sc.name, start: f3(S0), end: f3(S0 + t), dur: f3(t), items: rowItems });
   if (frames.length) {
     const html = `<template>
@@ -420,7 +422,14 @@ if (MUSIC && fs.existsSync(path.join(A_AUD, MUSIC.raw))) {
       else if (t >= w.t0 - 0.25 && t < w.t0) lift = Math.max(lift, w.lift * (t - (w.t0 - 0.25)) / 0.25);
       else if (t >= w.t1 && t < w.t1 + 0.4) lift = Math.max(lift, w.lift * (1 - (t - w.t1) / 0.4));
     }
-    gdb[k] = MUSIC.base + MUSIC.duck * duck + lift;
+    let dip = 0;
+    if (MUSIC.dip) for (const x of sfxClips) {
+      const { dB, attack, hold, release } = MUSIC.dip, b0 = x.burst - attack;
+      if (t >= b0 && t < x.burst) dip = Math.min(dip, dB * (t - b0) / attack);
+      else if (t >= x.burst && t < x.burst + hold) dip = Math.min(dip, dB);
+      else if (t >= x.burst + hold && t < x.burst + hold + release) dip = Math.min(dip, dB * (1 - (t - x.burst - hold) / release));
+    }
+    gdb[k] = MUSIC.base + MUSIC.duck * duck + lift + dip;
   }
   for (let i = 0; i < N; i++) {
     const t = i / SR;
@@ -450,6 +459,12 @@ if (MUSIC && fs.existsSync(path.join(A_AUD, MUSIC.raw))) {
   bgmInfo = { filmCut, ducked: merged.length, mg: mgWin.length };
 }
 clicks.sort((a, b) => a - b);
+for (const [i, x] of sfxClips.entries()) {
+  const f = path.join(A_AUD, x.file);
+  const d = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString().trim());
+  if (x.start + d > TOTAL - 0.05) warn(`효과음 ${x.file} 꼬리가 영상 끝(${TOTAL})을 넘음`);
+  audioTags.push(`<audio id="fx-${i}" class="clip" src="assets/audio/${x.file}" data-start="${x.start}" data-duration="${f3(Math.min(d, TOTAL - x.start))}" data-volume="1" data-track-index="24"></audio>`);
+}
 clicks.forEach((c, i) => audioTags.push(`<audio id="k-${i}" class="clip" src="assets/audio/click.wav" data-start="${c}" data-duration="0.07" data-volume="0.5" data-track-index="22"></audio>`));
 
 // ---------- 크롬: 단계 칩 · 역할 칩 · 꼬리표 ----------

@@ -80,7 +80,8 @@ const R = {
   // v1.0.1: t11b 는 소각 뒤에 찍은 "내 투자"라 카드 제목 줄에 "소각 · 종료" 칩(CSS 87,229,80,20)과 "정산 · 소각이 끝난 종목" 글이 있다.
   // #15 소각보다 앞에 나오므로 그 줄들이 틀 밖으로 나가게 고정 확대한다: CSS 창 왼쪽 위 (24, 252)부터 ×1.44 → 보이는 자리 x 24~295 · y 252~838.
   CROP_T11B: { x: 24, y: 252, z: 1.44 },
-  CROP_DL: { x: 720, y: 40, z: 2.0 }, // t13: 오른쪽 위 "승인 완료 · 승인본 내려받기 · v3" 카드(944~1412 × 82~310)가 크게 보이게
+  CROP_DL: { x: 720, y: 40, z: 2.0 },
+  CROP_UNIT: { x: 260, y: 140, z: 1.5 }, // t10-trustee 22~24: 워터폴 3~8행 · 관객 선순위 합계 · 1주당 지급액 11,848(318~999 × 463~521) // t13: 오른쪽 위 "승인 완료 · 승인본 내려받기 · v3" 카드(944~1412 × 82~310)가 크게 보이게
   DL_LINE: { x: 950, y: 268, w: 276, h: 30 }, // t13 2.5: "증권신고서_BRF-27_v3.docx 을 내려받았습니다."
   SUP0: { x: 1056, y: 222, w: 340, h: 124 }, // t11 59.0: SUPPLY · 공급량 0주
   EXROW: { x: 236, y: 682, w: 984, h: 58 }, // t12 8.0: 맨 위 줄 G5sDo5 · Burn Checked
@@ -136,12 +137,11 @@ export const SCENES = [
   { mgOnly: true, id: "c2", mg: "mgc2", dur: 1.0 },
   { id: "s04", name: "#4 투자자 앱 · 위험 먼저", step: 2, layout: "P", guard: GUARD.SENIOR,
     items: [
-      { shot: "t4-phone", from: 2.0, to: 9.9, role: ROLE.INV, tags: [TAG.REAL],
-        boxes: [{ r: R.PH_BAR, at: 3.9, until: 5.5 }, { r: R.PH_SUB, at: 6.6, until: 9.7 }] },
-      { shot: "t4-phone", from: 10.7, to: 14.3, role: ROLE.INV, tags: [TAG.REAL],
-        boxes: [{ r: R.PH_LOSS, at: 10.75, until: 13.05 }] },
+      // v1.4(사용자 12-08): 손실 설명(s4b · 금융사 후순위 · 손실 시작 구간)을 빼고 "원금은 보장되지 않습니다." 만 남긴다
+      { shot: "t4-phone", from: 2.0, to: 7.0, role: ROLE.INV, tags: [TAG.REAL],
+        boxes: [{ r: R.PH_BAR, at: 3.9, until: 5.5 }] },
     ],
-    narr: [{ sid: "s4a", at: 1.7 }, { sid: "s4b", at: 3.85 }] },
+    narr: [{ sid: "s4a", at: 1.7 }] },
   { id: "s05", name: "#5 청약하기 · 청약금 신탁", step: 2, layout: "P", guard: GUARD.TRUST,
     items: [
       { shot: "t4-phone", from: 14.7, to: 19.8, role: ROLE.INV, tags: [TAG.REAL, TAG.MOCK("신탁 계좌")],
@@ -201,9 +201,9 @@ export const SCENES = [
       { shot: "t8-issuer", from: 6.0, to: 9.0, role: ROLE.SPC_REQ, tags: [TAG.MOCK("신탁 · 사업비 인출")] },
       { shot: "t8-trustee", from: 19.1, to: 22.3, role: ROLE.TRUSTEE_OK, tags: [TAG.MOCK("신탁 · 사업비 인출")],
         boxes: [{ r: R.APPR8, at: 21.0, until: 22.2 }] },
+      // v1.4(사용자 12-08 "환매로 넘어갈 때 부자연스러움"): mgT 뒤 1.5초 실제 화면(확대가 들어갔다 나오자마자 장 전환)을 빼고,
+      // mgT 끝 그림이 콘솔 틀로 바뀌어 C3 가 같은 틀에서 이어 받는다(mgpdf → C2 와 같은 방식)
       { mg: "mgt", dur: 3.5 },
-      { shot: "t8-trustee", from: 95.0, to: 96.9, role: ROLE.TRUSTEE_OK, tags: [TAG.MOCK("신탁 · 사업비 인출")],
-        boxes: [{ r: R.BAL8, at: 95.15, until: 95.95 }], zooms: [{ r: R.BAL8, at: 95.05, until: 96.0, z: 1.6 }] },
     ],
     narr: [{ sid: "s10", at: 0.2 }] },
   { mgOnly: true, id: "c3", mg: "mgc3", dur: 1.0 },
@@ -224,11 +224,14 @@ export const SCENES = [
       { shot: "t10-trustee", from: 4.4, to: 7.3, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL, TAG.BUSAN],
         boxes: [{ r: R.PREUNIT, at: 5.5, until: 6.75 }], zooms: [{ r: R.PREUNIT, at: 5.4, until: 6.8, z: 1.5 }] },
       { shot: "t10-trustee", from: 8.8, to: 11.8, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL] },
-      { mg: "mg4", dur: 4.0 },
-      { shot: "t10-trustee", from: 22.0, to: 24.4, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL],
-        boxes: [{ r: R.UNIT, at: 22.3, until: 23.85 }], zooms: [{ r: R.UNIT, at: 22.1, until: 23.9, z: 1.4 }] },
+      // v1.4(사용자 12-08): b8 "1주당 11,848원" 이 자리 잡은 뒤 1.5초(3박) 멈춤 — 4.0초 → 5.5초
+      { mg: "mg4", dur: 5.5 },
+      // v1.4: 뒤 실제 화면 2.0초는 고정 확대(crop)로 — 확대가 들어갔다 나오는 움직임 없이 상자만
+      { shot: "t10-trustee", from: 22.1, to: 24.1, role: ROLE.TRUSTEE_OK, tags: [TAG.REAL], crop: R.CROP_UNIT,
+        boxes: [{ r: R.UNIT, at: 22.3, until: 23.95 }] },
     ],
-    narr: [{ sid: "s12a", at: 1.4 }, { sid: "s12b", at: 8.3 }] },
+    // v1.4: s12b 를 0.5 앞당겨 "1주당" 이 숫자가 굴러 자리 잡을 때(본편 126.0~126.5), "11,848원" 이 멈춤(126.5~128.0) 안에, "정해집니다" 가 실제 화면 상자 위에
+    narr: [{ sid: "s12a", at: 1.4 }, { sid: "s12b", at: 9.1 }] },
   { mgOnly: true, id: "c4", mg: "mgc4", dur: 1.0 },
   { id: "s13", name: "#13 분배 · 신탁 지급", step: 4, layout: "S",
     items: [
@@ -268,14 +271,18 @@ export const SCENES = [
     narr: [{ sid: "s16", at: 0.3 }] },
   { id: "s17", name: "#17 끝 카드", step: null, layout: null, end: true,
     // v1.3: 여러 줄 고지와 6초 정지를 빼고 로고 + 캐치프레이즈(사용자 12-08 문구) + 주소 + 작은 한 줄
-    items: [{ mg: "mge", dur: 5.5 }],
-    narr: [{ sid: "s17", at: 0.3 }] },
+    // v1.4(사용자 12-08): "부스타! 부산의 축제를 토큰화해 무한한 성장을 향해 부스터!" + 부스터 효과음. 끝 카드 167.0(3째 박) → 말 0.4
+    // (파일 소리 자리로 잰 낱말 시작, 카드 기준: 부스타! 0.40 · 부산의 1.36 · 무한한 2.99 · 부스터! 4.39~4.94) · 효과음 4.45 시작
+    // (회전음은 말 아래에서 −8 dB), 터짐 5.0 = 말이 끝난 바로 뒤 = 본편 172.0 마디 첫 박 = 음악 178(드럼이 멈추는 자리) · 7.5초
+    items: [{ mg: "mge", dur: 7.5 }],
+    sfx: [{ file: "boost-v14.wav", at: 4.45, burst: 0.55 }],
+    narr: [{ sid: "s17", at: 0.4 }] },
 ];
 
 // ---- 내레이션 문장(ElevenLabs words[] 시각, 장 파일 안의 초) · 자막 ----
 // cut = 자막을 둘로 나누는 문장 안의 초(뒤 조각의 첫 낱말 시작)
 // v1.3 문장 하나짜리 테이크: 내려받기(dl) · 안분 배정 두 문장(alloc1 · alloc2) · 끝 캐치프레이즈(catch). 모두 JaeGyu · eleven_v4 · 한 번씩 생성
-export const TAKES = { ch1: "ch1-a", ch2: "ch2-a", ch3: "ch3-b", s13b: "s13b-a", dl: "dl-a", alloc1: "alloc1-a", alloc2: "alloc2-a", catch: "catch-a" };
+export const TAKES = { ch1: "ch1-a", ch2: "ch2-a", ch3: "ch3-b", s13b: "s13b-a", dl: "dl-a", alloc1: "alloc1-a", alloc2: "alloc2-a", catch: "catch2-a" };
 export const SENTENCES = {
   s0: { ch: "ch1", t0: 0, t1: 4.88, cap: ["BRF-27, 부산국제록페스티벌 관객 선순위 증권입니다."] },
   s1a: { ch: "ch1", t0: 5.04, t1: 9.36, cap: ["STAR Score 손익분기 65.1%로 발행 적합입니다."] },
@@ -303,7 +310,7 @@ export const SENTENCES = {
   s14b: { ch: "ch3", t0: 30.0, t1: 32.0, cap: ["원금은 50만 원이었습니다."] },
   s15: { ch: "ch3", t0: 32.08, t1: 37.92, cut: [4.08], cap: ["발행인 잔량은 분배 전에, 투자자 보유분은 마지막에 소각해", "공급량이 0이 됩니다."] },
   s16: { ch: "ch3", t0: 38.04, t1: 43.92, cut: [3.24], cap: ["탐색기에도 방금 소각한 서명이 맨 위에 있고,", "거부된 전송은 실패로 남아 있습니다."] },
-  s17: { ch: "catch", t0: 0, t1: 4.24, cap: [] }, // v1.3 끝 카드 캐치프레이즈: 화면에 같은 문장이 크게 있어 자막 띠 없음
+  s17: { ch: "catch", t0: 0, t1: 4.96, cap: [] }, // v1.3 끝 카드 캐치프레이즈: 화면에 같은 문장이 크게 있어 자막 띠 없음
 };
 
 // ---- v1.1 박 맞춤: 구간 끝(to)을 늘이거나 줄이는 초 ----
@@ -320,12 +327,12 @@ export const SENTENCES = {
 // ---- v1.3 모션그래픽 → 실제 화면 넘김: MG 끝 X초 동안 MG 를 투명하게 하고, 뒤 녹화 구간을 X초 앞당겨 아래에서 미리 튼다(교차) ----
 // 사용자 12-08: MG 상자가 검정 위에 혼자 0.3~0.5초 남았다가 녹화로 끊겼다(v1.2 1:32 · 1:47 · 2:21). 길이 · 박 자리는 그대로다.
 // 녹화가 아직 스크롤 중인 자리(t8 · t10 · t11 57초)는 짧게.
-export const MG_XFADE = { mg2: 0.3, mg3: 0.45, mgt: 0.35, mg4: 0.3, mg5: 0.5, mg6: 0.4 };
+export const MG_XFADE = { mg2: 0.3, mg3: 0.45, mg4: 0.3, mg5: 0.5, mg6: 0.4 }; // v1.4: mgt 는 콘솔 틀로 끝나 C3 로 이어져 교차 없음
 
 export const ADJ = {
   "s00:1": -0.45,
   "s07:3": -0.15, "s08:1": -0.35, "s09:0": 0.15, "s09:2": -0.05,
-  "s10:1": -0.5, "s10:2": 0.1, "s10:4": -0.4, "s12:2": 0.1, "s12:4": 0.1,
+  "s10:1": -0.5, "s10:2": 0.1, "s12:2": 0.1,
   "s13:0": -0.1, "s13:2": 0.1, "s13:3": 0.25, "s14:1": 0.25,
   "s15:0": -0.1, "s15:2": -0.35,
 };
@@ -341,10 +348,11 @@ export const MUSIC = {
   raw: "bgm-v1.1-raw.mp3",
   bpm: 120,
   offset: 0, // 본편 t = 음악 t − offset (자르기 전)
-  cut: { at: 157.98, len: 4, xfade: 0.04 }, // 음악 시각(교차 가운데) · 뺄 길이 · 교차 길이 — v1.3: C5 가 158 이라 음악 158~162 두 마디를 뺀다(끝 카드 174 = 음악 178)
+  cut: { at: 150.98, len: 6, xfade: 0.04 }, // 음악 시각(교차 가운데) · 뺄 길이 · 교차 길이 — v1.4: 음악 151~157 세 마디를 뺀다(C5 151 → 음악 157 · 끝 카드 167 → 173 · "부스터!" 터짐 172 → 178 드럼이 멈추는 자리)
   base: -7, // dB: 원곡(약 −13 LUFS) → 말이 없는 곳 약 −20 LUFS
   duck: -10, // dB: 말소리 아래
   lift: { chapter: 2, insert: 1 }, // dB: 장 전환 · 제목 · 끝 카드 / 그 밖의 모션그래픽 인서트
   attack: 0.3, release: 0.7, hold: 1.0, // 초: 말 앞에서 내려가는 시간, 말 뒤에서 올라오는 시간, 이보다 짧은 쉼은 내린 채로 둔다
-  fadeOut: 1.6, // 초: 끝에서 코사인으로 0 까지(v1.3: 캐치프레이즈 아래 마지막 화음이 남게 2.0 → 1.6)
+  fadeOut: 2.0, // 초: 끝에서 코사인으로 0 까지(v1.4: 끝 카드 7.5초 — 터짐 뒤 마지막 화음이 효과음 꼬리와 함께 사라지게)
+  dip: { dB: -6, attack: 0.05, hold: 0.6, release: 0.8 }, // v1.4: 효과음이 터지는 순간 음악을 내림(sfx.burst 자리)
 };
