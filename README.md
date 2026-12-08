@@ -235,6 +235,17 @@ Busan Blockchain Hackathon 2026 · Track 01 Busan RWA · 데모 시나리오 **B
 
 ## 구조
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/karriz-dev/bustar/main/docs/diagrams/architecture-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/karriz-dev/bustar/main/docs/diagrams/architecture-light.png">
+  <img alt="BUSTAR 구조: 투자자 앱과 운영 콘솔 → Cloudflare Tunnel → nginx 빌드본 → bustar-api(Go · Fiber v3). bustar-api는 Anthropic Claude(STAR Agent)를 부르고, 외부 기관은 모의 연동(백엔드 기록만)이다. 내부망의 PostgreSQL과 bustar-chain 게이트웨이를 거쳐 Solana devnet(Token-2022 종목 mint · bustar_hook · bustar_distribution · vKRW)에서 실행한다." src="https://raw.githubusercontent.com/karriz-dev/bustar/main/docs/diagrams/architecture-light.png" width="100%">
+</picture>
+
+그림 원본은 [`docs/diagrams/architecture.html`](docs/diagrams/architecture.html)입니다(design.md 토큰, 다시 뽑기는 `docs/diagrams/render.sh`).
+
+<details>
+<summary>글자로 된 구조도</summary>
+
 ```
  투자자 앱(모바일 웹)                  운영 콘솔
  bustar.carl-lee.dev                  bustar-admin.carl-lee.dev
@@ -254,6 +265,8 @@ Busan Blockchain Hackathon 2026 · Track 01 Busan RWA · 데모 시나리오 **B
                                   Token-2022 종목 mint + bustar_hook(Transfer Hook · 화이트리스트)
                                   bustar_distribution(분배) · vKRW(가상 원화)
 ```
+
+</details>
 
 - 브라우저는 백엔드만 부릅니다. 체인 게이트웨이와 DB는 바깥에 열지 않습니다.
 - 업무 규칙(점수 · 시뮬 · 승인 · 신탁 · 상태 전이)은 백엔드에만, 체인 규칙(화이트리스트 · 동결 · 소각)은 프로그램에만 있습니다. 화면은 받은 값을 그리기만 합니다.
@@ -281,7 +294,7 @@ chain/              programs/bustar_hook · bustar_distribution(Anchor), gateway
 frontend/           npm workspaces — apps/web(투자자 앱) · apps/admin(운영 콘솔) · apps/design(컴포넌트 갤러리) · packages/ui(@bustar/ui)
 deploy/dev/         개발용 compose(bustar-api · bustar-chain)
 deploy/static/      빌드본 nginx 서빙 · 전환 · 화면 smoke 시험
-docs/               architecture · api · chain-api · concept · research/(부산 리서치 · 이미지 출처)
+docs/               architecture · api · chain-api · concept · diagrams/(구조도 원본) · examples/(증권신고서 예시) · research/(부산 리서치 · 이미지 출처)
 design.md           디자인 기준
 pmo/                계획 · 덱 주장 추적 · 결정 · 위험
 video/              시연 영상 구성(글 · 도구 · 녹화 회차 서명 — 녹화 · 렌더 결과물은 저장소에 없음)

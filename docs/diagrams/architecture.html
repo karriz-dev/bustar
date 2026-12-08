@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<!--
+  BUSTAR 구조도 — README "구조" 칸의 그림 원본. 색 · 글자 · 모서리는 design.md 토큰(3장 · 3.6 솔라나 색 · 반경)을 그대로 쓴다.
+  다크 · 라이트 두 판: 주소 끝에 #light 를 붙이면 라이트. PNG 다시 뽑기: docs/diagrams/render.sh
+  글꼴은 frontend/node_modules/pretendard(OFL) — frontend 에서 npm ci 를 한 뒤에 연다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>BUSTAR 구조</title>
+<style>
+  @font-face { font-family: "Pretendard"; font-weight: 400; src: url("../../frontend/node_modules/pretendard/dist/public/static/Pretendard-Regular.otf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 500; src: url("../../frontend/node_modules/pretendard/dist/public/static/Pretendard-Medium.otf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 600; src: url("../../frontend/node_modules/pretendard/dist/public/static/Pretendard-SemiBold.otf"); }
+  @font-face { font-family: "Pretendard"; font-weight: 700; src: url("../../frontend/node_modules/pretendard/dist/public/static/Pretendard-Bold.otf"); }
+
+  :root {
+    --bg: #0b0b0d; --surface: #141418; --surface-2: #1b1b21; --surface-3: #26262e;
+    --line: #2a2a33; --line-strong: #6e6e7a;
+    --fg: #f4f4f6; --fg-body: #c9c9d2; --fg-muted: #9a9aa6;
+    --accent: #fc2088; --sol-purple: #9945ff; --sol-green: #14f195;
+  }
+  :root[data-theme="light"] {
+    --bg: #f5f5f7; --surface: #ffffff; --surface-2: #f0f0f3; --surface-3: #e3e3e9;
+    --line: #e2e2e8; --line-strong: #85858f;
+    --fg: #131316; --fg-body: #33333b; --fg-muted: #5e5e69;
+    --accent: #c2116a; --sol-purple: #7a2fe0; --sol-green: #087a49;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: var(--bg); }
+  body { width: 1280px; height: 1000px; position: relative; overflow: hidden;
+         font-family: "Pretendard", sans-serif; color: var(--fg-body); font-size: 14px; line-height: 1.45;
+         -webkit-font-smoothing: antialiased; }
+
+  .card { position: absolute; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+  .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--accent); margin-bottom: 4px; }
+  .title { font-size: 18px; font-weight: 700; color: var(--fg); display: flex; align-items: baseline; gap: 8px; }
+  .title small { font-size: 13px; font-weight: 500; color: var(--fg-muted); }
+  .addr { margin-top: 6px; font-size: 14px; font-weight: 500; color: var(--fg); }
+  .muted { font-size: 12.5px; color: var(--fg-muted); }
+  .lines { margin-top: 8px; display: grid; gap: 3px; }
+  .chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--surface-2); border-radius: 6px; padding: 4px 9px; font-size: 12.5px; font-weight: 500; color: var(--fg-body); }
+  .note { margin-top: 10px; font-size: 12.5px; color: var(--fg-muted); }
+
+  .mock { background: transparent; border: 1.5px dashed var(--line-strong); }
+  .flag { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line-strong); border-radius: 6px;
+          padding: 1px 7px; font-size: 11.5px; font-weight: 600; color: var(--fg-body); }
+  .flag svg { width: 12px; height: 12px; }
+
+  .net { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .tag { border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 9px; font-size: 11.5px; font-weight: 600; color: var(--fg-body); }
+
+  .lbl { position: absolute; font-size: 12px; color: var(--fg-muted); line-height: 1.35; white-space: nowrap; }
+  .lbl.c { transform: translateX(-50%); text-align: center; }
+  .lbl.r { transform: translateX(-100%); text-align: right; }
+
+  svg.wires { position: absolute; inset: 0; width: 1280px; height: 1000px; }
+  .wire { stroke: var(--line-strong); stroke-width: 1.6; fill: none; }
+  .wire.dash { stroke-dasharray: 5 5; }
+  .region { stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 5; fill: none; opacity: .8; }
+
+  .legend { position: absolute; left: 40px; top: 948px; display: flex; gap: 34px; align-items: center; font-size: 13px; color: var(--fg-body); }
+  .legend > span { display: inline-flex; align-items: center; gap: 9px; }
+  .sample-box { width: 22px; height: 14px; border: 1.5px dashed var(--line-strong); border-radius: 4px; }
+  .legend .eyebrow { margin: 0; }
+</style>
+</head>
+<body>
+<script>if (location.hash === "#light") document.documentElement.dataset.theme = "light";</script>
+
+<svg class="wires" viewBox="0 0 1280 1000" aria-hidden="true">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--line-strong)"/>
+    </marker>
+  </defs>
+  <!-- 두 앱 → nginx -->
+  <path class="wire" d="M455,152 V198" marker-end="url(#arrow)"/>
+  <path class="wire" d="M825,152 V198" marker-end="url(#arrow)"/>
+  <!-- nginx → bustar-api -->
+  <path class="wire" d="M640,260 V318" marker-end="url(#arrow)"/>
+  <!-- bustar-api → 모의 연동 · Claude -->
+  <path class="wire dash" d="M430,410 H333" marker-end="url(#arrow)"/>
+  <path class="wire" d="M850,410 H947" marker-end="url(#arrow)"/>
+  <!-- 내부망 -->
+  <rect class="region" x="300" y="548" width="680" height="180" rx="18"/>
+  <!-- bustar-api → PostgreSQL · bustar-chain -->
+  <path class="wire" d="M475,500 V582" marker-end="url(#arrow)"/>
+  <path class="wire" d="M805,500 V582" marker-end="url(#arrow)"/>
+  <!-- bustar-chain → Solana devnet -->
+  <path class="wire" d="M805,704 V788" marker-end="url(#arrow)"/>
+</svg>
+
+<!-- 1. 두 앱 -->
+<div class="card" style="left:300px;top:40px;width:310px;height:112px">
+  <div class="eyebrow">BUSTAR</div>
+  <div class="title">투자자 앱 <small>모바일 웹</small></div>
+  <div class="addr">bustar.carl-lee.dev</div>
+  <div class="muted">frontend/apps/web · React</div>
+</div>
+<div class="card" style="left:670px;top:40px;width:310px;height:112px">
+  <div class="eyebrow">BUSTAR</div>
+  <div class="title">운영 콘솔 <small>발행 · 신탁 · 정산</small></div>
+  <div class="addr">bustar-admin.carl-lee.dev</div>
+  <div class="muted">frontend/apps/admin · React</div>
+</div>
+<div class="lbl c" style="left:640px;top:166px">Cloudflare Tunnel</div>
+
+<!-- 2. nginx -->
+<div class="card" style="left:390px;top:200px;width:500px;height:60px;padding:0 18px;display:flex;align-items:center;justify-content:space-between">
+  <div class="title" style="font-size:16px">nginx 빌드본 <small>deploy/static</small></div>
+  <div class="muted">같은 출처 /api/v1</div>
+</div>
+
+<!-- 3. bustar-api · 모의 연동 · Claude -->
+<div class="card" style="left:430px;top:320px;width:420px;height:180px">
+  <div class="eyebrow">BUSTAR</div>
+  <div class="title">bustar-api <small>Go · Fiber v3</small></div>
+  <div class="chips">
+    <span class="chip">STAR Score 룰 엔진</span><span class="chip">워터폴</span><span class="chip">원장</span>
+    <span class="chip">신탁 원장 (모의)</span><span class="chip">Maker/Checker 결재</span><span class="chip">인증 JWT · Google ID 토큰</span>
+  </div>
+  <div class="note">업무 규칙(점수 · 승인 · 신탁 · 상태 전이)은 여기에만</div>
+</div>
+
+<div class="card mock" style="left:40px;top:330px;width:290px;height:160px">
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div class="title" style="font-size:16px">외부 기관</div>
+    <span class="flag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>모의 연동</span>
+  </div>
+  <div class="lines">
+    <div>신탁사 A · 증권사 A <span class="muted">(가상)</span></div>
+    <div>전자등록 계좌부 · 공시 시스템</div>
+    <div>예매처 A <span class="muted">· 가상 판매 배치</span></div>
+  </div>
+  <div class="note" style="margin-top:8px">실제 연결 없음 · 원화는 오가지 않음</div>
+</div>
+<div class="lbl c" style="left:381px;top:376px">백엔드<br>기록만</div>
+
+<div class="card" style="left:950px;top:340px;width:290px;height:140px">
+  <div class="title" style="font-size:16px">Anthropic Claude</div>
+  <div class="lines">
+    <div style="color:var(--fg);font-weight:600">STAR Agent</div>
+    <div>신고서 초안 · 홍보 문구 분류</div>
+  </div>
+  <div class="note" style="margin-top:6px">claude-sonnet-5-5 · 백엔드에서만 호출</div>
+</div>
+<div class="lbl c" style="left:899px;top:376px">HTTPS<br>응답 캐시</div>
+
+<!-- 4. 내부망 -->
+<div class="lbl" style="left:318px;top:555px">내부망 · 밖에 열지 않음</div>
+<div class="lbl" style="left:487px;top:518px">GORM</div>
+<div class="lbl" style="left:817px;top:518px">HTTP · 내부망 토큰</div>
+
+<div class="card" style="left:330px;top:584px;width:290px;height:120px">
+  <div class="title" style="font-size:16px">PostgreSQL</div>
+  <div class="lines">
+    <div>계좌부 · 신탁 원장 (모의)</div>
+    <div>수탁 지갑 암호문 <span class="muted">AES-256-GCM</span></div>
+  </div>
+</div>
+<div class="card" style="left:660px;top:584px;width:290px;height:120px">
+  <div class="eyebrow">BUSTAR</div>
+  <div class="title" style="font-size:16px">bustar-chain <small>Node · TS 게이트웨이</small></div>
+  <div class="lines">
+    <div>서명 키는 여기에만</div>
+    <div>멱등 키 · 사전 실행 기록</div>
+  </div>
+</div>
+
+<!-- 5. Solana devnet -->
+<div class="lbl r" style="left:793px;top:740px">@solana/web3.js · spl-token · Anchor</div>
+<div class="card" style="left:300px;top:790px;width:680px;height:122px">
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="net"><span class="dot" style="background:var(--sol-purple)"></span><span class="dot" style="background:var(--sol-green)"></span></span>
+    <div class="title">Solana devnet</div>
+    <span class="tag">실제 트랜잭션</span>
+  </div>
+  <div class="chips">
+    <span class="chip">Token-2022 종목 mint</span>
+    <span class="chip">bustar_hook — Transfer Hook · 화이트리스트</span>
+    <span class="chip">bustar_distribution — 분배</span>
+    <span class="chip">vKRW — 가상 원화</span>
+  </div>
+</div>
+
+<!-- 범례 -->
+<div class="legend">
+  <span><span class="eyebrow">BUSTAR</span>이 저장소의 코드</span>
+  <span><span class="sample-box"></span>모의 연동 — 실제 기관과 연결하지 않음</span>
+  <span><span class="net"><span class="dot" style="background:var(--sol-purple)"></span><span class="dot" style="background:var(--sol-green)"></span></span>체인은 devnet만 · 분배 자산 vKRW는 실제 원화가 아님</span>
+</div>
+</body>
+</html>
